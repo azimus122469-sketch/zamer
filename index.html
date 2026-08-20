@@ -1,0 +1,2205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0E1116">
+<title>Замер потолка</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Замер">
+<meta name="description" content="Замер натяжного потолка: контур, площадь, багет, свет и смета. Работает без интернета.">
+<style>
+:root{
+  --ink:#0E1116; --ink2:#171B21; --ink3:#222932; --line:#2E3742;
+  --paper:#F6F8FA; --text:#E9EEF4; --dim:#8FA0B2;
+  --amber:#FFB020; --blue:#3B82F6; --green:#2ED47A; --red:#FF5B5B;
+  --pNormal:#5B6673; --pFloat:#FF9F1C; --pShadow:#2B3440; --pCurtain:#12B5A5;
+  --mono:ui-monospace,"SF Mono","Roboto Mono","DejaVu Sans Mono",monospace;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font-family:var(--ui); background:var(--ink); color:var(--text);
+  font-size:15px; line-height:1.45;
+  overscroll-behavior:none;
+}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input,select{
+  width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--ink);color:var(--text);font-variant-numeric:tabular-nums;
+}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);font-weight:700;
+}
+
+/* ---------- КАРКАС ---------- */
+#app{display:flex;flex-direction:column;height:100%}
+.main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+
+.topbar{
+  display:flex;align-items:center;gap:8px;
+  padding:calc(7px + var(--sat)) 10px 7px;
+  background:var(--ink2);border-bottom:1px solid var(--line);flex:0 0 auto;
+}
+.topbar .name{
+  flex:1;min-width:0;font-weight:700;font-size:15px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.topbar .name small{display:block;font-weight:400;font-size:11px;color:var(--dim)}
+.iconbtn{
+  width:38px;height:38px;border-radius:10px;background:var(--ink3);
+  display:grid;place-items:center;font-size:16px;flex:0 0 auto;
+}
+.iconbtn:disabled{opacity:.35}
+.iconbtn.primary{background:var(--amber);color:#1A1205;font-weight:800;width:auto;padding:0 14px;font-size:14px}
+
+/* ---------- ПАНЕЛЬ ИНСТРУМЕНТОВ (не поверх чертежа) ---------- */
+.toolbar{
+  display:flex;align-items:stretch;gap:3px;padding:5px 7px;
+  background:var(--ink2);border-bottom:1px solid var(--line);flex:0 0 auto;
+}
+.tool{
+  flex:1 1 auto;min-width:0;border-radius:9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  padding:5px 2px;color:var(--dim);
+}
+.tool i{font-style:normal;font-size:17px;line-height:1}
+.tool span{font-size:9px;letter-spacing:.02em;font-weight:600}
+.tool.on{background:var(--ink);color:var(--amber)}
+.tool:disabled{opacity:.3}
+.tool.icon{flex:0 0 auto;min-width:40px}
+.tool.icon i{font-size:18px}
+.toolbar .sep{width:1px;background:var(--line);margin:6px 3px;flex:0 0 auto}
+.toolbar .grow{flex:0 1 12px;min-width:0}
+
+/* ---------- СТРОКА-ПОДСКАЗКА ---------- */
+.coachbar{
+  flex:0 0 auto;padding:8px 12px;font-size:12.5px;line-height:1.35;
+  background:#FFB0201A;border-bottom:1px solid #FFB02033;color:#F3D9A8;
+}
+.coachbar b{color:var(--amber)}
+.coachbar.hide{display:none}
+
+/* ---------- ЧЕРТЁЖ ---------- */
+.stage{position:relative;flex:1 1 auto;min-height:0;background:var(--paper);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* приглашение на пустом чертеже */
+.hero{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;padding:24px;
+  pointer-events:none;text-align:center;
+}
+.hero.hide{display:none}
+.hero p{margin:0 0 4px;color:#5B6673;font-size:14px;max-width:260px;line-height:1.5}
+.hero button{pointer-events:auto;min-width:220px}
+
+.readout{
+  flex:0 0 auto;display:flex;gap:1px;background:var(--line);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.readout div{flex:1;background:var(--ink);padding:6px 4px;text-align:center;min-width:0}
+.readout span{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.readout b{font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:-.02em}
+.readout b.warn{color:var(--red)}
+
+/* ---------- НИЖНЯЯ ПАНЕЛЬ: сворачивается ---------- */
+.sheet{
+  flex:0 0 auto;background:var(--ink2);border-top:1px solid var(--line);
+  display:flex;flex-direction:column;
+}
+.grip{
+  flex:0 0 auto;height:28px;display:grid;place-items:center;width:100%;
+  touch-action:none;
+}
+.grip i{
+  display:block;width:44px;height:5px;border-radius:3px;background:#3A4552;
+  transition:background .15s;
+}
+.grip:active i{background:var(--dim)}
+
+.tabs{display:flex;flex:0 0 auto;border-bottom:1px solid var(--line)}
+.tabs button{
+  flex:1;padding:11px 4px;font-size:12px;font-weight:700;color:var(--dim);
+  letter-spacing:.02em;border-bottom:2px solid transparent;
+}
+.tabs button.on{color:var(--amber);border-bottom-color:var(--amber);background:#FFB0200D}
+
+.sheetbody{
+  overflow-y:auto;padding:14px;padding-bottom:calc(14px + var(--sab));
+  -webkit-overflow-scrolling:touch;
+  height:42vh;transition:height .22s ease;
+}
+.sheet.peek .sheetbody{height:0;padding-top:0;padding-bottom:0;overflow:hidden}
+.sheet.half .sheetbody{height:42vh}
+.sheet.full .sheetbody{height:74vh}
+.sheet.dragging .sheetbody{transition:none}
+
+.pane{display:none}
+.pane.on{display:block}
+
+/* ---------- МОДАЛКИ ---------- */
+.veil{
+  position:fixed;inset:0;background:#060809D9;z-index:40;
+  display:flex;align-items:flex-end;justify-content:center;padding:0;
+}
+.veil.off{display:none}
+.modal{
+  width:100%;max-width:520px;background:var(--ink2);
+  border-radius:20px 20px 0 0;border:1px solid var(--line);border-bottom:0;
+  padding:20px;padding-bottom:calc(20px + var(--sab));
+  max-height:92vh;overflow-y:auto;
+}
+.modal h2{margin:0 0 4px;font-size:19px}
+.modal p.sub{margin:0 0 16px;color:var(--dim);font-size:13px;line-height:1.5}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--dim);margin-bottom:6px;font-weight:600}
+.bignum{font-family:var(--mono);font-size:22px;text-align:center;font-weight:700;padding:16px}
+
+/* ---------- СТАРТ ---------- */
+#start{z-index:50;align-items:center;background:var(--ink)}
+#start .modal{
+  border-radius:20px;border-bottom:1px solid var(--line);
+  margin:12px;max-height:calc(100% - 24px);
+}
+.logo{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0 0 2px}
+.logo i{color:var(--amber);font-style:normal}
+.startbtn{
+  display:flex;gap:13px;align-items:center;width:100%;text-align:left;
+  padding:15px;border-radius:14px;background:var(--ink);border:1px solid var(--line);
+  margin-bottom:10px;
+}
+.startbtn .ic{font-size:23px;width:30px;text-align:center;flex:0 0 auto}
+.startbtn b{display:block;font-size:15px}
+.startbtn small{color:var(--dim);font-size:12px;line-height:1.4;display:block}
+
+/* ---------- ТОСТ ---------- */
+#toast{
+  position:fixed;left:50%;bottom:calc(24px + var(--sab));transform:translateX(-50%);
+  background:var(--ink3);border:1px solid var(--line);color:var(--text);
+  padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;
+  box-shadow:0 10px 30px #00000066;max-width:90vw;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- ШИРОКИЙ ЭКРАН И АЛЬБОМНАЯ ОРИЕНТАЦИЯ ---------- */
+@media (min-width:900px), (max-height:560px) and (min-width:560px){
+  #app{flex-direction:row}
+  .main{flex:1 1 auto;min-width:0}
+  .sheet{
+    width:370px;flex:0 0 370px;height:100%;
+    border-top:0;border-left:1px solid var(--line);
+  }
+  .grip{display:none}
+  .sheetbody,
+  .sheet.peek .sheetbody,
+  .sheet.half .sheetbody,
+  .sheet.full .sheetbody{
+    height:auto;flex:1 1 auto;overflow-y:auto;
+    padding:14px;padding-bottom:calc(14px + var(--sab));
+  }
+  .tool{min-width:64px}
+}
+@media (max-width:370px){
+  .toolbar{gap:2px;padding:5px 5px}
+  .tool i{font-size:16px}
+  .tool span{font-size:8px}
+  .tool.icon{min-width:34px}
+}
+@media (max-height:560px) and (min-width:560px){
+  .sheet{width:320px;flex:0 0 320px}
+  .toolbar{padding:4px 6px}
+  .tool{min-width:50px;padding:3px 2px}
+  .readout b{font-size:14px}
+}
+
+
+/* ── элементы панели: кнопки, списки, поля, модалки ── */
+
+
+
+
+.block{margin-bottom:18px}
+
+.block:last-child{margin-bottom:4px}
+
+.block > .eyebrow{margin-bottom:9px}
+
+
+.row{display:flex;gap:8px;align-items:center}
+
+.row.wrap{flex-wrap:wrap}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+
+.btn{
+  padding:13px 14px;border-radius:11px;background:var(--ink3);
+  font-weight:600;font-size:14px;text-align:center;
+}
+
+.btn.amber{background:var(--amber);color:#1A1205;font-weight:800}
+
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
+
+.btn.danger{background:transparent;border:1px solid #FF5B5B55;color:var(--red)}
+
+.btn:disabled{opacity:.4}
+
+.btn.sm{padding:9px 11px;font-size:13px;border-radius:9px}
+
+
+.list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+
+.item{
+  display:flex;align-items:center;gap:10px;padding:11px 12px;
+  border-bottom:1px solid var(--line);background:var(--ink);
+}
+
+.item:last-child{border-bottom:0}
+
+.item.sel{background:#3B82F61F;box-shadow:inset 3px 0 0 var(--blue)}
+
+.item .lab{flex:1;min-width:0;font-size:14px}
+
+.item .lab small{display:block;color:var(--dim);font-size:11px}
+
+.item .val{font-family:var(--mono);font-size:14px;font-weight:700}
+
+.empty{
+  padding:22px 16px;text-align:center;color:var(--dim);font-size:13px;
+  border:1px dashed var(--line);border-radius:12px;line-height:1.5;
+}
+
+
+.chip{
+  padding:8px 11px;border-radius:9px;font-size:12px;font-weight:700;
+  border:1px solid var(--line);color:var(--dim);background:var(--ink);
+}
+
+.chip.on{color:var(--amber);border-color:var(--amber);background:#FFB0201A}
+
+.swatch{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:middle}
+
+
+.total{
+  display:flex;justify-content:space-between;align-items:baseline;
+  padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;
+}
+
+.total:last-of-type{border-bottom:0}
+
+.total b{font-family:var(--mono);font-size:15px}
+
+.total.big{
+  border:0;background:var(--amber);color:#1A1205;border-radius:12px;
+  padding:14px;margin-top:10px;font-weight:800;
+}
+
+.total.big b{font-size:19px}
+
+.hintline{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <div class="main">
+
+    <header class="topbar">
+      <button class="iconbtn" id="btnMenu" aria-label="Мои замеры">☰</button>
+      <div class="name" id="objName">Новый замер<small id="objSub">контур не начат</small></div>
+      <button class="iconbtn primary" id="btnSave">Сохранить</button>
+    </header>
+
+    <div class="toolbar" role="toolbar" aria-label="Инструменты">
+      <button class="tool on" data-tool="select"><i>✥</i><span>Правка</span></button>
+      <button class="tool" data-tool="draw"><i>✏️</i><span>Контур</span></button>
+      <button class="tool" data-tool="light"><i>💡</i><span>Свет</span></button>
+      <button class="tool" data-tool="cut"><i>⬛</i><span>Вырез</span></button>
+      <span class="sep"></span>
+      <button class="tool icon" id="btnUndo" aria-label="Отменить"><i>↶</i></button>
+      <button class="tool icon" id="btnRedo" aria-label="Вернуть"><i>↷</i></button>
+      <span class="grow"></span>
+      <button class="tool icon" id="btnFit" aria-label="Вписать чертёж в экран"><i>⤢</i></button>
+    </div>
+
+    <div class="coachbar hide" id="coach"></div>
+
+    <section class="stage">
+      <canvas id="cv"></canvas>
+      <div class="hero" id="hero">
+        <p>Замерь две стены рулеткой — остальное посчитаю сам.</p>
+        <button class="btn amber" id="heroRect">Комната по размерам</button>
+        <button class="btn" id="heroDraw">Нарисовать контур</button>
+      </div>
+    </section>
+
+    <div class="readout">
+      <div><span>Площадь</span><b class="num" id="roArea">0.00</b></div>
+      <div><span>Багет</span><b class="num" id="roPeri">0.00</b></div>
+      <div><span>Углы</span><b class="num" id="roPts">0</b></div>
+      <div><span>Свет</span><b class="num" id="roLight">0</b></div>
+    </div>
+
+  </div>
+
+  <section class="sheet peek" id="sheet">
+    <button class="grip" id="grip" aria-label="Развернуть панель"><i></i></button>
+    <nav class="tabs">
+      <button class="on" data-pane="p-plan">План</button>
+      <button data-pane="p-walls">Стены</button>
+      <button data-pane="p-light">Свет</button>
+      <button data-pane="p-calc">Смета</button>
+    </nav>
+
+    <div class="sheetbody">
+
+      <!-- ===== ПЛАН ===== -->
+      <div class="pane on" id="p-plan">
+        <div class="block">
+          <div class="eyebrow">Построение</div>
+          <div class="grid2">
+            <button class="btn amber" id="aRect">Комната по размерам</button>
+            <button class="btn" id="aDraw">Рисовать контур</button>
+          </div>
+          <div class="grid3" style="margin-top:8px">
+            <button class="btn sm" id="aClose">Замкнуть</button>
+            <button class="btn sm" id="aOrtho">Выровнять углы</button>
+            <button class="btn sm danger" id="aClear">Очистить</button>
+          </div>
+          <div class="row wrap" style="margin-top:10px">
+            <button class="chip" id="tgSnap">Прямые углы: вкл</button>
+            <button class="chip" id="tgGrid">Шаг 5 см: вкл</button>
+          </div>
+          <div class="hintline" id="planHint"></div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Объект</div>
+          <div class="field"><label for="fName">Название</label>
+            <input id="fName" placeholder="Например: Юнусабад, гостиная"></div>
+          <div class="grid2">
+            <div class="field"><label for="fAddr">Адрес</label><input id="fAddr" placeholder="улица, дом, кв."></div>
+            <div class="field"><label for="fH">Высота, м</label><input id="fH" class="num" type="number" step="0.01" value="2.70"></div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Контроль</div>
+          <div class="list" id="diagList"></div>
+          <div class="hintline">Диагонали нужны, чтобы проверить контур на объекте рулеткой. Если не сходятся — углы в комнате не прямые.</div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Вырезы: колонны и короба</div>
+          <div class="list" id="cutList"></div>
+          <button class="btn sm" id="aCut" style="margin-top:8px">+ Добавить вырез</button>
+        </div>
+      </div>
+
+      <!-- ===== СТЕНЫ ===== -->
+      <div class="pane" id="p-walls">
+        <div class="block">
+          <div class="eyebrow">Стены и профиль</div>
+          <div class="list" id="wallList"></div>
+          <div class="hintline">Нажми на стену в списке или на чертеже. Длину можно ввести точно — контур перестроится.</div>
+        </div>
+        <div class="block">
+          <div class="eyebrow">Погонаж по типам</div>
+          <div id="profSum"></div>
+        </div>
+      </div>
+
+      <!-- ===== СВЕТ ===== -->
+      <div class="pane" id="p-light">
+        <div class="block">
+          <div class="eyebrow">Что ставим</div>
+          <div class="grid3">
+            <button class="btn sm" data-light="spot">💡 Спот</button>
+            <button class="btn sm" data-light="lamp">🔆 Люстра</button>
+            <button class="btn sm" data-light="line">▬ Линия</button>
+          </div>
+          <div class="hintline" id="lightHint">Выбери тип, потом нажми на чертёж. Для световой линии нужно два нажатия: начало и конец.</div>
+        </div>
+        <div class="block">
+          <div class="eyebrow">Установлено</div>
+          <div class="list" id="lightList"></div>
+        </div>
+      </div>
+
+      <!-- ===== СМЕТА ===== -->
+      <div class="pane" id="p-calc">
+        <div class="block">
+          <div class="eyebrow">Расчёт</div>
+          <div id="calcRows"></div>
+          <div class="total big"><span>Итого</span><b id="calcTotal">0 сўм</b></div>
+          <div class="hintline" id="calcHint"></div>
+        </div>
+        <div class="block">
+          <div class="eyebrow">Мои цены</div>
+          <div id="priceForm"></div>
+          <div class="hintline">Цены сохраняются на этом устройстве и подставляются в каждый новый замер.</div>
+        </div>
+        <div class="block">
+          <div class="eyebrow">Отдать дальше</div>
+          <div class="grid2">
+            <button class="btn" id="aCopy">Скопировать сводку</button>
+            <button class="btn" id="aPng">Сохранить чертёж</button>
+          </div>
+          <button class="btn ghost" id="aJson" style="margin-top:8px">Выгрузить файл замера (JSON)</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- ===== СТАРТОВЫЙ ЭКРАН ===== -->
+<div class="veil off" id="start">
+  <div class="modal">
+    <h1 class="logo">Замер<i>·</i>потолка</h1>
+    <p class="sub">Контур, площадь, багет, свет и смета — на телефоне, прямо на объекте.</p>
+    <button class="startbtn" id="sResume" style="display:none;border-color:#FFB02066">
+      <span class="ic">↩︎</span>
+      <span><b>Продолжить последний замер</b><small id="sResumeSub"></small></span>
+    </button>
+    <button class="startbtn" id="sRect">
+      <span class="ic">▭</span>
+      <span><b>Комната по размерам</b><small>Ввёл длину и ширину — контур готов. Самый быстрый путь.</small></span>
+    </button>
+    <button class="startbtn" id="sDraw">
+      <span class="ic">✏️</span>
+      <span><b>Нарисовать контур</b><small>Для ниш, выступов и сложной формы. Углы держатся прямыми.</small></span>
+    </button>
+    <button class="startbtn" id="sOpen">
+      <span class="ic">📂</span>
+      <span><b>Мои замеры</b><small id="sOpenSub">Сохранённые объекты</small></span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: ПРЯМОУГОЛЬНИК ===== -->
+<div class="veil off" id="mRect">
+  <div class="modal">
+    <h2>Размеры комнаты</h2>
+    <p class="sub">Замерь две стены рулеткой. Форму потом можно править: двигать углы и добавлять вырезы.</p>
+    <div class="grid2">
+      <div class="field"><label for="rW">Ширина, м</label><input id="rW" class="bignum num" type="number" step="0.01" inputmode="decimal" value="4.00"></div>
+      <div class="field"><label for="rH">Длина, м</label><input id="rH" class="bignum num" type="number" step="0.01" inputmode="decimal" value="3.00"></div>
+    </div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mRect">Отмена</button>
+      <button class="btn amber" id="rOk">Построить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: ДЛИНА СТЕНЫ ===== -->
+<div class="veil off" id="mLen">
+  <div class="modal">
+    <h2 id="lenTitle">Длина стены</h2>
+    <p class="sub" id="lenSub"></p>
+    <div class="field"><label for="lenVal">Длина, м</label>
+      <input id="lenVal" class="bignum num" type="number" step="0.01" min="0.05" inputmode="decimal"></div>
+    <div class="field"><label>Профиль на этой стене</label>
+      <div class="row wrap" id="lenProf"></div></div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mLen">Отмена</button>
+      <button class="btn amber" id="lenOk">Применить</button>
+    </div>
+    <button class="btn danger sm" id="lenSplit" style="margin-top:10px;width:100%">Разделить стену пополам (добавить угол)</button>
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: ВЫРЕЗ ===== -->
+<div class="veil off" id="mCut">
+  <div class="modal">
+    <h2>Вырез в потолке</h2>
+    <p class="sub">Колонна, вентканал или короб. Площадь вычитается, а периметр выреза добавляется к багету.</p>
+    <div class="grid2">
+      <div class="field"><label for="cW">Ширина, м</label><input id="cW" class="bignum num" type="number" step="0.01" inputmode="decimal" value="0.60"></div>
+      <div class="field"><label for="cH">Глубина, м</label><input id="cH" class="bignum num" type="number" step="0.01" inputmode="decimal" value="0.60"></div>
+    </div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mCut">Отмена</button>
+      <button class="btn amber" id="cOk">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: МОИ ЗАМЕРЫ ===== -->
+<div class="veil off" id="mList">
+  <div class="modal">
+    <h2>Мои замеры</h2>
+    <p class="sub">Хранятся на этом устройстве. Выгрузи JSON, если нужно перенести.</p>
+    <div class="list" id="saveList"></div>
+    <button class="btn ghost" data-close="mList" style="margin-top:14px;width:100%">Закрыть</button>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+
+/* ============================================================
+   ЗАМЕР ПОТОЛКА
+   Все координаты модели хранятся В МЕТРАХ.
+   Экран получается через view: {ox, oy, zoom(px/м)}.
+   ============================================================ */
+
+/* GEO-START — чистая геометрия, покрыта тестами */
+var GEO = (function () {
+
+  var EPS = 0.02; // 2 см — допуск "стена считается прямой"
+
+  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  /** Площадь замкнутого многоугольника, формула Гаусса. м² */
+  function area(pts) {
+    if (!pts || pts.length < 3) return 0;
+    var s = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length];
+      s += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(s) / 2;
+  }
+
+  /** Периметр. closed=false — считает только нарисованные отрезки. */
+  function perimeter(pts, closed) {
+    if (!pts || pts.length < 2) return 0;
+    var n = pts.length, cnt = closed ? n : n - 1, s = 0;
+    for (var i = 0; i < cnt; i++) s += dist(pts[i], pts[(i + 1) % n]);
+    return s;
+  }
+
+  function wallLength(pts, i) {
+    if (!pts || pts.length < 2) return 0;
+    return dist(pts[i], pts[(i + 1) % pts.length]);
+  }
+
+  /** Внутренний угол при вершине i, в градусах. */
+  function angleAt(pts, i) {
+    var n = pts.length;
+    if (n < 3) return 0;
+    var p = pts[(i - 1 + n) % n], c = pts[i], q = pts[(i + 1) % n];
+    var a1 = Math.atan2(p.y - c.y, p.x - c.x);
+    var a2 = Math.atan2(q.y - c.y, q.x - c.x);
+    var d = (a2 - a1) * 180 / Math.PI;
+    while (d < 0) d += 360;
+    while (d > 360) d -= 360;
+    // ориентация контура определяет, какая сторона внутренняя
+    return signedArea(pts) > 0 ? 360 - d : d;
+  }
+
+  function signedArea(pts) {
+    var s = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length];
+      s += a.x * b.y - b.x * a.y;
+    }
+    return s / 2;
+  }
+
+  function bbox(pts) {
+    if (!pts || !pts.length) return { x: 0, y: 0, w: 0, h: 0 };
+    var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    pts.forEach(function (p) {
+      if (p.x < x1) x1 = p.x; if (p.y < y1) y1 = p.y;
+      if (p.x > x2) x2 = p.x; if (p.y > y2) y2 = p.y;
+    });
+    return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  }
+
+  /** Расстояние от точки до отрезка + ближайшая точка на нём. */
+  function segDist(p, a, b) {
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var len2 = dx * dx + dy * dy;
+    var t = len2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    var q = { x: a.x + t * dx, y: a.y + t * dy };
+    return { d: dist(p, q), t: t, point: q };
+  }
+
+  /** Точка внутри многоугольника (ray casting). */
+  function contains(pts, p) {
+    if (!pts || pts.length < 3) return false;
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var a = pts[i], b = pts[j];
+      if ((a.y > p.y) !== (b.y > p.y) &&
+          p.x < (b.x - a.x) * (p.y - a.y) / ((b.y - a.y) || 1e-12) + a.x) inside = !inside;
+    }
+    return inside;
+  }
+
+  /** Есть ли самопересечения — площадь тогда врёт. */
+  function selfIntersects(pts) {
+    var n = pts.length;
+    if (n < 4) return false;
+    function cross(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+    function hits(p1, p2, p3, p4) {
+      var d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2);
+      var d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+      return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+             ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+    }
+    for (var i = 0; i < n; i++) {
+      for (var j = i + 1; j < n; j++) {
+        if (i === j || (i + 1) % n === j || (j + 1) % n === i) continue;
+        if (hits(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Привязка отрезка к 0/45/90° относительно предыдущей точки. */
+  function snapDir(from, to, ortho) {
+    var dx = to.x - from.x, dy = to.y - from.y;
+    if (!ortho) return { x: to.x, y: to.y };
+    var ang = Math.atan2(dy, dx);
+    var step = Math.PI / 4;
+    var snapped = Math.round(ang / step) * step;
+    var len = Math.hypot(dx, dy);
+    return { x: from.x + Math.cos(snapped) * len, y: from.y + Math.sin(snapped) * len };
+  }
+
+  function snapGrid(p, step) {
+    if (!step) return { x: p.x, y: p.y };
+    return { x: Math.round(p.x / step) * step, y: Math.round(p.y / step) * step };
+  }
+
+  /**
+   * Точная длина стены i.
+   * Для ортогонального контура сдвигается вся линия вершин с той же
+   * координатой — прямоугольник остаётся прямоугольником.
+   * Для наклонной стены сдвигается хвост контура (последняя стена меняется).
+   */
+  function applyWallLength(pts, i, newLen, eps) {
+    eps = eps == null ? EPS : eps;
+    var n = pts.length;
+    var out = pts.map(function (p) { return { x: p.x, y: p.y }; });
+    if (n < 2 || !(newLen > 0)) return { points: out, mode: 'none' };
+
+    var a = pts[i], b = pts[(i + 1) % n];
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var cur = Math.hypot(dx, dy);
+    if (cur < 1e-9) return { points: out, mode: 'none' };
+
+    var delta = newLen - cur;
+
+    // горизонтальная стена → двигаем всю вертикальную линию вершин
+    if (Math.abs(dy) <= eps && Math.abs(dx) > eps) {
+      var sx = dx > 0 ? 1 : -1, tx = b.x, idx = [];
+      pts.forEach(function (p, k) { if (Math.abs(p.x - tx) <= eps) idx.push(k); });
+      idx.forEach(function (k) { out[k].x += delta * sx; });
+      return { points: out, mode: 'ortho' };
+    }
+    // вертикальная стена
+    if (Math.abs(dx) <= eps && Math.abs(dy) > eps) {
+      var sy = dy > 0 ? 1 : -1, ty = b.y, idy = [];
+      pts.forEach(function (p, k) { if (Math.abs(p.y - ty) <= eps) idy.push(k); });
+      idy.forEach(function (k) { out[k].y += delta * sy; });
+      return { points: out, mode: 'ortho' };
+    }
+    // наклонная: тянем хвост
+    var ux = dx / cur, uy = dy / cur;
+    for (var s = 1; s < n; s++) {
+      var k2 = (i + s) % n;
+      out[k2].x += ux * delta;
+      out[k2].y += uy * delta;
+    }
+    return { points: out, mode: 'chain' };
+  }
+
+  /**
+   * Выровнять почти прямые стены до точных 90°.
+   * Возвращает точки и невязку замыкания (м).
+   */
+  function orthogonalize(pts, tol) {
+    tol = tol == null ? 0.25 : tol;
+    var n = pts.length;
+    if (n < 3) return { points: pts.map(function (p) { return { x: p.x, y: p.y }; }), gap: 0 };
+    var out = pts.map(function (p) { return { x: p.x, y: p.y }; });
+    // 1) выпрямляем цепочку от первой вершины к предпоследней
+    for (var i = 0; i < n - 1; i++) {
+      var a = out[i], b = out[i + 1];
+      var dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+      if (dx < dy && dx <= tol) b.x = a.x;
+      else if (dy <= tol) b.y = a.y;
+    }
+    // 2) сажаем последнюю вершину на пересечение двух прямых:
+    //    её стены с предпоследней и замыкающей стены к первой
+    var pen = out[n - 2], last = out[n - 1], first = out[0];
+    var was = { x: last.x, y: last.y };
+    var horizA = Math.abs(last.y - pen.y) <= Math.abs(last.x - pen.x);
+    var horizB = Math.abs(first.y - last.y) <= Math.abs(first.x - last.x);
+    if (horizA && !horizB) { last.y = pen.y; last.x = first.x; }
+    else if (!horizA && horizB) { last.x = pen.x; last.y = first.y; }
+    return { points: out, gap: dist(was, last) };
+  }
+
+  /** Все диагонали между несмежными вершинами. */
+  function diagonals(pts) {
+    var n = pts.length, res = [];
+    if (n < 4) return res;
+    for (var i = 0; i < n; i++) {
+      for (var j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        res.push({ i: i, j: j, len: dist(pts[i], pts[j]) });
+      }
+    }
+    return res;
+  }
+
+  function letter(i) {
+    var s = '';
+    i = i | 0;
+    do { s = String.fromCharCode(65 + (i % 26)) + s; i = Math.floor(i / 26) - 1; } while (i >= 0);
+    return s;
+  }
+
+  /** Сумма длин по типам профиля + периметры вырезов. */
+  function profileTotals(pts, walls, cutouts) {
+    var t = { normal: 0, float: 0, shadow: 0, curtain: 0 };
+    if (pts && pts.length > 2) {
+      for (var i = 0; i < pts.length; i++) {
+        var type = (walls && walls[i] && walls[i].type) || 'normal';
+        if (t[type] == null) type = 'normal';
+        t[type] += wallLength(pts, i);
+      }
+    }
+    (cutouts || []).forEach(function (c) { t.normal += 2 * (c.w + c.h); });
+    return t;
+  }
+
+  function cutoutArea(cutouts) {
+    return (cutouts || []).reduce(function (s, c) { return s + c.w * c.h; }, 0);
+  }
+
+  return {
+    EPS: EPS, dist: dist, area: area, perimeter: perimeter, wallLength: wallLength,
+    angleAt: angleAt, signedArea: signedArea, bbox: bbox, segDist: segDist,
+    contains: contains, selfIntersects: selfIntersects, snapDir: snapDir, snapGrid: snapGrid,
+    applyWallLength: applyWallLength, orthogonalize: orthogonalize, diagonals: diagonals,
+    letter: letter, profileTotals: profileTotals, cutoutArea: cutoutArea
+  };
+})();
+/* GEO-END */
+
+
+/* ============================================================
+   ТИПЫ ПРОФИЛЯ
+   ============================================================ */
+var PROFILES = {
+  normal:  { name: 'Обычный',  color: '#5B6673' },
+  float:   { name: 'Парящий',  color: '#FF9F1C' },
+  shadow:  { name: 'Теневой',  color: '#2B3440' },
+  curtain: { name: 'Гардина',  color: '#12B5A5' }
+};
+var LIGHTS = {
+  spot: { name: 'Спот',           icon: '💡' },
+  lamp: { name: 'Люстра',         icon: '🔆' },
+  line: { name: 'Световая линия', icon: '▬' }
+};
+var DEFAULT_PRICES = {
+  canvas:   180000,  // сўм за м² полотна с работой
+  normal:   25000,   // сўм за пог.м багета
+  float:    75000,
+  shadow:   65000,
+  curtain:  45000,
+  spot:     35000,   // сўм за точку
+  lamp:     50000,
+  lineM:    120000   // сўм за пог.м световой линии
+};
+
+/* ============================================================
+   СОСТОЯНИЕ
+   ============================================================ */
+var S = {
+  id: null,
+  name: '', addr: '', height: 2.7,
+  points: [],        // метры
+  closed: false,
+  walls: [],         // {type}
+  lights: [],        // {kind,x,y[,x2,y2]}
+  cutouts: [],       // {x,y,w,h} — левый верхний угол в метрах
+  tool: 'select',
+  ortho: true,
+  grid: 0.05,
+  sel: { wall: -1, vertex: -1, light: -1, cut: -1 },
+  lightKind: 'spot',
+  pending: null      // незавершённая световая линия
+};
+
+var view = { ox: 0, oy: 0, zoom: 60 }; // zoom = пикселей в метре
+var prices = Object.assign({}, DEFAULT_PRICES);
+var undoStack = [], redoStack = [];
+var drag = null;
+
+/* ============================================================
+   ХРАНИЛИЩЕ
+   Три уровня: артефакт-хранилище → локальное → память.
+   Приложение работает офлайн в любом случае.
+   ============================================================ */
+var Store = (function () {
+  var mem = {};
+  var hasArt = (typeof window !== 'undefined' && window.storage && typeof window.storage.get === 'function');
+
+  function local(fn, dflt) {
+    try { return fn(); } catch (e) { return dflt; }
+  }
+
+  return {
+    async get(key) {
+      if (hasArt) {
+        try { var r = await window.storage.get(key); return r ? JSON.parse(r.value) : null; }
+        catch (e) { return null; }
+      }
+      var raw = local(function () { return window.localStorage.getItem(key); }, null);
+      if (raw != null) { try { return JSON.parse(raw); } catch (e) { return null; } }
+      return mem[key] != null ? mem[key] : null;
+    },
+    async set(key, val) {
+      mem[key] = val;
+      if (hasArt) {
+        try { await window.storage.set(key, JSON.stringify(val)); return true; }
+        catch (e) { return false; }
+      }
+      return local(function () { window.localStorage.setItem(key, JSON.stringify(val)); return true; }, false);
+    }
+  };
+})();
+
+var K_SAVES = 'cm:saves', K_PRICES = 'cm:prices', K_DRAFT = 'cm:draft';
+
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+function num(v, d) { return (Number(v) || 0).toFixed(d == null ? 2 : d); }
+function money(v) {
+  var n = Math.round(Number(v) || 0);
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' сўм';
+}
+function toast(msg) {
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+}
+function openM(id) { $('#' + id).classList.remove('off'); }
+function closeM(id) { $('#' + id).classList.add('off'); }
+
+function snapshot() {
+  return JSON.stringify({
+    points: S.points, closed: S.closed, walls: S.walls,
+    lights: S.lights, cutouts: S.cutouts
+  });
+}
+function pushUndo() {
+  undoStack.push(snapshot());
+  if (undoStack.length > 60) undoStack.shift();
+  redoStack.length = 0;
+  syncUndoButtons();
+}
+function restore(json) {
+  var d = JSON.parse(json);
+  S.points = d.points; S.closed = d.closed; S.walls = d.walls;
+  S.lights = d.lights; S.cutouts = d.cutouts;
+  S.sel = { wall: -1, vertex: -1, light: -1, cut: -1 };
+  S.pending = null;
+}
+function syncUndoButtons() {
+  $('#btnUndo').disabled = !undoStack.length;
+  $('#btnRedo').disabled = !redoStack.length;
+}
+function doUndo() {
+  if (!undoStack.length) return;
+  redoStack.push(snapshot());
+  restore(undoStack.pop());
+  syncUndoButtons(); refreshAll();
+}
+function doRedo() {
+  if (!redoStack.length) return;
+  undoStack.push(snapshot());
+  restore(redoStack.pop());
+  syncUndoButtons(); refreshAll();
+}
+
+function syncWalls() {
+  var n = S.points.length;
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(S.walls[i] || { type: 'normal' });
+  S.walls = out;
+}
+
+/* ============================================================
+   ЭКРАН ↔ МОДЕЛЬ
+   ============================================================ */
+var cv = $('#cv'), ctx = cv.getContext('2d');
+var CW = 0, CH = 0;
+
+function toScreen(p) { return { x: (p.x - view.ox) * view.zoom, y: (p.y - view.oy) * view.zoom }; }
+function toWorld(p) { return { x: p.x / view.zoom + view.ox, y: p.y / view.zoom + view.oy }; }
+function pxToM(px) { return px / view.zoom; }
+
+/* холст всегда занимает то место, что реально осталось */
+function resize() {
+  // что было в середине экрана — там и останется,
+  // иначе чертёж уползает каждый раз, когда панель меняет высоту
+  var keep = (CW && CH) ? toWorld({ x: CW / 2, y: CH / 2 }) : null;
+
+  var r = cv.getBoundingClientRect();
+  CW = r.width; CH = r.height;
+  var dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, Math.round(CW * dpr));
+  cv.height = Math.max(1, Math.round(CH * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (keep) {
+    view.ox = keep.x - (CW / 2) / view.zoom;
+    view.oy = keep.y - (CH / 2) / view.zoom;
+  }
+  render();
+}
+
+function fitView(pad) {
+  // по бокам нужно больше места: там висят плашки с размерами стен
+  var padX = pad == null ? Math.max(52, Math.min(80, CW * 0.13)) : pad;
+  var padY = pad == null ? Math.max(34, Math.min(70, CH * 0.09)) : pad;
+  var pts = S.points.slice();
+  S.cutouts.forEach(function (c) {
+    pts.push({ x: c.x, y: c.y }, { x: c.x + c.w, y: c.y + c.h });
+  });
+  if (pts.length < 2) {
+    view.zoom = 60;
+    view.ox = -(CW / 2) / view.zoom;
+    view.oy = -(CH / 2) / view.zoom;
+    render(); return;
+  }
+  var b = GEO.bbox(pts);
+  var zx = (CW - padX * 2) / Math.max(b.w, 0.5);
+  var zy = (CH - padY * 2) / Math.max(b.h, 0.5);
+  view.zoom = Math.max(12, Math.min(400, Math.min(zx, zy)));
+  view.ox = b.x + b.w / 2 - (CW / 2) / view.zoom;
+  view.oy = b.y + b.h / 2 - (CH / 2) / view.zoom;
+  render();
+}
+
+function zoomAt(factor, cx, cy) {
+  cx = cx == null ? CW / 2 : cx; cy = cy == null ? CH / 2 : cy;
+  var before = toWorld({ x: cx, y: cy });
+  view.zoom = Math.max(8, Math.min(500, view.zoom * factor));
+  var after = toWorld({ x: cx, y: cy });
+  view.ox += before.x - after.x;
+  view.oy += before.y - after.y;
+  render();
+}
+
+/* ============================================================
+   ОТРИСОВКА
+   render(g,W,H,v,opt) — используется и для экрана, и для экспорта PNG
+   ============================================================ */
+function render(g, W, H, v, opt) {
+  g = g || ctx; W = W || CW; H = H || CH; v = v || view; opt = opt || {};
+  if (!W || !H) return;
+
+  var Z = v.zoom;
+  var sx = function (p) { return (p.x - v.ox) * Z; };
+  var sy = function (p) { return (p.y - v.oy) * Z; };
+
+  g.save();
+  g.fillStyle = opt.bg || '#F6F8FA';
+  g.fillRect(0, 0, W, H);
+
+  /* --- сетка: тонкая 10 см, жирная 1 м --- */
+  if (opt.grid !== false) {
+    var m0 = { x: v.ox, y: v.oy }, m1 = toWorldAt(W, H, v);
+    drawGrid(g, m0, m1, 0.1, '#E4EAF0', Z, v, 0.6);
+    drawGrid(g, m0, m1, 1.0, '#CBD6E1', Z, v, 1);
+  }
+
+  var pts = S.points, n = pts.length;
+
+  /* --- заливка потолка --- */
+  if (n >= 3) {
+    g.beginPath();
+    pts.forEach(function (p, i) { i ? g.lineTo(sx(p), sy(p)) : g.moveTo(sx(p), sy(p)); });
+    if (S.closed) g.closePath();
+    if (S.closed) {
+      g.fillStyle = GEO.selfIntersects(pts) ? '#FFE2E2' : '#FFFFFF';
+      g.fill();
+    }
+  }
+
+  /* --- вырезы --- */
+  S.cutouts.forEach(function (c, i) {
+    var x = sx({ x: c.x, y: 0 }), y = sy({ x: 0, y: c.y });
+    var w = c.w * Z, h = c.h * Z;
+    g.fillStyle = '#E8EDF3'; g.fillRect(x, y, w, h);
+    g.strokeStyle = i === S.sel.cut ? '#3B82F6' : '#94A3B8';
+    g.lineWidth = i === S.sel.cut ? 3 : 2;
+    g.setLineDash([6, 4]); g.strokeRect(x, y, w, h); g.setLineDash([]);
+    if (w > 46 && h > 26) {
+      g.fillStyle = '#64748B';
+      g.font = '600 11px ' + FONT;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(num(c.w) + '×' + num(c.h), x + w / 2, y + h / 2);
+    }
+  });
+
+  /* --- стены --- */
+  if (n >= 2) {
+    var cnt = S.closed ? n : n - 1;
+    for (var i = 0; i < cnt; i++) {
+      var a = pts[i], b = pts[(i + 1) % n];
+      var type = (S.walls[i] && S.walls[i].type) || 'normal';
+      var selected = i === S.sel.wall;
+      g.beginPath();
+      g.moveTo(sx(a), sy(a)); g.lineTo(sx(b), sy(b));
+      g.lineWidth = selected ? 9 : 6;
+      g.lineCap = 'round';
+      g.strokeStyle = selected ? '#3B82F6' : PROFILES[type].color;
+      g.stroke();
+    }
+    /* подписи длин — тапаются */
+    for (var j = 0; j < cnt; j++) {
+      var a2 = pts[j], b2 = pts[(j + 1) % n];
+      var mx = (sx(a2) + sx(b2)) / 2, my = (sy(a2) + sy(b2)) / 2;
+      var L = GEO.dist(a2, b2);
+      if (L * Z < 26) continue;
+      var label = num(L) + ' м';
+      g.font = '700 12px ' + MONO;
+      var tw = g.measureText(label).width + 14;
+      var ang = Math.atan2(b2.y - a2.y, b2.x - a2.x);
+      var nx = Math.sin(ang), ny = -Math.cos(ang);
+      var bx = mx + nx * 17, by = my + ny * 17;
+      g.fillStyle = j === S.sel.wall ? '#3B82F6' : '#0E1116';
+      roundRect(g, bx - tw / 2, by - 11, tw, 22, 7); g.fill();
+      g.fillStyle = '#FFFFFF';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(label, bx, by + 1);
+    }
+  }
+
+  /* --- вершины, буквы и углы --- */
+  pts.forEach(function (p, i) {
+    var X = sx(p), Y = sy(p);
+    var isFirst = i === 0 && !S.closed;
+    g.beginPath();
+    g.arc(X, Y, i === S.sel.vertex ? 10 : 7, 0, Math.PI * 2);
+    g.fillStyle = i === S.sel.vertex ? '#3B82F6' : (isFirst ? '#2ED47A' : '#0E1116');
+    g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = '#FFFFFF'; g.stroke();
+
+    g.font = '800 12px ' + FONT;
+    g.textAlign = 'left'; g.textBaseline = 'bottom';
+    g.fillStyle = '#0E1116';
+    g.fillText(GEO.letter(i), X + 11, Y - 8);
+
+    if (S.closed && n >= 3 && Z > 26) {
+      var ang = GEO.angleAt(pts, i);
+      g.font = '600 10px ' + MONO;
+      g.fillStyle = Math.abs(ang - 90) < 1 ? '#94A3B8' : '#E07B39';
+      g.textBaseline = 'top';
+      g.fillText(Math.round(ang) + '°', X + 11, Y + 6);
+    }
+  });
+
+  /* --- свет --- */
+  S.lights.forEach(function (l, i) {
+    var sel = i === S.sel.light;
+    if (l.kind === 'line') {
+      var A = { x: sx({ x: l.x, y: 0 }), y: sy({ x: 0, y: l.y }) };
+      var B = { x: sx({ x: l.x2, y: 0 }), y: sy({ x: 0, y: l.y2 }) };
+      g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y);
+      g.lineWidth = sel ? 8 : 5; g.lineCap = 'round';
+      g.strokeStyle = sel ? '#3B82F6' : '#FFB020'; g.stroke();
+      g.lineWidth = 1.5; g.strokeStyle = '#B47500'; g.stroke();
+      var L = Math.hypot(l.x2 - l.x, l.y2 - l.y);
+      if (L * Z > 40) {
+        g.font = '700 11px ' + MONO; g.fillStyle = '#8A5A00';
+        g.textAlign = 'center'; g.textBaseline = 'bottom';
+        g.fillText(num(L) + ' м', (A.x + B.x) / 2, (A.y + B.y) / 2 - 9);
+      }
+    } else {
+      var X = sx({ x: l.x, y: 0 }), Y = sy({ x: 0, y: l.y });
+      var r = l.kind === 'lamp' ? 12 : 8;
+      g.beginPath(); g.arc(X, Y, sel ? r + 3 : r, 0, Math.PI * 2);
+      g.fillStyle = sel ? '#3B82F6' : '#FFB020'; g.fill();
+      g.lineWidth = 2; g.strokeStyle = '#8A5A00'; g.stroke();
+      if (l.kind === 'lamp') {
+        g.beginPath(); g.arc(X, Y, 4, 0, Math.PI * 2);
+        g.fillStyle = '#8A5A00'; g.fill();
+      }
+    }
+  });
+
+  /* --- незавершённая световая линия --- */
+  if (S.pending) {
+    var P = { x: sx({ x: S.pending.x, y: 0 }), y: sy({ x: 0, y: S.pending.y }) };
+    g.beginPath(); g.arc(P.x, P.y, 7, 0, Math.PI * 2);
+    g.fillStyle = '#FFB020'; g.fill();
+    g.setLineDash([4, 4]); g.strokeStyle = '#B47500'; g.lineWidth = 2; g.stroke();
+    g.setLineDash([]);
+  }
+
+  /* --- масштабная линейка --- */
+  if (opt.scaleBar !== false) drawScaleBar(g, W, H, Z);
+
+  g.restore();
+}
+
+var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+var MONO = 'ui-monospace,"SF Mono","Roboto Mono",monospace';
+
+function toWorldAt(W, H, v) { return { x: W / v.zoom + v.ox, y: H / v.zoom + v.oy }; }
+
+function drawGrid(g, m0, m1, step, color, Z, v, lw) {
+  if (step * Z < 7) return;
+  g.beginPath();
+  g.lineWidth = lw; g.strokeStyle = color;
+  var x0 = Math.floor(m0.x / step) * step;
+  for (var x = x0; x <= m1.x; x += step) {
+    var px = Math.round((x - v.ox) * Z) + 0.5;
+    g.moveTo(px, 0); g.lineTo(px, (m1.y - v.oy) * Z);
+  }
+  var y0 = Math.floor(m0.y / step) * step;
+  for (var y = y0; y <= m1.y; y += step) {
+    var py = Math.round((y - v.oy) * Z) + 0.5;
+    g.moveTo(0, py); g.lineTo((m1.x - v.ox) * Z, py);
+  }
+  g.stroke();
+}
+
+function drawScaleBar(g, W, H, Z) {
+  var target = Math.min(120, W * 0.3);
+  var steps = [0.25, 0.5, 1, 2, 5, 10];
+  var meters = steps[steps.length - 1];
+  for (var i = 0; i < steps.length; i++) if (steps[i] * Z >= target * 0.55) { meters = steps[i]; break; }
+  var w = meters * Z;
+  var x = 14, y = H - 16;
+  g.strokeStyle = '#5B6673'; g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(x, y - 5); g.lineTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y - 5);
+  g.stroke();
+  g.font = '700 11px ' + MONO; g.fillStyle = '#5B6673';
+  g.textAlign = 'left'; g.textBaseline = 'bottom';
+  g.fillText(meters + ' м', x, y - 8);
+}
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+/* ============================================================
+   ПОПАДАНИЕ ПАЛЬЦЕМ
+   Пороги в пикселях: палец толще курсора.
+   ============================================================ */
+var HIT_V = 26, HIT_W = 22, HIT_L = 24;
+
+function evPos(e) {
+  var r = cv.getBoundingClientRect();
+  var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+
+function hitVertex(sp) {
+  var best = -1, bd = HIT_V;
+  S.points.forEach(function (p, i) {
+    var s = toScreen(p), d = Math.hypot(s.x - sp.x, s.y - sp.y);
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+function hitWall(sp) {
+  var n = S.points.length;
+  if (n < 2) return -1;
+  var wp = toWorld(sp), best = -1, bd = pxToM(HIT_W);
+  var cnt = S.closed ? n : n - 1;
+  for (var i = 0; i < cnt; i++) {
+    var r = GEO.segDist(wp, S.points[i], S.points[(i + 1) % n]);
+    if (r.d < bd) { bd = r.d; best = i; }
+  }
+  return best;
+}
+function hitLight(sp) {
+  var wp = toWorld(sp), best = -1, bd = pxToM(HIT_L);
+  S.lights.forEach(function (l, i) {
+    var d;
+    if (l.kind === 'line') d = GEO.segDist(wp, { x: l.x, y: l.y }, { x: l.x2, y: l.y2 }).d;
+    else d = GEO.dist(wp, { x: l.x, y: l.y });
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+function hitCut(sp) {
+  var wp = toWorld(sp), best = -1;
+  S.cutouts.forEach(function (c, i) {
+    if (wp.x >= c.x && wp.x <= c.x + c.w && wp.y >= c.y && wp.y <= c.y + c.h) best = i;
+  });
+  return best;
+}
+
+function clearSel() { S.sel = { wall: -1, vertex: -1, light: -1, cut: -1 }; }
+
+/* ============================================================
+   ДОБАВЛЕНИЕ ТОЧКИ
+   ============================================================ */
+function addPoint(sp) {
+  var w = toWorld(sp);
+  var prev = S.points[S.points.length - 1];
+
+  // замыкание по первой точке
+  if (S.points.length >= 3) {
+    var s0 = toScreen(S.points[0]);
+    if (Math.hypot(s0.x - sp.x, s0.y - sp.y) < 30) { closeShape(); return; }
+  }
+  if (prev) w = GEO.snapDir(prev, w, S.ortho);
+  if (S.grid) w = GEO.snapGrid(w, S.grid);
+
+  pushUndo();
+  S.points.push(w);
+  syncWalls();
+  refreshAll();
+}
+
+function closeShape() {
+  if (S.points.length < 3) { toast('Нужно минимум 3 угла'); return; }
+  pushUndo();
+  S.closed = true;
+  setTool('select');
+  syncWalls();
+  if (GEO.selfIntersects(S.points)) toast('Контур пересекает сам себя — площадь посчитана неверно');
+  refreshAll();
+  fitView();
+}
+
+function makeRect(w, h) {
+  if (!(w > 0) || !(h > 0)) { toast('Введи размеры больше нуля'); return; }
+  pushUndo();
+  S.points = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+  S.walls = [{ type: 'normal' }, { type: 'normal' }, { type: 'normal' }, { type: 'normal' }];
+  S.closed = true;
+  S.lights = []; S.cutouts = []; S.pending = null;
+  clearSel();
+  setTool('select');
+  refreshAll();
+  fitView();
+}
+
+/* ============================================================
+   ЖЕСТЫ
+   ============================================================ */
+var pinch = null, panFrom = null, moved = false, downAt = null;
+
+cv.addEventListener('pointerdown', function (e) {
+  cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+  var sp = evPos(e);
+  downAt = sp; moved = false;
+
+  if (S.tool === 'draw') return;         // точка ставится на отпускании
+  if (S.tool === 'light') return;
+  if (S.tool === 'cut') return;
+
+  var v = hitVertex(sp);
+  if (v >= 0) { pushUndo(); drag = { kind: 'vertex', i: v }; clearSel(); S.sel.vertex = v; render(); return; }
+
+  var l = hitLight(sp);
+  if (l >= 0) { pushUndo(); drag = { kind: 'light', i: l, from: toWorld(sp) }; clearSel(); S.sel.light = l; render(); return; }
+
+  var c = hitCut(sp);
+  if (c >= 0) {
+    var wp = toWorld(sp);
+    pushUndo();
+    drag = { kind: 'cut', i: c, dx: wp.x - S.cutouts[c].x, dy: wp.y - S.cutouts[c].y };
+    clearSel(); S.sel.cut = c; render(); return;
+  }
+
+  panFrom = { sp: sp, ox: view.ox, oy: view.oy };
+});
+
+cv.addEventListener('pointermove', function (e) {
+  var sp = evPos(e);
+  if (downAt && Math.hypot(sp.x - downAt.x, sp.y - downAt.y) > 6) moved = true;
+
+  if (drag) {
+    if (moved) setSheet('peek');
+    var w = toWorld(sp);
+    if (drag.kind === 'vertex') {
+      if (S.grid) w = GEO.snapGrid(w, S.grid);
+      S.points[drag.i] = w;
+      refreshPanels();
+    } else if (drag.kind === 'light') {
+      var l = S.lights[drag.i];
+      if (l.kind === 'line') {
+        var ddx = w.x - drag.from.x, ddy = w.y - drag.from.y;
+        l.x += ddx; l.y += ddy; l.x2 += ddx; l.y2 += ddy;
+        drag.from = w;
+      } else { l.x = w.x; l.y = w.y; }
+    } else if (drag.kind === 'cut') {
+      var c = S.cutouts[drag.i];
+      c.x = w.x - drag.dx; c.y = w.y - drag.dy;
+      if (S.grid) { c.x = Math.round(c.x / S.grid) * S.grid; c.y = Math.round(c.y / S.grid) * S.grid; }
+    }
+    render();
+    return;
+  }
+
+  if (panFrom) {
+    view.ox = panFrom.ox - pxToM(sp.x - panFrom.sp.x);
+    view.oy = panFrom.oy - pxToM(sp.y - panFrom.sp.y);
+    render();
+  }
+});
+
+function endPointer(e) {
+  var sp = evPos(e);
+  if (drag) { drag = null; panFrom = null; downAt = null; refreshAll(); return; }
+
+  if (!moved && downAt) {
+    if (S.tool === 'draw') { addPoint(sp); }
+    else if (S.tool === 'light') { placeLight(sp); }
+    else if (S.tool === 'cut') { placeCutAt(sp); }
+    else tapSelect(sp);
+  }
+  panFrom = null; downAt = null; moved = false;
+}
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', function () { drag = null; panFrom = null; downAt = null; });
+
+/* тап в режиме "Выбрать": стена → свет → вырез → снять выделение */
+function tapSelect(sp) {
+  var w = hitWall(sp);
+  if (w >= 0) { clearSel(); S.sel.wall = w; showPane('p-walls'); openLenModal(w); refreshAll(); return; }
+  var l = hitLight(sp);
+  if (l >= 0) { clearSel(); S.sel.light = l; showPane('p-light'); refreshAll(); return; }
+  var c = hitCut(sp);
+  if (c >= 0) { clearSel(); S.sel.cut = c; showPane('p-plan'); refreshAll(); return; }
+  clearSel(); refreshAll();
+}
+
+/* --- pinch-zoom двумя пальцами --- */
+cv.addEventListener('touchstart', function (e) {
+  if (e.touches.length === 2) {
+    drag = null; panFrom = null;
+    var r = cv.getBoundingClientRect();
+    var a = e.touches[0], b = e.touches[1];
+    pinch = {
+      d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+      cx: (a.clientX + b.clientX) / 2 - r.left,
+      cy: (a.clientY + b.clientY) / 2 - r.top
+    };
+  }
+}, { passive: true });
+
+cv.addEventListener('touchmove', function (e) {
+  if (e.touches.length === 2 && pinch) {
+    e.preventDefault();
+    var a = e.touches[0], b = e.touches[1];
+    var d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch.d > 0) zoomAt(d / pinch.d, pinch.cx, pinch.cy);
+    pinch.d = d;
+  }
+}, { passive: false });
+
+cv.addEventListener('touchend', function (e) {
+  if (e.touches.length < 2) pinch = null;
+}, { passive: true });
+
+cv.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var r = cv.getBoundingClientRect();
+  zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+/* ============================================================
+   СВЕТ И ВЫРЕЗЫ
+   ============================================================ */
+function placeLight(sp) {
+  var w = toWorld(sp);
+  if (S.grid) w = GEO.snapGrid(w, S.grid);
+  if (S.lightKind === 'line') {
+    if (!S.pending) {
+      S.pending = w;
+      toast('Теперь отметь конец линии');
+      render(); return;
+    }
+    var a = S.pending;
+    if (GEO.dist(a, w) < 0.05) { S.pending = null; render(); return; }
+    if (S.ortho) w = GEO.snapDir(a, w, true);
+    pushUndo();
+    S.lights.push({ kind: 'line', x: a.x, y: a.y, x2: w.x, y2: w.y });
+    S.pending = null;
+  } else {
+    pushUndo();
+    S.lights.push({ kind: S.lightKind, x: w.x, y: w.y });
+  }
+  refreshAll();
+}
+
+function placeCutAt(sp) {
+  var w = toWorld(sp);
+  pendingCutPos = w;
+  openM('mCut');
+}
+var pendingCutPos = null;
+
+function addCut(wm, hm) {
+  if (!(wm > 0) || !(hm > 0)) { toast('Введи размеры больше нуля'); return; }
+  var pos = pendingCutPos;
+  if (!pos) {
+    var b = S.points.length ? GEO.bbox(S.points) : { x: 0, y: 0, w: 2, h: 2 };
+    pos = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  }
+  pushUndo();
+  S.cutouts.push({ x: pos.x - wm / 2, y: pos.y - hm / 2, w: wm, h: hm });
+  pendingCutPos = null;
+  setTool('select');
+  refreshAll();
+}
+
+/* ============================================================
+   ИНСТРУМЕНТЫ
+   ============================================================ */
+function setTool(t) {
+  S.tool = t;
+  if (t !== 'light') S.pending = null;
+  $$('.tool[data-tool]').forEach(function (b) { b.classList.toggle('on', b.dataset.tool === t); });
+  updateCoach();
+  render();
+}
+
+var COACH = {
+  select: 'Нажми на <b>стену</b> — задашь точную длину. Углы тащи пальцем.',
+  draw: 'Ставь углы подряд. Замкни — нажав на <b>зелёную точку</b>.',
+  light: 'Нажимай на чертёж — ставится свет. Тип выбран на вкладке «Свет».',
+  cut: 'Нажми, где стоит <b>колонна или короб</b> — введёшь размеры.'
+};
+
+function updateCoach() {
+  var c = $('#coach'), hero = $('#hero');
+  var empty = !S.points.length;
+
+  // приглашение показываем только на пустом чертеже и вне режима рисования
+  if (hero) hero.classList.toggle('hide', !empty || S.tool === 'draw');
+
+  var text = '';
+  if (S.tool === 'light' && S.pending) text = 'Отметь <b>конец световой линии</b>.';
+  else if (S.tool === 'draw') text = empty
+    ? 'Нажимай по <b>углам комнаты</b> подряд. Замкнёшь — нажав на зелёную точку.'
+    : COACH.draw;
+  else if (S.tool === 'light' || S.tool === 'cut') text = COACH[S.tool];
+  else if (!empty && S.closed) text = '';           // работа идёт — подсказка не нужна
+  else if (!empty && !S.closed) text = 'Контур не замкнут. Нажми <b>«Замкнуть»</b> на вкладке «План».';
+
+  c.innerHTML = text;
+  c.classList.toggle('hide', !text);
+}
+
+/* ============================================================
+   РАСЧЁТЫ
+   ============================================================ */
+function totals() {
+  var gross = S.closed ? GEO.area(S.points) : 0;
+  var cuts = GEO.cutoutArea(S.cutouts);
+  var net = Math.max(0, gross - cuts);
+  var prof = GEO.profileTotals(S.points, S.walls, S.cutouts);
+  var baget = prof.normal + prof.float + prof.shadow + prof.curtain;
+  var spots = S.lights.filter(function (l) { return l.kind === 'spot'; }).length;
+  var lamps = S.lights.filter(function (l) { return l.kind === 'lamp'; }).length;
+  var lineM = S.lights.filter(function (l) { return l.kind === 'line'; })
+    .reduce(function (s, l) { return s + Math.hypot(l.x2 - l.x, l.y2 - l.y); }, 0);
+  return {
+    gross: gross, cuts: cuts, net: net, prof: prof, baget: baget,
+    spots: spots, lamps: lamps, lineM: lineM,
+    bad: S.closed && GEO.selfIntersects(S.points)
+  };
+}
+
+function estimate(t) {
+  var rows = [];
+  if (t.net > 0) rows.push({ k: 'Полотно и монтаж', q: num(t.net) + ' м²', s: t.net * prices.canvas });
+  ['normal', 'float', 'shadow', 'curtain'].forEach(function (p) {
+    if (t.prof[p] > 0.01) rows.push({
+      k: 'Багет ' + PROFILES[p].name.toLowerCase(), q: num(t.prof[p]) + ' пог.м', s: t.prof[p] * prices[p]
+    });
+  });
+  if (t.spots) rows.push({ k: 'Споты', q: t.spots + ' шт', s: t.spots * prices.spot });
+  if (t.lamps) rows.push({ k: 'Люстры', q: t.lamps + ' шт', s: t.lamps * prices.lamp });
+  if (t.lineM > 0.01) rows.push({ k: 'Световая линия', q: num(t.lineM) + ' пог.м', s: t.lineM * prices.lineM });
+  var sum = rows.reduce(function (a, r) { return a + r.s; }, 0);
+  return { rows: rows, sum: sum };
+}
+
+/* ============================================================
+   ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+   ============================================================ */
+function refreshAll() { syncWalls(); render(); refreshPanels(); updateCoach(); scheduleDraft(); }
+
+/* черновик пишется сам — на объекте вкладку легко закрыть случайно */
+var draftTimer = null;
+function scheduleDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(function () {
+    if (!S.points.length) return;
+    Store.set(K_DRAFT, collect());
+  }, 900);
+}
+
+function refreshPanels() {
+  var t = totals();
+
+  $('#roArea').textContent = num(t.net);
+  $('#roArea').classList.toggle('warn', t.bad);
+  $('#roPeri').textContent = num(t.baget);
+  $('#roPts').textContent = S.points.length;
+  $('#roLight').textContent = S.lights.length;
+
+  $('#objName').firstChild.nodeValue = S.name || 'Новый замер';
+  $('#objSub').textContent = !S.points.length ? 'контур не начат'
+    : (S.closed ? num(t.net) + ' м² · ' + S.points.length + ' углов'
+               : 'контур не замкнут · ' + S.points.length + ' точек');
+
+  $('#planHint').innerHTML = t.bad
+    ? '<span style="color:var(--red)">Контур пересекает сам себя. Поправь углы — иначе площадь неверная.</span>'
+    : (S.closed ? 'Контур замкнут. Нажми на стену, чтобы задать точную длину.'
+                : 'Прямые углы держат стены строго под 90°. Выключи, если комната кривая.');
+
+  renderWalls(t);
+  renderDiagonals();
+  renderCuts();
+  renderLights();
+  renderCalc(t);
+}
+
+/* --- стены --- */
+function renderWalls(t) {
+  var host = $('#wallList');
+  var n = S.points.length;
+  var cnt = S.closed ? n : n - 1;
+  if (cnt < 1) { host.innerHTML = '<div class="empty">Стен пока нет.<br>Построй контур на вкладке «План».</div>'; }
+  else {
+    var html = '';
+    for (var i = 0; i < cnt; i++) {
+      var type = (S.walls[i] && S.walls[i].type) || 'normal';
+      var p = PROFILES[type];
+      html += '<button class="item wall-row' + (i === S.sel.wall ? ' sel' : '') + '" data-wall="' + i + '">' +
+        '<span class="lab">Стена ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n) +
+        '<small><span class="swatch" style="background:' + p.color + '"></span>' + p.name + '</small></span>' +
+        '<span class="val">' + num(GEO.wallLength(S.points, i)) + ' м</span></button>';
+    }
+    host.innerHTML = html;
+    host.querySelectorAll('[data-wall]').forEach(function (b) {
+      b.onclick = function () { openLenModal(+b.dataset.wall); };
+    });
+  }
+
+  var ps = '';
+  ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) {
+    if (t.prof[k] > 0.005) ps += '<div class="total"><span><span class="swatch" style="background:' +
+      PROFILES[k].color + '"></span>' + PROFILES[k].name + '</span><b>' + num(t.prof[k]) + ' пог.м</b></div>';
+  });
+  ps += '<div class="total"><span><b>Всего багета</b></span><b>' + num(t.baget) + ' пог.м</b></div>';
+  $('#profSum').innerHTML = ps;
+}
+
+/* --- диагонали --- */
+function renderDiagonals() {
+  var host = $('#diagList');
+  if (!S.closed || S.points.length < 4) {
+    host.innerHTML = '<div class="empty">Диагонали появятся, когда контур замкнут и в нём хотя бы 4 угла.</div>';
+    return;
+  }
+  var d = GEO.diagonals(S.points).slice(0, 10);
+  host.innerHTML = d.map(function (x) {
+    return '<div class="item"><span class="lab">' + GEO.letter(x.i) + ' – ' + GEO.letter(x.j) +
+      '</span><span class="val">' + num(x.len) + ' м</span></div>';
+  }).join('');
+}
+
+/* --- вырезы --- */
+function renderCuts() {
+  var host = $('#cutList');
+  if (!S.cutouts.length) {
+    host.innerHTML = '<div class="empty">Вырезов нет. Добавь, если в комнате колонна, короб или вентканал.</div>';
+    return;
+  }
+  host.innerHTML = S.cutouts.map(function (c, i) {
+    return '<div class="item' + (i === S.sel.cut ? ' sel' : '') + '"><span class="lab">Вырез ' + (i + 1) +
+      '<small>' + num(c.w) + ' × ' + num(c.h) + ' м · тащи пальцем по чертежу</small></span>' +
+      '<span class="val">−' + num(c.w * c.h) + ' м²</span>' +
+      '<button class="btn sm danger" data-delcut="' + i + '">✕</button></div>';
+  }).join('');
+  host.querySelectorAll('[data-delcut]').forEach(function (b) {
+    b.onclick = function () { pushUndo(); S.cutouts.splice(+b.dataset.delcut, 1); clearSel(); refreshAll(); };
+  });
+}
+
+/* --- свет --- */
+function renderLights() {
+  var host = $('#lightList');
+  if (!S.lights.length) {
+    host.innerHTML = '<div class="empty">Свет не расставлен.<br>Выбери тип выше и нажимай на чертёж.</div>';
+    return;
+  }
+  host.innerHTML = S.lights.map(function (l, i) {
+    var val = l.kind === 'line' ? num(Math.hypot(l.x2 - l.x, l.y2 - l.y)) + ' м' : '1 шт';
+    return '<div class="item' + (i === S.sel.light ? ' sel' : '') + '"><span class="lab">' +
+      LIGHTS[l.kind].icon + ' ' + LIGHTS[l.kind].name + '</span><span class="val">' + val + '</span>' +
+      '<button class="btn sm danger" data-dellight="' + i + '">✕</button></div>';
+  }).join('');
+  host.querySelectorAll('[data-dellight]').forEach(function (b) {
+    b.onclick = function () { pushUndo(); S.lights.splice(+b.dataset.dellight, 1); clearSel(); refreshAll(); };
+  });
+}
+
+/* --- смета --- */
+function renderCalc(t) {
+  var e = estimate(t);
+  $('#calcRows').innerHTML = e.rows.length
+    ? e.rows.map(function (r) {
+        return '<div class="total"><span>' + r.k + '<br><small style="color:var(--dim)">' + r.q +
+          '</small></span><b>' + money(r.s) + '</b></div>';
+      }).join('')
+    : '<div class="empty">Смета появится, когда будет замкнутый контур.</div>';
+  $('#calcTotal').textContent = money(e.sum);
+  $('#calcHint').textContent = t.net > 0
+    ? 'Выходит ' + money(e.sum / t.net) + ' за м² под ключ. Цены правятся ниже.'
+    : 'Построй контур, чтобы увидеть расчёт.';
+}
+
+/* --- цены --- */
+var PRICE_LABELS = [
+  ['canvas', 'Полотно + монтаж, за м²'],
+  ['normal', 'Багет обычный, за пог.м'],
+  ['float', 'Багет парящий, за пог.м'],
+  ['shadow', 'Багет теневой, за пог.м'],
+  ['curtain', 'Гардина / ниша, за пог.м'],
+  ['spot', 'Спот, за штуку'],
+  ['lamp', 'Люстра, за штуку'],
+  ['lineM', 'Световая линия, за пог.м']
+];
+function renderPrices() {
+  $('#priceForm').innerHTML = PRICE_LABELS.map(function (p) {
+    return '<div class="field"><label for="pr_' + p[0] + '">' + p[1] + '</label>' +
+      '<input id="pr_' + p[0] + '" class="num" type="number" inputmode="numeric" step="1000" value="' + prices[p[0]] + '"></div>';
+  }).join('');
+  PRICE_LABELS.forEach(function (p) {
+    $('#pr_' + p[0]).oninput = function (e) {
+      prices[p[0]] = Number(e.target.value) || 0;
+      Store.set(K_PRICES, prices);
+      renderCalc(totals());
+    };
+  });
+}
+
+/* ============================================================
+   МОДАЛКА ДЛИНЫ СТЕНЫ
+   ============================================================ */
+var lenIdx = -1;
+function openLenModal(i) {
+  var n = S.points.length;
+  if (i < 0 || i >= n) return;
+  lenIdx = i;
+  clearSel(); S.sel.wall = i; render(); refreshPanels();
+  $('#lenTitle').textContent = 'Стена ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n);
+  $('#lenSub').textContent = 'Сейчас ' + num(GEO.wallLength(S.points, i)) +
+    ' м. Введи размер с рулетки — контур перестроится.';
+  $('#lenVal').value = num(GEO.wallLength(S.points, i));
+  var cur = (S.walls[i] && S.walls[i].type) || 'normal';
+  $('#lenProf').innerHTML = Object.keys(PROFILES).map(function (k) {
+    return '<button class="chip' + (k === cur ? ' on' : '') + '" data-prof="' + k + '"' +
+      (k === cur ? ' style="background:' + PROFILES[k].color + ';border-color:' + PROFILES[k].color + ';color:#fff"' : '') +
+      '><span class="swatch" style="background:' + PROFILES[k].color + '"></span>' + PROFILES[k].name + '</button>';
+  }).join('');
+  $('#lenProf').querySelectorAll('[data-prof]').forEach(function (b) {
+    b.onclick = function () {
+      pushUndo();
+      syncWalls();
+      S.walls[lenIdx].type = b.dataset.prof;
+      refreshAll();
+      openLenModal(lenIdx);
+    };
+  });
+  openM('mLen');
+}
+
+function applyLen() {
+  var v = Number($('#lenVal').value);
+  if (!(v > 0)) { toast('Длина должна быть больше нуля'); return; }
+  pushUndo();
+  var r = GEO.applyWallLength(S.points, lenIdx, v);
+  S.points = r.points;
+  closeM('mLen');
+  refreshAll();
+  if (r.mode === 'chain') toast('Стена наклонная — сдвинулся хвост контура. Проверь остальные размеры.');
+  fitView();
+}
+
+function splitWall() {
+  var n = S.points.length;
+  if (lenIdx < 0 || n < 2) return;
+  pushUndo();
+  var a = S.points[lenIdx], b = S.points[(lenIdx + 1) % n];
+  var mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  S.points.splice(lenIdx + 1, 0, mid);
+  S.walls.splice(lenIdx + 1, 0, { type: (S.walls[lenIdx] && S.walls[lenIdx].type) || 'normal' });
+  closeM('mLen');
+  refreshAll();
+  toast('Угол добавлен — тащи его пальцем');
+}
+
+/* ============================================================
+   СОХРАНЕНИЕ
+   ============================================================ */
+function collect() {
+  return {
+    id: S.id || ('m' + Date.now()),
+    name: S.name || 'Замер без названия',
+    addr: S.addr, height: S.height,
+    points: S.points, closed: S.closed, walls: S.walls,
+    lights: S.lights, cutouts: S.cutouts,
+    saved: new Date().toISOString(),
+    area: +num(totals().net), baget: +num(totals().baget),
+    sum: estimate(totals()).sum
+  };
+}
+
+async function saveMeasure() {
+  if (!S.points.length) { toast('Сначала построй контур'); return; }
+  S.name = $('#fName').value.trim() || S.name;
+  S.addr = $('#fAddr').value.trim();
+  S.height = Number($('#fH').value) || 2.7;
+  if (!S.name) { showPane('p-plan'); $('#fName').focus(); toast('Дай замеру название'); return; }
+  var rec = collect();
+  S.id = rec.id;
+  var list = (await Store.get(K_SAVES)) || [];
+  var k = list.findIndex(function (x) { return x.id === rec.id; });
+  if (k >= 0) list[k] = rec; else list.unshift(rec);
+  var ok = await Store.set(K_SAVES, list);
+  await Store.set(K_DRAFT, rec);
+  toast(ok ? 'Замер сохранён' : 'Не удалось сохранить — выгрузи JSON, чтобы не потерять');
+  refreshPanels();
+}
+
+async function openSaves() {
+  var list = (await Store.get(K_SAVES)) || [];
+  var host = $('#saveList');
+  if (!list.length) {
+    host.innerHTML = '<div class="empty">Сохранённых замеров нет.<br>Построй контур и нажми «Сохранить».</div>';
+  } else {
+    host.innerHTML = list.map(function (r, i) {
+      var d = new Date(r.saved);
+      return '<div class="item"><button class="lab" style="text-align:left" data-load="' + i + '">' +
+        (r.name || 'Без названия') + '<small>' + num(r.area) + ' м² · ' +
+        d.toLocaleDateString('ru-RU') + (r.addr ? ' · ' + r.addr : '') + '</small></button>' +
+        '<button class="btn sm danger" data-del="' + i + '">✕</button></div>';
+    }).join('');
+    host.querySelectorAll('[data-load]').forEach(function (b) {
+      b.onclick = function () { loadMeasure(list[+b.dataset.load]); };
+    });
+    host.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = async function () {
+        list.splice(+b.dataset.del, 1);
+        await Store.set(K_SAVES, list);
+        openSaves();
+      };
+    });
+  }
+  $('#sOpenSub').textContent = list.length ? list.length + ' сохранено' : 'пока пусто';
+  openM('mList');
+}
+
+function loadMeasure(r) {
+  S.id = r.id; S.name = r.name; S.addr = r.addr || ''; S.height = r.height || 2.7;
+  S.points = r.points || []; S.closed = !!r.closed; S.walls = r.walls || [];
+  S.lights = r.lights || []; S.cutouts = r.cutouts || [];
+  clearSel(); S.pending = null;
+  undoStack.length = 0; redoStack.length = 0; syncUndoButtons();
+  $('#fName').value = S.name; $('#fAddr').value = S.addr; $('#fH').value = num(S.height);
+  closeM('mList'); closeM('start');
+  setTool('select');
+  refreshAll(); fitView();
+  toast('Замер открыт');
+}
+
+/* ============================================================
+   ЭКСПОРТ
+   ============================================================ */
+function summaryText() {
+  var t = totals(), e = estimate(t);
+  var L = [];
+  L.push('ЗАМЕР: ' + (S.name || 'без названия'));
+  if (S.addr) L.push('Адрес: ' + S.addr);
+  L.push('Высота: ' + num(S.height) + ' м');
+  L.push('');
+  L.push('Площадь потолка: ' + num(t.net) + ' м²');
+  if (t.cuts > 0) L.push('  (вырезы: −' + num(t.cuts) + ' м²)');
+  L.push('Багет всего: ' + num(t.baget) + ' пог.м');
+  ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) {
+    if (t.prof[k] > 0.005) L.push('  ' + PROFILES[k].name + ': ' + num(t.prof[k]) + ' пог.м');
+  });
+  if (t.spots) L.push('Споты: ' + t.spots + ' шт');
+  if (t.lamps) L.push('Люстры: ' + t.lamps + ' шт');
+  if (t.lineM > 0.01) L.push('Световая линия: ' + num(t.lineM) + ' пог.м');
+  L.push('');
+  L.push('Стены:');
+  var n = S.points.length, cnt = S.closed ? n : n - 1;
+  for (var i = 0; i < cnt; i++) {
+    L.push('  ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n) + ': ' +
+      num(GEO.wallLength(S.points, i)) + ' м · ' + PROFILES[(S.walls[i] || {}).type || 'normal'].name);
+  }
+  L.push('');
+  e.rows.forEach(function (r) { L.push(r.k + ' (' + r.q + '): ' + money(r.s)); });
+  L.push('ИТОГО: ' + money(e.sum));
+  return L.join('\n');
+}
+
+function copySummary() {
+  var txt = summaryText();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(
+      function () { toast('Сводка скопирована'); },
+      function () { fallbackCopy(txt); }
+    );
+  } else fallbackCopy(txt);
+}
+function fallbackCopy(txt) {
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  toast(ok ? 'Сводка скопирована' : 'Скопировать не вышло — выгрузи JSON');
+}
+
+function download(name, blob) {
+  if (!(window.URL && window.URL.createObjectURL)) {
+    toast('Браузер не умеет сохранять файлы — открой приложение в Chrome');
+    return;
+  }
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+}
+
+function exportJSON() {
+  if (!S.points.length) { toast('Сначала построй контур'); return; }
+  download((S.name || 'zamer').replace(/[^\wа-яА-Я\-]+/g, '_') + '.json',
+    new Blob([JSON.stringify(collect(), null, 2)], { type: 'application/json' }));
+  toast('Файл выгружен');
+}
+
+function exportPNG() {
+  if (!S.points.length) { toast('Сначала построй контур'); return; }
+  var W = 1400, H = 1000, pad = 110;
+  var pts = S.points.slice();
+  S.cutouts.forEach(function (c) { pts.push({ x: c.x, y: c.y }, { x: c.x + c.w, y: c.y + c.h }); });
+  var b = GEO.bbox(pts);
+  var z = Math.min((W - pad * 2) / Math.max(b.w, 0.5), (H - pad * 2 - 90) / Math.max(b.h, 0.5));
+  var v = { zoom: z, ox: b.x + b.w / 2 - (W / 2) / z, oy: b.y + b.h / 2 - ((H + 60) / 2) / z };
+
+  var c2 = document.createElement('canvas');
+  c2.width = W; c2.height = H;
+  var g = c2.getContext('2d');
+  render(g, W, H, v, { scaleBar: false });
+
+  var t = totals();
+  g.fillStyle = '#0E1116'; g.fillRect(0, 0, W, 86);
+  g.fillStyle = '#FFFFFF'; g.font = '800 30px ' + FONT;
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(S.name || 'Замер потолка', 34, 34);
+  g.font = '400 17px ' + FONT; g.fillStyle = '#8FA0B2';
+  g.fillText((S.addr ? S.addr + ' · ' : '') + 'высота ' + num(S.height) + ' м · ' +
+    new Date().toLocaleDateString('ru-RU'), 34, 64);
+  g.textAlign = 'right'; g.fillStyle = '#FFB020'; g.font = '800 30px ' + MONO;
+  g.fillText(num(t.net) + ' м²', W - 34, 34);
+  g.fillStyle = '#8FA0B2'; g.font = '400 17px ' + MONO;
+  g.fillText('багет ' + num(t.baget) + ' пог.м', W - 34, 64);
+
+  c2.toBlob(function (blob) {
+    if (!blob) { toast('Не удалось собрать картинку'); return; }
+    download((S.name || 'zamer').replace(/[^\wа-яА-Я\-]+/g, '_') + '.png', blob);
+    toast('Чертёж сохранён');
+  }, 'image/png');
+}
+
+/* ============================================================
+   ВКЛАДКИ И НИЖНЯЯ ПАНЕЛЬ
+   Панель по умолчанию свёрнута — чертёж занимает весь экран.
+   ============================================================ */
+function showPane(id) {
+  $$('.tabs button[data-pane]').forEach(function (b) { b.classList.toggle('on', b.dataset.pane === id); });
+  $$('.pane').forEach(function (p) { p.classList.toggle('on', p.id === id); });
+}
+
+var SHEET = ['peek', 'half', 'full'];
+function sheetState() {
+  var el = $('#sheet');
+  for (var i = 0; i < SHEET.length; i++) if (el.classList.contains(SHEET[i])) return SHEET[i];
+  return 'peek';
+}
+function setSheet(state) {
+  var el = $('#sheet');
+  SHEET.forEach(function (s) { el.classList.remove(s); });
+  el.classList.add(state);
+  el.style.removeProperty('--h');
+  $('.sheetbody').style.removeProperty('height');
+  // чертёж меняет размер — пересчитываем после анимации
+  clearTimeout(setSheet._t);
+  setSheet._t = setTimeout(resize, 240);
+}
+
+/* тап и перетаскивание ручки — один обработчик,
+   иначе click после свайпа тут же схлопывает панель обратно */
+(function () {
+  var el = $('#sheet'), body = $('.sheetbody'), from = null, startH = 0, last = 0;
+
+  $('#grip').addEventListener('pointerdown', function (e) {
+    from = e.clientY; last = e.clientY;
+    startH = body.getBoundingClientRect().height;
+    el.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  // движение и отпускание слушаем на окне: палец уходит далеко за ручку
+  window.addEventListener('pointermove', function (e) {
+    if (from == null) return;
+    last = e.clientY;
+    var h = Math.max(0, Math.min(window.innerHeight * 0.78, startH - (e.clientY - from)));
+    body.style.height = h + 'px';
+    e.preventDefault();
+  }, { passive: false });
+
+  function stop() {
+    if (from == null) return;
+    var h = body.getBoundingClientRect().height;
+    var moved = Math.abs(last - from) > 6;
+    from = null;
+    el.classList.remove('dragging');
+    body.style.removeProperty('height');
+    if (!moved) {                                   // обычный тап
+      setSheet(sheetState() === 'peek' ? 'half' : 'peek');
+      return;
+    }
+    var vh = window.innerHeight;                    // свайп — снап к ближайшей высоте
+    setSheet(h < vh * 0.16 ? 'peek' : (h < vh * 0.56 ? 'half' : 'full'));
+  }
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
+})();
+
+/* ============================================================
+   ПРИВЯЗКА СОБЫТИЙ
+   ============================================================ */
+$$('.tabs button').forEach(function (b) {
+  b.onclick = function () {
+    var same = b.classList.contains('on');
+    showPane(b.dataset.pane);
+    if (sheetState() === 'peek') setSheet('half');
+    else if (same) setSheet('peek');   // повторный тап по активной вкладке — свернуть
+  };
+});
+$$('.tool[data-tool]').forEach(function (b) {
+  b.onclick = function () {
+    setTool(b.dataset.tool);
+    if (b.dataset.tool !== 'select') setSheet('peek');
+  };
+});
+$$('[data-close]').forEach(function (b) { b.onclick = function () { closeM(b.dataset.close); }; });
+
+$('#btnUndo').onclick = doUndo;
+$('#btnRedo').onclick = doRedo;
+$('#btnSave').onclick = saveMeasure;
+$('#btnMenu').onclick = openSaves;
+
+$('#btnFit').onclick = function () { fitView(); };
+
+$('#aRect').onclick = function () { openM('mRect'); };
+$('#heroRect').onclick = function () { openM('mRect'); };
+$('#heroDraw').onclick = function () { setTool('draw'); setSheet('peek'); };
+$('#sRect').onclick = function () { closeM('start'); openM('mRect'); };
+$('#rOk').onclick = function () {
+  makeRect(Number($('#rW').value), Number($('#rH').value));
+  closeM('mRect');
+  setSheet('peek');
+};
+
+$('#aDraw').onclick = function () { setTool('draw'); setSheet('peek'); };
+$('#sDraw').onclick = function () { closeM('start'); setTool('draw'); };
+$('#sOpen').onclick = function () { closeM('start'); openSaves(); };
+
+$('#aClose').onclick = closeShape;
+$('#aClear').onclick = function () {
+  if (!S.points.length) return;
+  pushUndo();
+  S.points = []; S.walls = []; S.closed = false; S.lights = []; S.cutouts = [];
+  clearSel(); S.pending = null;
+  setTool('draw');
+  refreshAll();
+};
+$('#aOrtho').onclick = function () {
+  if (S.points.length < 3) { toast('Сначала поставь углы'); return; }
+  pushUndo();
+  var r = GEO.orthogonalize(S.points);
+  S.points = r.points;
+  refreshAll(); fitView();
+  toast(r.gap > 0.1 ? 'Углы выровнены, но контур разошёлся на ' + num(r.gap) + ' м — поправь последний угол'
+                    : 'Углы выровнены под 90°');
+};
+
+$('#tgSnap').onclick = function () {
+  S.ortho = !S.ortho;
+  this.textContent = 'Прямые углы: ' + (S.ortho ? 'вкл' : 'выкл');
+  this.classList.toggle('on', S.ortho);
+};
+$('#tgGrid').onclick = function () {
+  S.grid = S.grid ? 0 : 0.05;
+  this.textContent = 'Шаг 5 см: ' + (S.grid ? 'вкл' : 'выкл');
+  this.classList.toggle('on', !!S.grid);
+};
+
+$('#aCut').onclick = function () { pendingCutPos = null; openM('mCut'); };
+$('#cOk').onclick = function () { addCut(Number($('#cW').value), Number($('#cH').value)); closeM('mCut'); };
+
+$('#lenOk').onclick = applyLen;
+$('#lenSplit').onclick = splitWall;
+$('#lenVal').addEventListener('keydown', function (e) { if (e.key === 'Enter') applyLen(); });
+
+$$('[data-light]').forEach(function (b) {
+  b.onclick = function () {
+    S.lightKind = b.dataset.light;
+    S.pending = null;
+    setTool('light');
+    $$('[data-light]').forEach(function (x) {
+      x.classList.toggle('amber', x.dataset.light === S.lightKind);
+    });
+    $('#lightHint').textContent = S.lightKind === 'line'
+      ? 'Нажми начало световой линии, потом конец.'
+      : 'Нажимай на чертёж — каждое нажатие ставит ' + LIGHTS[S.lightKind].name.toLowerCase() + '.';
+    setSheet('peek');
+    toast('Ставь ' + LIGHTS[S.lightKind].name.toLowerCase() + ' на чертеже');
+  };
+});
+
+$('#fName').oninput = function (e) { S.name = e.target.value; refreshPanels(); };
+$('#fAddr').oninput = function (e) { S.addr = e.target.value; };
+$('#fH').oninput = function (e) { S.height = Number(e.target.value) || 2.7; refreshPanels(); };
+
+$('#aCopy').onclick = copySummary;
+$('#aPng').onclick = exportPNG;
+$('#aJson').onclick = exportJSON;
+
+document.addEventListener('keydown', function (e) {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+  if (e.key === 'Escape') { $$('.veil').forEach(function (v) { if (v.id !== 'start') v.classList.add('off'); }); }
+  if (e.key === 'Enter' && S.tool === 'draw') closeShape();
+});
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+/* ============================================================
+   ЗАПУСК
+   ============================================================ */
+(async function init() {
+  var p = await Store.get(K_PRICES);
+  if (p) prices = Object.assign({}, DEFAULT_PRICES, p);
+  renderPrices();
+
+  var saved = (await Store.get(K_SAVES)) || [];
+  $('#sOpenSub').textContent = saved.length ? saved.length + ' сохранено' : 'пока пусто';
+
+  var draft = await Store.get(K_DRAFT);
+  if (draft && draft.points && draft.points.length) {
+    $('#sResume').style.display = 'flex';
+    $('#sResumeSub').textContent = (draft.name || 'Без названия') + ' · ' + num(draft.area) + ' м²';
+    $('#sResume').onclick = function () { loadMeasure(draft); };
+  }
+
+  $('#tgSnap').classList.add('on');
+  $('#tgGrid').classList.add('on');
+
+  resize();
+  fitView();
+  syncUndoButtons();
+  refreshAll();
+  openM('start');
+})();
+
+/* --- офлайн: регистрация service worker --- */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {
+      /* без sw приложение всё равно работает, просто не встанет на экран */
+    });
+  });
+}
+window.addEventListener('offline', function () { toast('Интернет пропал — приложение работает дальше'); });
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
+
+/* ============================================================
+   ЗАПУСК
+   ============================================================ */
+(async function init() {
+  var p = await Store.get(K_PRICES);
+  if (p) prices = Object.assign({}, DEFAULT_PRICES, p);
+  renderPrices();
+
+  var saved = (await Store.get(K_SAVES)) || [];
+  $('#sOpenSub').textContent = saved.length ? saved.length + ' сохранено' : 'пока пусто';
+
+  var draft = await Store.get(K_DRAFT);
+  if (draft && draft.points && draft.points.length) {
+    $('#sResume').style.display = 'flex';
+    $('#sResumeSub').textContent = (draft.name || 'Без названия') + ' · ' + num(draft.area) + ' м²';
+    $('#sResume').onclick = function () { loadMeasure(draft); };
+  }
+
+  $('#tgSnap').classList.add('on');
+  $('#tgGrid').classList.add('on');
+
+  resize();
+  fitView();
+  syncUndoButtons();
+  refreshAll();
+  openM('start');
+})();
+</script>
+</body>
+</html>
