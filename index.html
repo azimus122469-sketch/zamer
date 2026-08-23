@@ -410,6 +410,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       <button class="tool" data-tool="draw"><i>✏️</i><span>Контур</span></button>
       <button class="tool" data-tool="light"><i>💡</i><span>Свет</span></button>
       <button class="tool" data-tool="cut"><i>⬛</i><span>Вырез</span></button>
+      <button class="tool" data-tool="ruler"><i>📏</i><span>Рулетка</span></button>
       <span class="sep"></span>
       <button class="tool icon" id="btnUndo" aria-label="Отменить"><i>↶</i></button>
       <button class="tool icon" id="btnRedo" aria-label="Вернуть"><i>↷</i></button>
@@ -485,7 +486,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="chip" id="tgSnap">Прямые углы: вкл</button>
             <button class="chip" id="tgGrid">Шаг 5 см: вкл</button>
           </div>
+          <div class="row wrap" style="margin-top:8px">
+            <button class="chip on" id="tgDiag">Диагонали: вкл</button>
+          </div>
           <div class="hintline" id="planHint"></div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Рулетка</div>
+          <div class="list" id="rulerList"></div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn" id="aRuler">Включить рулетку</button>
+            <button class="btn danger" id="aRulerClear">Стереть все</button>
+          </div>
+          <div class="hintline">Тапни две точки на плане — покажет расстояние. Замеры остаются на чертеже, пока не сотрёшь.</div>
         </div>
 
         <div class="block">
@@ -573,9 +587,30 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
         </div>
         <div class="block">
           <div class="eyebrow">Мои цены</div>
+          <div class="grid2">
+            <div class="field"><label for="curRate">Курс, сўм за $1</label>
+              <input id="curRate" class="num" type="number" min="1" step="100" inputmode="numeric"></div>
+            <div class="field"><label>Показывать смету в</label>
+              <div class="row wrap" style="margin-top:2px">
+                <button class="chip" id="curUzs">сўм</button>
+                <button class="chip" id="curUsd">$</button>
+              </div></div>
+          </div>
+          <div class="hintline" id="curHint"></div>
+          <div class="subhead">Цены за единицу, $</div>
           <div id="priceForm"></div>
           <div class="hintline">Цены сохраняются на этом устройстве и подставляются в каждый новый замер.</div>
         </div>
+        <div class="block">
+          <div class="eyebrow">Дополнительные работы</div>
+          <div class="list" id="extraChosen"></div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn amber" id="aExtraAdd">Добавить работу</button>
+            <button class="btn" id="aExtraEdit">Править справочник</button>
+          </div>
+          <div class="hintline">Сверление, обходы, укрывка — то, что из чертежа не посчитать. Количество вводишь сам.</div>
+        </div>
+
         <div class="block">
           <div class="eyebrow">Смета для клиента</div>
           <div id="firmForm"></div>
@@ -641,6 +676,43 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div>
 
 <!-- ===== МОДАЛКА: ДЛИНА СТЕНЫ ===== -->
+<div class="veil off" id="mExtra">
+  <div class="modal">
+    <h2>Добавить работу</h2>
+    <p class="sub">Выбери из справочника и укажи количество.</p>
+    <div class="field"><label for="exPick">Работа</label>
+      <select id="exPick" class="num"></select></div>
+    <div class="field"><label for="exQty" id="exQtyLab">Количество</label>
+      <input id="exQty" class="bignum num" type="number" min="0" step="1" inputmode="decimal" value="1"></div>
+    <div class="hintline" id="exInfo"></div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mExtra">Отмена</button>
+      <button class="btn amber" id="exOk">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil off" id="mExtraEdit">
+  <div class="modal">
+    <h2>Справочник работ</h2>
+    <p class="sub">Свои позиции с ценой в долларах. Они остаются на устройстве и подставляются в каждый замер.</p>
+    <div class="list" id="extraCat"></div>
+    <div class="subhead">Новая позиция</div>
+    <div class="field"><label for="ncName">Название</label>
+      <input id="ncName" type="text" placeholder="Например: обход балки"></div>
+    <div class="grid2">
+      <div class="field"><label for="ncKind">Как считать</label>
+        <select id="ncKind" class="num"></select></div>
+      <div class="field"><label for="ncPrice">Цена, $</label>
+        <input id="ncPrice" class="num" type="number" min="0" step="0.5" inputmode="decimal" value="1"></div>
+    </div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mExtraEdit">Закрыть</button>
+      <button class="btn amber" id="ncAdd">Добавить в справочник</button>
+    </div>
+  </div>
+</div>
+
 <div class="veil off" id="mArc">
   <div class="modal">
     <h2 id="arcTitle">Дуга</h2>
@@ -1232,7 +1304,7 @@ var CANVAS_PAL = {
     unmeasured:'#FF6B6B', current:'#4F93FF', currentGlow:'#4F93FF4D',
     ghostLine:'#4A5563', ghostFill:'#171C23', ghostText:'#66748A',
     light:'#FFB020', lightEdge:'#7A5200', lightText:'#FFCB63', scale:'#8FA0B2',
-    dim:'#5AC8FA', dimText:'#BFE9FF'
+    dim:'#5AC8FA', dimText:'#BFE9FF', diag:'#8B93A5', ruler:'#A855F7'
   },
   light: {
     bg:'#F6F8FA', grid1:'#E4EAF0', grid2:'#CBD6E1',
@@ -1244,7 +1316,7 @@ var CANVAS_PAL = {
     unmeasured:'#E03131', current:'#3B82F6', currentGlow:'#3B82F640',
     ghostLine:'#B8C4D0', ghostFill:'#EDF1F5', ghostText:'#8A97A6',
     light:'#FFB020', lightEdge:'#B47500', lightText:'#8A5A00', scale:'#5B6673',
-    dim:'#0284C7', dimText:'#075985'
+    dim:'#0284C7', dimText:'#075985', diag:'#94A3B8', ruler:'#7E22CE'
   }
 };
 var THEME = {
@@ -1259,16 +1331,60 @@ var LIGHTS = {
   lamp: { name: 'Люстра',         icon: '🔆' },
   line: { name: 'Световая линия', icon: '▬' }
 };
-var DEFAULT_PRICES = {
-  canvas:   180000,  // сўм за м² полотна с работой
-  normal:   25000,   // сўм за пог.м багета
-  float:    75000,
-  shadow:   65000,
-  curtain:  45000,
-  spot:     35000,   // сўм за точку
-  lamp:     50000,
-  lineM:    120000   // сўм за пог.м световой линии
+/* ============================================================
+   ДЕНЬГИ
+   Прайс ведётся в долларах — так цены не плывут вместе с курсом.
+   Сумма для клиента считается по курсу, который вбивается руками:
+   приложение работает офлайн, из интернета курс взять неоткуда.
+   ============================================================ */
+var DEFAULT_MONEY = {
+  base: 'usd',        // в чём хранится прайс
+  show: 'uzs',        // в чём показываем клиенту
+  rate: 12600,        // сўм за 1 доллар
+  rateDate: ''        // когда курс обновляли
 };
+var MONEY = Object.assign({}, DEFAULT_MONEY);
+
+/* Цены в долларах за единицу. */
+var DEFAULT_PRICES = {
+  canvas:   14,    // $ за м² полотна с работой
+  normal:   2,     // $ за пог.м багета
+  float:    6,
+  shadow:   5,
+  curtain:  3.5,
+  spot:     2.8,   // $ за точку
+  lamp:     4,
+  lineM:    9.5    // $ за пог.м световой линии
+};
+
+/* ============================================================
+   ДОПОЛНИТЕЛЬНЫЕ РАБОТЫ
+   Их объём приложение из чертежа не выведет — количество вводится
+   руками. kind говорит, как считать: за штуку, за метр или разом.
+   ============================================================ */
+var EXTRA_KINDS = {
+  pcs:  { name: 'за штуку',   unit: 'шт' },
+  area: { name: 'за м²',      unit: 'м²' },
+  len:  { name: 'за пог.м',   unit: 'пог.м' },
+  once: { name: 'разово',     unit: 'работа' }
+};
+
+var DEFAULT_EXTRAS = [
+  { id: 'e1', name: 'Сверление по керамограниту', kind: 'pcs',  price: 3 },
+  { id: 'e2', name: 'Сверление по плитке',        kind: 'pcs',  price: 2 },
+  { id: 'e3', name: 'Обход трубы',                kind: 'pcs',  price: 5 },
+  { id: 'e4', name: 'Обход колонны',              kind: 'pcs',  price: 8 },
+  { id: 'e5', name: 'Укрывка стен',               kind: 'area', price: 0.6 },
+  { id: 'e6', name: 'Укрывка пола',               kind: 'area', price: 0.5 },
+  { id: 'e7', name: 'Закладная под люстру',       kind: 'pcs',  price: 4 },
+  { id: 'e8', name: 'Закладная под карниз',       kind: 'len',  price: 3 },
+  { id: 'e9', name: 'Демонтаж старого потолка',   kind: 'area', price: 2 },
+  { id: 'e10', name: 'Вынос мусора',              kind: 'once', price: 15 },
+  { id: 'e11', name: 'Выезд за город',            kind: 'once', price: 20 }
+];
+
+/* Справочник доп. работ — его правит пользователь. */
+var extrasCatalog = DEFAULT_EXTRAS.map(function (e) { return Object.assign({}, e); });
 
 /* ============================================================
    СОСТОЯНИЕ
@@ -1297,6 +1413,9 @@ var S = {
   name: '', addr: '', height: 2.7,
   ceilings: [newCeiling('Потолок 1')],
   ci: 0,              // индекс активного потолка
+  extras: [],         // доп. работы по объекту: [{id, qty}]
+  rulers: [],         // произвольные замеры: [{x1,y1,x2,y2}]
+  rulerFrom: null,    // первая точка текущего замера
   tool: 'select',
   ortho: true,
   grid: 0.05,
@@ -1385,9 +1504,38 @@ var firm = Object.assign({}, DEFAULT_FIRM);
 function $(sel) { return document.querySelector(sel); }
 function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
 function num(v, d) { return (Number(v) || 0).toFixed(d == null ? 2 : d); }
-function money(v) {
-  var n = Math.round(Number(v) || 0);
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' сўм';
+/* Все внутренние расчёты идут в долларах. money() переводит в ту валюту,
+   которую сейчас показываем, и подписывает её. */
+function money(usd, forceCur) {
+  var cur = forceCur || MONEY.show;
+  var v = Number(usd) || 0;
+  if (cur === 'uzs') {
+    var n = Math.round(v * (Number(MONEY.rate) || 0));
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' сўм';
+  }
+  /* доллары показываем с центами, но целые — без хвоста */
+  var r = Math.round(v * 100) / 100;
+  var s = (r % 1 === 0) ? String(r) : r.toFixed(2);
+  return '$' + s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+/* Цена за единицу в прайсе — её вводят и показывают в базовой валюте. */
+function priceLabel(usd) { return money(usd, MONEY.base); }
+
+var K_MONEY = 'cm:money', K_EXTRAS = 'cm:extras';
+
+/* Прайс, сохранённый до перехода на доллары, лежал в сумах.
+   Отличаем по величине: багет за 25000 — это сумы, а не доллары. */
+function migratePrices(saved) {
+  if (!saved) return null;
+  var big = Object.keys(saved).some(function (k) { return Number(saved[k]) > 500; });
+  if (!big) return saved;
+  var rate = Number(MONEY.rate) || 12600;
+  var out = {};
+  Object.keys(saved).forEach(function (k) {
+    out[k] = Math.round((Number(saved[k]) || 0) / rate * 100) / 100;
+  });
+  return out;
 }
 function toast(msg) {
   var t = $('#toast');
@@ -1763,6 +1911,161 @@ function render(g, W, H, v, opt) {
     }
   });
 
+  /* --- ручка скругления угла ---
+     Появляется у выделенной вершины. Пока тянешь — рисуем будущую дугу. */
+  if (S.tool === 'select' && S.sel.vertex >= 0 && S.closed && typeof cornerHandle === 'function') {
+    var hc = cornerHandle(S.sel.vertex);
+    if (hc) {
+      var hp = toScreen(hc);
+      var Ps = toScreen(hc.P);
+      var pending = (typeof cornerDrag !== 'undefined' && cornerDrag && cornerDrag.vi === S.sel.vertex)
+        ? cornerDrag.R : 0;
+
+      /* предпросмотр дуги */
+      if (pending > 0.02) {
+        var nn2 = S.points.length;
+        var Pv = S.points[S.sel.vertex];
+        var Av = S.points[(S.sel.vertex - 1 + nn2) % nn2];
+        var Bv = S.points[(S.sel.vertex + 1) % nn2];
+        var u1 = { x: Av.x - Pv.x, y: Av.y - Pv.y }, u2 = { x: Bv.x - Pv.x, y: Bv.y - Pv.y };
+        var m1 = Math.hypot(u1.x, u1.y), m2 = Math.hypot(u2.x, u2.y);
+        u1.x /= m1; u1.y /= m1; u2.x /= m2; u2.y /= m2;
+        var tt = pending / Math.tan(hc.angle / 2);
+        var T1 = { x: Pv.x + u1.x * tt, y: Pv.y + u1.y * tt };
+        var T2 = { x: Pv.x + u2.x * tt, y: Pv.y + u2.y * tt };
+        var Cc = { x: Pv.x + hc.bx * (pending / Math.sin(hc.angle / 2)),
+                   y: Pv.y + hc.by * (pending / Math.sin(hc.angle / 2)) };
+        g.save();
+        g.strokeStyle = pal().current; g.lineWidth = 4; g.setLineDash([]);
+        g.beginPath();
+        var a1 = Math.atan2(toScreen(T1).y - toScreen(Cc).y, toScreen(T1).x - toScreen(Cc).x);
+        var a2 = Math.atan2(toScreen(T2).y - toScreen(Cc).y, toScreen(T2).x - toScreen(Cc).x);
+        g.arc(toScreen(Cc).x, toScreen(Cc).y, pending * Z, a1, a2,
+              ((a2 - a1 + Math.PI * 2) % (Math.PI * 2)) > Math.PI);
+        g.stroke();
+        /* срезаемые хвосты — пунктиром */
+        g.setLineDash([5, 5]); g.lineWidth = 2; g.strokeStyle = pal().dim;
+        g.beginPath();
+        g.moveTo(toScreen(T1).x, toScreen(T1).y); g.lineTo(Ps.x, Ps.y);
+        g.lineTo(toScreen(T2).x, toScreen(T2).y);
+        g.stroke();
+        g.setLineDash([]);
+        g.restore();
+      }
+
+      /* сама ручка */
+      g.save();
+      g.strokeStyle = pal().dim; g.lineWidth = 2; g.setLineDash([4, 4]);
+      g.beginPath(); g.moveTo(Ps.x, Ps.y); g.lineTo(hp.x, hp.y); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = pending > 0.02 ? pal().current : pal().dim;
+      g.beginPath(); g.arc(hp.x, hp.y, 11, 0, 7); g.fill();
+      g.fillStyle = '#FFFFFF';
+      g.font = '700 13px ' + FONT;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('◜', hp.x, hp.y + 1);
+
+      if (pending > 0.02) {
+        var rl2 = 'R ' + num(pending);
+        g.font = '700 12px ' + MONO;
+        var tw8 = g.measureText(rl2).width + 12;
+        g.fillStyle = pal().current;
+        roundRect(g, hp.x - tw8 / 2, hp.y - 34, tw8, 20, 6); g.fill();
+        g.fillStyle = '#FFFFFF';
+        g.fillText(rl2, hp.x, hp.y - 23);
+      }
+      g.restore();
+    }
+  }
+
+  /* --- рулетка: произвольные замеры поверх плана --- */
+  var rl = S.rulers || [];
+  if (rl.length || S.rulerFrom) {
+    g.save();
+    g.font = '700 12px ' + MONO;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    rl.forEach(function (r, ri) {
+      var A = { x: r.x1, y: r.y1 }, B = { x: r.x2, y: r.y2 };
+      var ax = sx(A), ay = sy(A), bx2 = sx(B), by2 = sy(B);
+      g.strokeStyle = pal().ruler; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx2, by2); g.stroke();
+      /* засечки поперёк концов */
+      var an = Math.atan2(by2 - ay, bx2 - ax);
+      var nx2 = Math.sin(an) * 6, ny2 = -Math.cos(an) * 6;
+      [[ax, ay], [bx2, by2]].forEach(function (P) {
+        g.beginPath();
+        g.moveTo(P[0] - nx2, P[1] - ny2); g.lineTo(P[0] + nx2, P[1] + ny2);
+        g.stroke();
+      });
+      var lab = num(GEO.dist(A, B));
+      var tw7 = g.measureText(lab).width + 12;
+      var mxr = (ax + bx2) / 2, myr = (ay + by2) / 2;
+      g.fillStyle = pal().ruler;
+      roundRect(g, mxr - tw7 / 2, myr - 10, tw7, 20, 6); g.fill();
+      g.fillStyle = '#FFFFFF';
+      g.fillText(lab, mxr, myr + 1);
+    });
+    /* начало незакрытого замера */
+    if (S.rulerFrom) {
+      var F = S.rulerFrom;
+      g.fillStyle = pal().ruler;
+      g.beginPath(); g.arc(sx(F), sy(F), 6, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+
+  /* --- диагонали: контроль прямоугольности ---
+     У прямоугольной комнаты диагонали равны. Расходятся — стены косые,
+     и полотно по прямым размерам не сядет. Показываем сразу, автоматом. */
+  if (S.closed && S.points.length === 4 && showDiag) {
+    var dg = [
+      { a: 0, b: 2, len: GEO.dist(S.points[0], S.points[2]) },
+      { a: 1, b: 3, len: GEO.dist(S.points[1], S.points[3]) }
+    ];
+    var diff = Math.abs(dg[0].len - dg[1].len);
+    var rel = diff / Math.max(dg[0].len, dg[1].len) * 100;
+    var bad = rel > 1.5;
+
+    g.save();
+    g.setLineDash([7, 6]);
+    g.lineWidth = 2;
+    g.strokeStyle = bad ? pal().unmeasured : pal().diag;
+    dg.forEach(function (d) {
+      var A = S.points[d.a], B = S.points[d.b];
+      g.beginPath();
+      g.moveTo(sx(A), sy(A)); g.lineTo(sx(B), sy(B));
+      g.stroke();
+    });
+    g.setLineDash([]);
+
+    g.font = '700 11px ' + MONO;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    dg.forEach(function (d, k) {
+      var A = S.points[d.a], B = S.points[d.b];
+      var tx = (sx(A) + sx(B)) / 2, ty = (sy(A) + sy(B)) / 2 + (k ? 15 : -15);
+      var lab = num(d.len);
+      var tw5 = g.measureText(lab).width + 10;
+      g.fillStyle = pal().labelBg;
+      roundRect(g, tx - tw5 / 2, ty - 9, tw5, 18, 6); g.fill();
+      g.fillStyle = bad ? pal().unmeasured : pal().labelText;
+      g.fillText(lab, tx, ty + 1);
+    });
+
+    /* расхождение — цифра, ради которой всё и рисуется */
+    if (diff > 0.005) {
+      var cxD = sx({ x: GEO.bbox(S.points).x + GEO.bbox(S.points).w / 2, y: 0 });
+      var cyD = sy({ x: 0, y: GEO.bbox(S.points).y + GEO.bbox(S.points).h / 2 });
+      var msg = 'Δ ' + num(diff) + ' м · ' + rel.toFixed(1) + '%';
+      g.font = '700 11px ' + FONT;
+      var tw6 = g.measureText(msg).width + 14;
+      g.fillStyle = bad ? pal().unmeasured : pal().labelBg;
+      roundRect(g, cxD - tw6 / 2, cyD - 10, tw6, 20, 7); g.fill();
+      g.fillStyle = bad ? '#FFFFFF' : pal().labelText;
+      g.fillText(msg, cxD, cyD + 1);
+    }
+    g.restore();
+  }
+
   /* --- линейка по светильникам ---
      Споты выстроены рядами, поэтому меряем внутри ряда: расстояния
      между соседними и от крайних до стены. Это то, что замерщик
@@ -2102,6 +2405,16 @@ cv.addEventListener('pointerdown', function (e) {
   if (S.tool === 'draw') return;         // точка ставится на отпускании
   if (S.tool === 'light') return;
   if (S.tool === 'cut') return;
+  if (S.tool === 'ruler') return;
+
+  /* ручка скругления перехватывает касание раньше вершины */
+  if (hitCornerHandle(sp)) {
+    cancelHold();
+    cornerDrag = { vi: S.sel.vertex, R: 0 };
+    drag = { kind: 'corner' };
+    render();
+    return;
+  }
 
   var v = hitVertex(sp);
   if (v >= 0) { cancelHold(); pushUndo(); drag = { kind: 'vertex', i: v }; clearSel(); S.sel.vertex = v; render(); return; }
@@ -2143,6 +2456,16 @@ cv.addEventListener('pointermove', function (e) {
       var c = S.cutouts[drag.i];
       c.x = w.x - drag.dx; c.y = w.y - drag.dy;
       if (S.grid) { c.x = Math.round(c.x / S.grid) * S.grid; c.y = Math.round(c.y / S.grid) * S.grid; }
+    } else if (drag.kind === 'corner' && cornerDrag) {
+      var h0 = cornerHandle(cornerDrag.vi);
+      if (h0) {
+        var P0 = h0.P;
+        /* сколько пальцем ушли от вершины вдоль биссектрисы */
+        var along = (w.x - P0.x) * h0.bx + (w.y - P0.y) * h0.by;
+        var R = Math.max(0, along * Math.sin(h0.angle / 2));
+        var lim = h0.maxLen * 0.9 * Math.tan(h0.angle / 2);
+        cornerDrag.R = Math.min(R, lim);
+      }
     } else if (drag.kind === 'ceiling') {
       var mdx = w.x - drag.from.x, mdy = w.y - drag.from.y;
       if (S.grid) {
@@ -2168,6 +2491,18 @@ cv.addEventListener('pointermove', function (e) {
 function endPointer(e) {
   var sp = evPos(e);
   cancelHold();
+  if (drag && drag.kind === 'corner') {
+    var cd = cornerDrag;
+    cornerDrag = null; drag = null; panFrom = null; downAt = null;
+    if (cd && cd.R > 0.02) {
+      if (typeof roundCorner === 'function' && roundCorner(cd.vi, Math.round(cd.R * 100) / 100)) {
+        toast('Радиус ' + num(Math.round(cd.R * 100) / 100) + ' м');
+      }
+    } else {
+      render();
+    }
+    return;
+  }
   if (drag) {
     var wasCeiling = drag.kind === 'ceiling';
     drag = null; panFrom = null; downAt = null;
@@ -2180,6 +2515,7 @@ function endPointer(e) {
     if (S.tool === 'draw') { addPoint(sp); }
     else if (S.tool === 'light') { placeLight(sp); }
     else if (S.tool === 'cut') { placeCutAt(sp); }
+    else if (S.tool === 'ruler') { rulerTap(sp); }
     else tapSelect(sp);
   }
   panFrom = null; downAt = null; moved = false;
@@ -2281,9 +2617,74 @@ function addCut(wm, hm) {
 /* ============================================================
    ИНСТРУМЕНТЫ
    ============================================================ */
+/* ============================================================
+   РАДИУС ПАЛЬЦЕМ
+   Выделил угол — на биссектрисе появилась ручка. Тянешь её внутрь,
+   радиус растёт, дуга видна сразу. Отпустил — угол скруглён.
+   ============================================================ */
+var cornerDrag = null;
+
+/* Где сидит ручка скругления у выделенной вершины. */
+function cornerHandle(vi) {
+  var pts = S.points, n = pts.length;
+  if (!S.closed || n < 3 || vi < 0 || vi >= n) return null;
+  var P = pts[vi], A = pts[(vi - 1 + n) % n], B = pts[(vi + 1) % n];
+  var v1 = { x: A.x - P.x, y: A.y - P.y }, v2 = { x: B.x - P.x, y: B.y - P.y };
+  var l1 = Math.hypot(v1.x, v1.y), l2 = Math.hypot(v2.x, v2.y);
+  if (l1 < 1e-6 || l2 < 1e-6) return null;
+  v1.x /= l1; v1.y /= l1; v2.x /= l2; v2.y /= l2;
+  var bx = v1.x + v2.x, by = v1.y + v2.y;
+  var bl = Math.hypot(bx, by);
+  if (bl < 1e-6) return null;                 // развёрнутый угол
+  bx /= bl; by /= bl;
+  var ang = Math.acos(Math.max(-1, Math.min(1, v1.x * v2.x + v1.y * v2.y)));
+  /* насколько ручка отодвинута от вершины: не ближе 34 экранных точек */
+  var want = cornerDrag && cornerDrag.vi === vi ? cornerDrag.R : 0;
+  var distM = want > 0 ? want / Math.sin(ang / 2) : 34 / view.zoom;
+  var minM = 34 / view.zoom;
+  if (distM < minM) distM = minM;
+  return {
+    x: P.x + bx * distM, y: P.y + by * distM,
+    bx: bx, by: by, angle: ang, P: P, maxLen: Math.min(l1, l2)
+  };
+}
+
+function hitCornerHandle(sp) {
+  if (S.tool !== 'select' || S.sel.vertex < 0) return false;
+  var h = cornerHandle(S.sel.vertex);
+  if (!h) return false;
+  var p = toScreen(h);
+  return Math.hypot(sp.x - p.x, sp.y - p.y) <= 26;
+}
+
+/* Рулетка: первый тап ставит начало, второй закрывает замер.
+   Меряем что угодно — до трубы, между колоннами, до края ниши. */
+function rulerTap(sp) {
+  var w = toWorld(sp);
+  if (S.grid) {
+    w.x = Math.round(w.x / S.grid) * S.grid;
+    w.y = Math.round(w.y / S.grid) * S.grid;
+  }
+  if (!S.rulerFrom) {
+    S.rulerFrom = w;
+    render();
+    return;
+  }
+  var d = GEO.dist(S.rulerFrom, w);
+  if (d < 0.02) { S.rulerFrom = null; render(); return; }
+  pushUndo();
+  S.rulers = S.rulers || [];
+  S.rulers.push({ x1: S.rulerFrom.x, y1: S.rulerFrom.y, x2: w.x, y2: w.y });
+  S.rulerFrom = null;
+  refreshAll();
+  render();
+  toast(num(d) + ' м');
+}
+
 function setTool(t) {
   S.tool = t;
   if (t !== 'light') S.pending = null;
+  if (t !== 'ruler') S.rulerFrom = null;
   $$('.tool[data-tool]').forEach(function (b) { b.classList.toggle('on', b.dataset.tool === t); });
   updateCoach();
   render();
@@ -2293,7 +2694,8 @@ var COACH = {
   select: 'Нажми на <b>стену</b> — задашь точную длину. Углы тащи пальцем.',
   draw: 'Ставь углы подряд. Замкни — нажав на <b>зелёную точку</b>.',
   light: 'Нажимай на чертёж — ставится свет. Тип выбран на вкладке «Свет».',
-  cut: 'Нажми, где стоит <b>колонна или короб</b> — введёшь размеры.'
+  cut: 'Нажми, где стоит <b>колонна или короб</b> — введёшь размеры.',
+  ruler: 'Тапни <b>первую точку</b>, потом вторую — покажет расстояние.'
 };
 
 function updateCoach() {
@@ -2430,6 +2832,8 @@ function refreshPanels() {
   renderLights();
   renderCalc(objectTotals());
   renderCeilingList();
+  renderExtras();
+  renderRulers();
 }
 
 /* --- стены --- */
@@ -2479,10 +2883,23 @@ function renderDiagonals() {
     return;
   }
   var d = GEO.diagonals(S.points).slice(0, 10);
-  host.innerHTML = d.map(function (x) {
+  var html = d.map(function (x) {
     return '<div class="item"><span class="lab">' + GEO.letter(x.i) + ' – ' + GEO.letter(x.j) +
       '</span><span class="val">' + num(x.len) + ' м</span></div>';
   }).join('');
+
+  /* для четырёхугольника главное — насколько диагонали разошлись */
+  if (S.points.length === 4) {
+    var d1 = GEO.dist(S.points[0], S.points[2]), d2 = GEO.dist(S.points[1], S.points[3]);
+    var diff = Math.abs(d1 - d2);
+    var rel = diff / Math.max(d1, d2) * 100;
+    html += '<div class="item"><span class="lab">Расхождение<small>' +
+      (rel > 1.5 ? 'комната косая, полотно кроим по факту' : 'в пределах нормы') +
+      '</small></span><span class="val" style="color:' +
+      (rel > 1.5 ? 'var(--red)' : 'var(--dim)') + '">' +
+      num(diff) + ' м · ' + rel.toFixed(1) + '%</span></div>';
+  }
+  host.innerHTML = html;
 }
 
 /* --- вырезы --- */
@@ -2524,6 +2941,7 @@ function renderLights() {
 /* --- смета --- */
 function renderCalc(t) {
   var e = estimate(t);
+  var ex = extrasTotal();
   var html = e.rows.length
     ? e.rows.map(function (r) {
         return '<div class="total"><span>' + r.k + '<br><small style="color:var(--dim)">' + r.q +
@@ -2543,10 +2961,20 @@ function renderCalc(t) {
     }).join('');
   }
 
+  if (ex.rows.length) {
+    html += '<div class="subhead">Дополнительные работы</div>';
+    html += ex.rows.map(function (r) {
+      return '<div class="total"><span>' + esc(r.k) +
+        '<br><small style="color:var(--dim)">' + r.q + '</small></span><b>' + money(r.s) + '</b></div>';
+    }).join('');
+  }
+
+  var total = e.sum + ex.sum;
   $('#calcRows').innerHTML = html;
-  $('#calcTotal').textContent = money(e.sum);
+  $('#calcTotal').textContent = money(total);
   $('#calcHint').textContent = t.net > 0
-    ? 'Выходит ' + money(e.sum / t.net) + ' за м² под ключ. Цены правятся ниже.'
+    ? 'Выходит ' + money(total / t.net) + ' за м² под ключ' +
+      (MONEY.show === 'uzs' ? ' (' + money(total, 'usd') + ')' : '') + '.'
     : 'Построй контур, чтобы увидеть расчёт.';
 }
 
@@ -2564,7 +2992,8 @@ var PRICE_LABELS = [
 function renderPrices() {
   $('#priceForm').innerHTML = PRICE_LABELS.map(function (p) {
     return '<div class="field"><label for="pr_' + p[0] + '">' + p[1] + '</label>' +
-      '<input id="pr_' + p[0] + '" class="num" type="number" inputmode="numeric" step="1000" value="' + prices[p[0]] + '"></div>';
+      '<input id="pr_' + p[0] + '" class="num" type="number" min="0" inputmode="decimal" step="0.5" value="' +
+      prices[p[0]] + '"></div>';
   }).join('');
   PRICE_LABELS.forEach(function (p) {
     $('#pr_' + p[0]).oninput = function (e) {
@@ -2573,6 +3002,137 @@ function renderPrices() {
       renderCalc(objectTotals());
     };
   });
+}
+
+/* ============================================================
+   ВАЛЮТА
+   ============================================================ */
+function renderMoney() {
+  var inp = $('#curRate');
+  if (!inp) return;
+  inp.value = MONEY.rate;
+  $('#curUzs').classList.toggle('on', MONEY.show === 'uzs');
+  $('#curUsd').classList.toggle('on', MONEY.show === 'usd');
+  $('#curHint').textContent = MONEY.rateDate
+    ? 'Курс обновлён ' + MONEY.rateDate + '. Прайс ведётся в долларах, сумма считается по этому курсу.'
+    : 'Прайс ведётся в долларах. Впиши свой курс — по нему считается сумма для клиента.';
+}
+
+function setShowCurrency(cur) {
+  MONEY.show = cur;
+  Store.set(K_MONEY, MONEY);
+  renderMoney();
+  refreshAll();
+}
+
+/* ============================================================
+   ДОПОЛНИТЕЛЬНЫЕ РАБОТЫ
+   Выбранные работы живут в замере, справочник — на устройстве.
+   ============================================================ */
+function extraById(id) {
+  for (var i = 0; i < extrasCatalog.length; i++) {
+    if (extrasCatalog[i].id === id) return extrasCatalog[i];
+  }
+  return null;
+}
+
+/* Сумма доп. работ в долларах. */
+function extrasTotal() {
+  var sum = 0, rows = [];
+  (S.extras || []).forEach(function (x) {
+    var def = extraById(x.id);
+    if (!def) return;
+    var s = (Number(x.qty) || 0) * (Number(def.price) || 0);
+    sum += s;
+    rows.push({
+      k: def.name, qty: Number(x.qty) || 0, unit: EXTRA_KINDS[def.kind].unit,
+      price: def.price, q: (Number(x.qty) || 0) + ' ' + EXTRA_KINDS[def.kind].unit, s: s
+    });
+  });
+  return { sum: sum, rows: rows };
+}
+
+function renderExtras() {
+  var host = $('#extraChosen');
+  if (!host) return;
+  var list = S.extras || [];
+  if (!list.length) {
+    host.innerHTML = '<div class="empty">Доп. работ пока нет.</div>';
+    return;
+  }
+  host.innerHTML = list.map(function (x, i) {
+    var def = extraById(x.id);
+    if (!def) return '';
+    var s = (Number(x.qty) || 0) * (Number(def.price) || 0);
+    return '<div class="item"><span class="lab">' + esc(def.name) +
+      '<small>' + x.qty + ' ' + EXTRA_KINDS[def.kind].unit + ' × ' + priceLabel(def.price) + '</small></span>' +
+      '<span class="val">' + money(s) + '</span>' +
+      '<button class="ceilact danger" data-exdel="' + i + '" aria-label="Убрать">✕</button></div>';
+  }).join('');
+  host.querySelectorAll('[data-exdel]').forEach(function (b) {
+    b.onclick = function () {
+      pushUndo();
+      S.extras.splice(+b.dataset.exdel, 1);
+      refreshAll();
+    };
+  });
+}
+
+function openExtraModal() {
+  var sel = $('#exPick');
+  sel.innerHTML = extrasCatalog.map(function (e) {
+    return '<option value="' + e.id + '">' + esc(e.name) + ' — ' + priceLabel(e.price) +
+      ' / ' + EXTRA_KINDS[e.kind].unit + '</option>';
+  }).join('');
+  extraInfoSync();
+  openM('mExtra');
+}
+
+function extraInfoSync() {
+  var def = extraById($('#exPick').value);
+  if (!def) return;
+  var kind = EXTRA_KINDS[def.kind];
+  $('#exQtyLab').textContent = 'Количество, ' + kind.unit;
+  if (def.kind === 'once') {
+    $('#exQty').value = 1;
+    $('#exQty').disabled = true;
+  } else {
+    $('#exQty').disabled = false;
+  }
+  var qty = Number($('#exQty').value) || 0;
+  $('#exInfo').textContent = qty * def.price > 0
+    ? qty + ' ' + kind.unit + ' × ' + priceLabel(def.price) + ' = ' + money(qty * def.price)
+    : 'Укажи количество.';
+}
+
+function renderExtraCatalog() {
+  var host = $('#extraCat');
+  host.innerHTML = extrasCatalog.map(function (e, i) {
+    return '<div class="item"><span class="lab">' + esc(e.name) +
+      '<small>' + EXTRA_KINDS[e.kind].name + '</small></span>' +
+      '<span class="val">' + priceLabel(e.price) + '</span>' +
+      '<button class="ceilact danger" data-catdel="' + i + '" aria-label="Удалить">✕</button></div>';
+  }).join('');
+  host.querySelectorAll('[data-catdel]').forEach(function (b) {
+    b.onclick = function () {
+      var i = +b.dataset.catdel;
+      var gone = extrasCatalog[i];
+      extrasCatalog.splice(i, 1);
+      /* убираем эту работу и из текущего замера, иначе смета покажет пустую строку */
+      S.extras = (S.extras || []).filter(function (x) { return x.id !== gone.id; });
+      Store.set(K_EXTRAS, extrasCatalog);
+      renderExtraCatalog();
+      refreshAll();
+    };
+  });
+}
+
+function openExtraEdit() {
+  $('#ncKind').innerHTML = Object.keys(EXTRA_KINDS).map(function (k) {
+    return '<option value="' + k + '">' + EXTRA_KINDS[k].name + '</option>';
+  }).join('');
+  renderExtraCatalog();
+  openM('mExtraEdit');
 }
 
 /* ============================================================
@@ -2697,10 +3257,12 @@ function collect() {
     name: S.name || 'Замер без названия',
     addr: S.addr, height: S.height,
     ceilings: S.ceilings,
+    extras: S.extras || [],
+    rulers: S.rulers || [],
     rooms: S.ceilings.length,
     saved: new Date().toISOString(),
     area: +num(t.net), baget: +num(t.baget),
-    sum: estimate(t).sum
+    sum: estimate(t).sum + extrasTotal().sum
   };
 }
 
@@ -2762,6 +3324,9 @@ function loadMeasure(r) {
     }];
   }
   S.ci = 0;
+  S.extras = Array.isArray(r.extras) ? r.extras : [];
+  S.rulers = Array.isArray(r.rulers) ? r.rulers : [];
+  S.rulerFrom = null;
   S.entry = { on: false, idx: -1 };
   clearSel(); S.pending = null;
   undoStack.length = 0; redoStack.length = 0; syncUndoButtons();
@@ -3074,6 +3639,50 @@ $('#walkVal').addEventListener('keydown', function (e) {
   if (e.key === 'Enter') { e.preventDefault(); walkApply(); }
 });
 $('#aWalk').onclick = walkStart;
+$('#curRate').oninput = function (e) {
+  MONEY.rate = Number(e.target.value) || 0;
+  MONEY.rateDate = new Date().toLocaleDateString('ru-RU');
+  Store.set(K_MONEY, MONEY);
+  renderMoney();
+  refreshAll();
+};
+$('#curUzs').onclick = function () { setShowCurrency('uzs'); };
+$('#curUsd').onclick = function () { setShowCurrency('usd'); };
+
+$('#aExtraAdd').onclick = openExtraModal;
+$('#aExtraEdit').onclick = openExtraEdit;
+$('#exPick').onchange = extraInfoSync;
+$('#exQty').oninput = extraInfoSync;
+$('#exOk').onclick = function () {
+  var def = extraById($('#exPick').value);
+  if (!def) return;
+  var qty = def.kind === 'once' ? 1 : (Number($('#exQty').value) || 0);
+  if (!(qty > 0)) { toast('Укажи количество больше нуля'); return; }
+  pushUndo();
+  S.extras = S.extras || [];
+  /* та же работа второй раз — просто складываем количество */
+  var found = S.extras.filter(function (x) { return x.id === def.id; })[0];
+  if (found) found.qty = (Number(found.qty) || 0) + qty;
+  else S.extras.push({ id: def.id, qty: qty });
+  refreshAll();
+  closeM('mExtra');
+  toast(def.name + ' добавлена');
+};
+$('#ncAdd').onclick = function () {
+  var name = $('#ncName').value.trim();
+  if (!name) { toast('Впиши название'); return; }
+  var price = Number($('#ncPrice').value) || 0;
+  if (!(price > 0)) { toast('Цена должна быть больше нуля'); return; }
+  extrasCatalog.push({
+    id: 'u' + Date.now(), name: name.slice(0, 40),
+    kind: $('#ncKind').value, price: price
+  });
+  Store.set(K_EXTRAS, extrasCatalog);
+  $('#ncName').value = '';
+  renderExtraCatalog();
+  toast('Добавлено в справочник');
+};
+
 $('#lenArc').onclick = function () { openArcModal(lenIdx); };
 $('#arcOut').onclick = function () {
   arcOutward = true;
@@ -3108,6 +3717,15 @@ $('#fitOk').onclick = function () {
   if (arcFromPoints(from, cnt)) { closeM('mFit'); toast('Точки сведены в дугу'); }
 };
 
+$('#tgDiag').onclick = toggleDiag;
+$('#aRuler').onclick = function () { setTool('ruler'); setSheet('peek'); };
+$('#aRulerClear').onclick = function () {
+  if (!(S.rulers || []).length) { toast('Замеров и так нет'); return; }
+  pushUndo();
+  S.rulers = []; S.rulerFrom = null;
+  refreshAll(); render();
+  toast('Замеры стёрты');
+};
 $('#aGrid').onclick = openGridModal;
 $('#tgDims').onclick = toggleDims;
 $('#aLightClear').onclick = function () {
@@ -3364,6 +3982,38 @@ function fitInfoSync() {
    РАССТАНОВКА СВЕТА И РАЗМЕРЫ
    ============================================================ */
 var showDims = false;
+var showDiag = true;   // диагонали показываем сразу: это контроль замера
+
+/* Список замеров рулетки — чтобы можно было убрать лишний, не стирая все. */
+function renderRulers() {
+  var host = $('#rulerList');
+  if (!host) return;
+  var list = S.rulers || [];
+  if (!list.length) {
+    host.innerHTML = '<div class="empty">Замеров нет. Включи рулетку и тапни две точки.</div>';
+    return;
+  }
+  host.innerHTML = list.map(function (r, i) {
+    var d = GEO.dist({ x: r.x1, y: r.y1 }, { x: r.x2, y: r.y2 });
+    return '<div class="item"><span class="lab">Замер ' + (i + 1) + '</span>' +
+      '<span class="val">' + num(d) + ' м</span>' +
+      '<button class="ceilact danger" data-rdel="' + i + '" aria-label="Убрать">✕</button></div>';
+  }).join('');
+  host.querySelectorAll('[data-rdel]').forEach(function (b) {
+    b.onclick = function () {
+      pushUndo();
+      S.rulers.splice(+b.dataset.rdel, 1);
+      refreshAll(); render();
+    };
+  });
+}
+
+function toggleDiag() {
+  showDiag = !showDiag;
+  $('#tgDiag').classList.toggle('on', showDiag);
+  $('#tgDiag').textContent = 'Диагонали: ' + (showDiag ? 'вкл' : 'выкл');
+  render();
+}
 
 /* Ровная сетка внутри контура. Точки вне потолка отбрасываем —
    в Г-образной комнате угол пустой, и светильник туда ставить нельзя. */
@@ -3462,6 +4112,7 @@ function renderFirm() {
 async function invoiceData() {
   var o = objectTotals();
   var e = estimate(o);
+  var ex = extrasTotal();
   var no = (await Store.get(K_INVNO)) || 0;
   var d = new Date();
   var till = new Date(d.getTime() + (Number(firm.valid) || 7) * 86400000);
@@ -3476,7 +4127,13 @@ async function invoiceData() {
     object: S.name || 'Объект без названия',
     height: S.height,
     rows: e.rows,
-    sum: e.sum,
+    extras: ex.rows,
+    sum: e.sum + ex.sum,
+    baseSum: e.sum,
+    extraSum: ex.sum,
+    cur: MONEY.show,
+    rate: MONEY.rate,
+    inUsd: e.sum + ex.sum,
     net: o.net,
     baget: o.baget,
     rooms: o.rooms.filter(function (r) { return r.t.net > 0; }),
@@ -3503,6 +4160,9 @@ async function invoiceData() {
 function bumpInvoiceNo(no) { Store.set(K_INVNO, no); }
 
 function invoiceHTML(d) {
+  /* документ могут собрать из старых данных — подстрахуемся */
+  d = Object.assign({ rows: [], extras: [], rooms: [], profs: [], cur: MONEY.show, rate: MONEY.rate }, d);
+  if (d.inUsd == null) d.inUsd = d.sum;
   var rows = d.rows.map(function (r, i) {
     return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(r.k) + '</td>' +
       '<td class="c">' + (r.unit === 'шт' ? r.qty : num(r.qty)) + '</td>' +
@@ -3568,8 +4228,21 @@ function invoiceHTML(d) {
     '<table><tr><th class="c">№</th><th>Наименование</th><th class="c">Кол-во</th>' +
     '<th class="c">Ед.</th><th class="r">Цена</th><th class="r">Сумма</th></tr>' +
     rows + '</table>' +
+    (d.extras && d.extras.length
+      ? '<h3>Дополнительные работы</h3><table><tr><th>Наименование</th>' +
+        '<th class="c">Кол-во</th><th class="c">Ед.</th><th class="r">Цена</th><th class="r">Сумма</th></tr>' +
+        d.extras.map(function (r) {
+          return '<tr><td>' + esc(r.k) + '</td><td class="c">' + r.qty + '</td>' +
+            '<td class="c">' + r.unit + '</td><td class="r">' + money(r.price) + '</td>' +
+            '<td class="r b">' + money(r.s) + '</td></tr>';
+        }).join('') + '</table>'
+      : '') +
     '<div class="total"><span class="lab">ИТОГО К ОПЛАТЕ</span>' +
     '<span class="val">' + money(d.sum) + '</span></div>' +
+    (d.cur === 'uzs'
+      ? '<div style="text-align:right;color:#666;font-size:12px;margin-top:5px">' +
+        money(d.inUsd, 'usd') + ' по курсу ' + d.rate + ' сўм за $1</div>'
+      : '') +
     rooms + profs +
     '<h3>Условия</h3><ul class="terms">' +
     '<li>Цена действительна до ' + d.till + '.</li>' +
@@ -4077,9 +4750,20 @@ if (window.matchMedia) {
    ЗАПУСК
    ============================================================ */
 (async function init() {
+  var m = await Store.get(K_MONEY);
+  if (m) MONEY = Object.assign({}, DEFAULT_MONEY, m);
+
   var p = await Store.get(K_PRICES);
-  if (p) prices = Object.assign({}, DEFAULT_PRICES, p);
+  if (p) {
+    var fixed = migratePrices(p);
+    prices = Object.assign({}, DEFAULT_PRICES, fixed);
+    if (fixed !== p) Store.set(K_PRICES, prices);   // сохраняем уже в долларах
+  }
   renderPrices();
+  renderMoney();
+
+  var ex = await Store.get(K_EXTRAS);
+  if (Array.isArray(ex) && ex.length) extrasCatalog = ex;
 
   var cp = await Store.get(K_CUSTOM);
   if (Array.isArray(cp)) customProfiles = cp;
