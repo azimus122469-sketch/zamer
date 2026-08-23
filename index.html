@@ -3,24 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0E1116">
-<title>Замер потолка</title>
+<meta name="theme-color" content="#0E1116" id="metaTheme">
 <link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Замер">
-<meta name="description" content="Замер натяжного потолка: контур, площадь, багет, свет и смета. Работает без интернета.">
+<title>Замер потолка</title>
+<script>
+/* Тема ставится до первой отрисовки, иначе экран мигает. */
+(function () {
+  var c = 'dark';
+  try { c = window.localStorage.getItem('cm:theme') || 'dark'; } catch (e) {}
+  var dark = c === 'dark' || (c === 'auto' &&
+    !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  var m = document.querySelector('#metaTheme');
+  if (m) m.setAttribute('content', dark ? '#0E1116' : '#FFFFFF');
+})();
+</script>
 <style>
 :root{
+  /* ---- тёмная тема (по умолчанию) ---- */
   --ink:#0E1116; --ink2:#171B21; --ink3:#222932; --line:#2E3742;
-  --paper:#F6F8FA; --text:#E9EEF4; --dim:#8FA0B2;
-  --amber:#FFB020; --blue:#3B82F6; --green:#2ED47A; --red:#FF5B5B;
-  --pNormal:#5B6673; --pFloat:#FF9F1C; --pShadow:#2B3440; --pCurtain:#12B5A5;
+  --text:#E9EEF4; --dim:#8FA0B2;
+  --paper:#12161C; --heroText:#7E8C9C; --dangerEdge:#FF5B5B55; --selSoft:#3B82F62E;
+  --amber:#FFB020; --amberText:#FFB020; --onAmber:#1A1205;
+  --blue:#3B82F6; --green:#2ED47A; --red:#FF5B5B;
+  --accentSoft:#FFB0201A; --accentEdge:#FFB02033; --coachText:#F3D9A8;
+  --gripBar:#3A4552; --veil:#060809D9; --shadow:0 10px 30px #00000066;
   --mono:ui-monospace,"SF Mono","Roboto Mono","DejaVu Sans Mono",monospace;
   --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+html[data-theme="light"]{
+  /* ---- светлая тема: для яркого солнца на объекте ---- */
+  --ink:#FFFFFF; --ink2:#F2F5F8; --ink3:#E3E9EF; --line:#D2DAE3;
+  --text:#0F141A; --dim:#5F6D7C;
+  --paper:#F6F8FA; --heroText:#5B6673; --dangerEdge:#D93A3A66; --selSoft:#2563EB1F;
+  --amber:#F2A00C; --amberText:#8A5A00; --onAmber:#2A1C02;
+  --blue:#2563EB; --green:#15A45C; --red:#D93A3A;
+  --accentSoft:#F2A00C1F; --accentEdge:#F2A00C4D; --coachText:#6B4A05;
+  --gripBar:#B9C4D0; --veil:#0B1017A6; --shadow:0 10px 30px #1B27361F;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -61,7 +81,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
   display:grid;place-items:center;font-size:16px;flex:0 0 auto;
 }
 .iconbtn:disabled{opacity:.35}
-.iconbtn.primary{background:var(--amber);color:#1A1205;font-weight:800;width:auto;padding:0 14px;font-size:14px}
+.iconbtn.primary{background:var(--amber);color:var(--onAmber);font-weight:800;width:auto;padding:0 14px;font-size:14px}
 
 /* ---------- ПАНЕЛЬ ИНСТРУМЕНТОВ (не поверх чертежа) ---------- */
 .toolbar{
@@ -75,7 +95,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
 }
 .tool i{font-style:normal;font-size:17px;line-height:1}
 .tool span{font-size:9px;letter-spacing:.02em;font-weight:600}
-.tool.on{background:var(--ink);color:var(--amber)}
+.tool.on{background:var(--ink);color:var(--amberText)}
 .tool:disabled{opacity:.3}
 .tool.icon{flex:0 0 auto;min-width:40px}
 .tool.icon i{font-size:18px}
@@ -85,10 +105,60 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
 /* ---------- СТРОКА-ПОДСКАЗКА ---------- */
 .coachbar{
   flex:0 0 auto;padding:8px 12px;font-size:12.5px;line-height:1.35;
-  background:#FFB0201A;border-bottom:1px solid #FFB02033;color:#F3D9A8;
+  background:var(--accentSoft);border-bottom:1px solid var(--accentEdge);color:var(--coachText);
 }
-.coachbar b{color:var(--amber)}
+.coachbar b{color:var(--amberText)}
 .coachbar.hide{display:none}
+
+/* ---------- ПОТОЛКИ ОБЪЕКТА ---------- */
+.subhead{
+  font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--dim);margin:14px 0 7px;padding-top:11px;border-top:1px solid var(--line);
+}
+.ceilrow{
+  display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:11px;
+  background:var(--ink3);margin-bottom:6px;
+}
+.ceilrow.on{background:var(--accentSoft);box-shadow:inset 0 0 0 1px var(--accentEdge)}
+.ceilpick{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--text)}
+.ceilpick b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ceilpick small{display:block;font-size:11px;color:var(--dim);margin-top:2px;font-family:var(--mono)}
+.ceilrow.on .ceilpick b{color:var(--amberText)}
+.ceilact{
+  width:32px;height:32px;border-radius:9px;background:var(--ink2);flex:0 0 auto;
+  display:grid;place-items:center;font-size:14px;color:var(--dim);border:0;
+}
+.ceilact.danger{color:var(--red)}
+
+/* ---------- ОБХОД ПО СТЕНАМ ---------- */
+.walkbar{
+  flex:0 0 auto;background:var(--ink2);border-bottom:1px solid var(--line);
+  padding:9px 10px 11px;
+}
+.walkbar.hide{display:none}
+.walkhead{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.walkpair{
+  font-family:var(--mono);font-size:20px;font-weight:800;letter-spacing:.02em;
+  color:var(--amberText);flex:0 0 auto;
+}
+.walkof{flex:1;min-width:0;font-size:12px;color:var(--dim);line-height:1.3}
+.walkof b{color:var(--text);font-weight:700}
+.walkclose{
+  width:32px;height:32px;border-radius:9px;background:var(--ink3);
+  display:grid;place-items:center;font-size:15px;flex:0 0 auto;color:var(--dim);
+}
+.walkrow{display:flex;gap:7px;align-items:stretch}
+.walkrow input{
+  flex:1;min-width:0;font-family:var(--mono);font-size:24px;font-weight:700;
+  text-align:center;padding:11px 8px;
+}
+.walkrow .btn{flex:0 0 auto;padding:11px 15px;font-size:15px;display:grid;place-items:center}
+.walkdots{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap}
+.walkdot{
+  flex:1 1 14px;min-width:14px;height:5px;border-radius:3px;background:var(--line);
+}
+.walkdot.done{background:var(--green)}
+.walkdot.now{background:var(--amber)}
 
 /* ---------- ЧЕРТЁЖ ---------- */
 .stage{position:relative;flex:1 1 auto;min-height:0;background:var(--paper);overflow:hidden}
@@ -101,7 +171,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   pointer-events:none;text-align:center;
 }
 .hero.hide{display:none}
-.hero p{margin:0 0 4px;color:#5B6673;font-size:14px;max-width:260px;line-height:1.5}
+.hero p{margin:0 0 4px;color:var(--heroText);font-size:14px;max-width:260px;line-height:1.5}
 .hero button{pointer-events:auto;min-width:220px}
 
 .readout{
@@ -123,7 +193,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   touch-action:none;
 }
 .grip i{
-  display:block;width:44px;height:5px;border-radius:3px;background:#3A4552;
+  display:block;width:44px;height:5px;border-radius:3px;background:var(--gripBar);
   transition:background .15s;
 }
 .grip:active i{background:var(--dim)}
@@ -133,7 +203,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   flex:1;padding:11px 4px;font-size:12px;font-weight:700;color:var(--dim);
   letter-spacing:.02em;border-bottom:2px solid transparent;
 }
-.tabs button.on{color:var(--amber);border-bottom-color:var(--amber);background:#FFB0200D}
+.tabs button.on{color:var(--amberText);border-bottom-color:var(--amber);background:var(--accentSoft)}
 
 .sheetbody{
   overflow-y:auto;padding:14px;padding-bottom:calc(14px + var(--sab));
@@ -150,7 +220,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 /* ---------- МОДАЛКИ ---------- */
 .veil{
-  position:fixed;inset:0;background:#060809D9;z-index:40;
+  position:fixed;inset:0;background:var(--veil);z-index:40;
   display:flex;align-items:flex-end;justify-content:center;padding:0;
 }
 .veil.off{display:none}
@@ -173,7 +243,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   margin:12px;max-height:calc(100% - 24px);
 }
 .logo{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0 0 2px}
-.logo i{color:var(--amber);font-style:normal}
+.logo i{color:var(--amberText);font-style:normal}
 .startbtn{
   display:flex;gap:13px;align-items:center;width:100%;text-align:left;
   padding:15px;border-radius:14px;background:var(--ink);border:1px solid var(--line);
@@ -188,7 +258,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   position:fixed;left:50%;bottom:calc(24px + var(--sab));transform:translateX(-50%);
   background:var(--ink3);border:1px solid var(--line);color:var(--text);
   padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;
-  box-shadow:0 10px 30px #00000066;max-width:90vw;text-align:center;
+  box-shadow:var(--shadow);max-width:90vw;text-align:center;
   opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
 }
 #toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
@@ -252,11 +322,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   font-weight:600;font-size:14px;text-align:center;
 }
 
-.btn.amber{background:var(--amber);color:#1A1205;font-weight:800}
+.btn.amber{background:var(--amber);color:var(--onAmber);font-weight:800}
 
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
 
-.btn.danger{background:transparent;border:1px solid #FF5B5B55;color:var(--red)}
+.btn.danger{background:transparent;border:1px solid var(--dangerEdge);color:var(--red)}
 
 .btn:disabled{opacity:.4}
 
@@ -272,7 +342,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 .item:last-child{border-bottom:0}
 
-.item.sel{background:#3B82F61F;box-shadow:inset 3px 0 0 var(--blue)}
+.item.sel{background:var(--selSoft);box-shadow:inset 3px 0 0 var(--blue)}
 
 .item .lab{flex:1;min-width:0;font-size:14px}
 
@@ -291,7 +361,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   border:1px solid var(--line);color:var(--dim);background:var(--ink);
 }
 
-.chip.on{color:var(--amber);border-color:var(--amber);background:#FFB0201A}
+.chip.on{color:var(--amberText);border-color:var(--amber);background:var(--accentSoft)}
 
 .swatch{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:middle}
 
@@ -306,7 +376,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .total b{font-family:var(--mono);font-size:15px}
 
 .total.big{
-  border:0;background:var(--amber);color:#1A1205;border-radius:12px;
+  border:0;background:var(--amber);color:var(--onAmber);border-radius:12px;
   padding:14px;margin-top:10px;font-weight:800;
 }
 
@@ -324,6 +394,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <header class="topbar">
       <button class="iconbtn" id="btnMenu" aria-label="Мои замеры">☰</button>
       <div class="name" id="objName">Новый замер<small id="objSub">контур не начат</small></div>
+      <button class="iconbtn" id="btnTheme" aria-label="Сменить тему" title="Тема">☾</button>
       <button class="iconbtn primary" id="btnSave">Сохранить</button>
     </header>
 
@@ -340,6 +411,21 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     </div>
 
     <div class="coachbar hide" id="coach"></div>
+
+    <div class="walkbar hide" id="walk">
+      <div class="walkhead">
+        <span class="walkpair" id="walkPair">A–B</span>
+        <span class="walkof" id="walkOf"></span>
+        <button class="walkclose" id="walkStop" aria-label="Закончить обход">✕</button>
+      </div>
+      <div class="walkrow">
+        <input id="walkVal" class="num" type="number" step="0.01" min="0.05"
+               inputmode="decimal" placeholder="0.00" aria-label="Длина стены в метрах">
+        <button class="btn" id="walkSkip">Пропустить</button>
+        <button class="btn amber" id="walkNext">Дальше</button>
+      </div>
+      <div class="walkdots" id="walkDots"></div>
+    </div>
 
     <section class="stage">
       <canvas id="cv"></canvas>
@@ -378,6 +464,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="btn amber" id="aRect">Комната по размерам</button>
             <button class="btn" id="aDraw">Рисовать контур</button>
           </div>
+          <button class="btn" id="aWalk" style="width:100%;margin-top:8px">Обойти стены по буквам</button>
           <div class="grid3" style="margin-top:8px">
             <button class="btn sm" id="aClose">Замкнуть</button>
             <button class="btn sm" id="aOrtho">Выровнять углы</button>
@@ -388,6 +475,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="chip" id="tgGrid">Шаг 5 см: вкл</button>
           </div>
           <div class="hintline" id="planHint"></div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Потолки на объекте</div>
+          <div class="list" id="ceilList"></div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn amber" id="aCeilAdd">Добавить потолок</button>
+            <button class="btn" id="aCeilFitAll">Показать все</button>
+          </div>
+          <div class="hintline" id="ceilHint"></div>
         </div>
 
         <div class="block">
@@ -475,7 +572,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div class="modal">
     <h1 class="logo">Замер<i>·</i>потолка</h1>
     <p class="sub">Контур, площадь, багет, свет и смета — на телефоне, прямо на объекте.</p>
-    <button class="startbtn" id="sResume" style="display:none;border-color:#FFB02066">
+    <button class="startbtn" id="sResume" style="display:none;border-color:var(--accentEdge)">
       <span class="ic">↩︎</span>
       <span><b>Продолжить последний замер</b><small id="sResumeSub"></small></span>
     </button>
@@ -808,11 +905,52 @@ var GEO = (function () {
    ТИПЫ ПРОФИЛЯ
    ============================================================ */
 var PROFILES = {
-  normal:  { name: 'Обычный',  color: '#5B6673' },
-  float:   { name: 'Парящий',  color: '#FF9F1C' },
-  shadow:  { name: 'Теневой',  color: '#2B3440' },
-  curtain: { name: 'Гардина',  color: '#12B5A5' }
+  normal:  { name: 'Обычный',  color: '#5B6673', dark: '#9AA7B5' },
+  float:   { name: 'Парящий',  color: '#FF9F1C', dark: '#FFB861' },
+  shadow:  { name: 'Теневой',  color: '#2B3440', dark: '#7E8CA0' },
+  curtain: { name: 'Гардина',  color: '#12B5A5', dark: '#2FD4C2' }
 };
+/* цвет профиля с учётом активной темы */
+function profColor(type) {
+  var p = PROFILES[type] || PROFILES.normal;
+  return (typeof THEME !== 'undefined' && THEME.now === 'dark') ? (p.dark || p.color) : p.color;
+}
+
+/* ============================================================
+   ТЕМЫ: тёмная и светлая. Палитра чертежа живёт здесь,
+   палитра интерфейса — в CSS-переменных.
+   ============================================================ */
+var CANVAS_PAL = {
+  dark: {
+    bg:'#12161C', grid1:'#1B222B', grid2:'#28323E',
+    fill:'#1B222B', fillBad:'#3A1E22',
+    cutFill:'#232C37', cutEdge:'#6C7C8E', cutText:'#94A3B8',
+    sel:'#4F93FF', labelBg:'#E9EEF4', labelText:'#0E1116',
+    vertex:'#E9EEF4', vertexEdge:'#12161C', vertexText:'#E9EEF4',
+    first:'#2ED47A', angleOk:'#8FA0B2', angleBad:'#FF9F4A',
+    unmeasured:'#FF6B6B', current:'#4F93FF', currentGlow:'#4F93FF4D',
+    ghostLine:'#4A5563', ghostFill:'#171C23', ghostText:'#66748A',
+    light:'#FFB020', lightEdge:'#7A5200', lightText:'#FFCB63', scale:'#8FA0B2'
+  },
+  light: {
+    bg:'#F6F8FA', grid1:'#E4EAF0', grid2:'#CBD6E1',
+    fill:'#FFFFFF', fillBad:'#FFE2E2',
+    cutFill:'#E8EDF3', cutEdge:'#94A3B8', cutText:'#64748B',
+    sel:'#3B82F6', labelBg:'#0E1116', labelText:'#FFFFFF',
+    vertex:'#0E1116', vertexEdge:'#FFFFFF', vertexText:'#0E1116',
+    first:'#2ED47A', angleOk:'#94A3B8', angleBad:'#E07B39',
+    unmeasured:'#E03131', current:'#3B82F6', currentGlow:'#3B82F640',
+    ghostLine:'#B8C4D0', ghostFill:'#EDF1F5', ghostText:'#8A97A6',
+    light:'#FFB020', lightEdge:'#B47500', lightText:'#8A5A00', scale:'#5B6673'
+  }
+};
+var THEME = {
+  now: 'dark',
+  pal: CANVAS_PAL.dark,
+  /* 'dark' | 'light' | 'auto' — что выбрал пользователь */
+  choice: 'dark'
+};
+function pal() { return THEME.pal; }
 var LIGHTS = {
   spot: { name: 'Спот',           icon: '💡' },
   lamp: { name: 'Люстра',         icon: '🔆' },
@@ -832,21 +970,56 @@ var DEFAULT_PRICES = {
 /* ============================================================
    СОСТОЯНИЕ
    ============================================================ */
+/* Один потолок внутри объекта: своя форма, свои стены, свет и вырезы. */
+function newCeiling(name) {
+  return {
+    name: name || 'Потолок',
+    points: [],        // метры
+    closed: false,
+    walls: [],         // {type, measured}
+    lights: [],        // {kind,x,y[,x2,y2]}
+    cutouts: []        // {x,y,w,h} — левый верхний угол в метрах
+  };
+}
+
+/* ============================================================
+   СОСТОЯНИЕ
+   Объект = адрес и несколько потолков на одном холсте.
+   S.points / S.walls / S.lights / S.cutouts / S.closed смотрят
+   на активный потолок — поэтому весь остальной код не знает,
+   что потолков стало много, и работает как раньше.
+   ============================================================ */
 var S = {
   id: null,
   name: '', addr: '', height: 2.7,
-  points: [],        // метры
-  closed: false,
-  walls: [],         // {type}
-  lights: [],        // {kind,x,y[,x2,y2]}
-  cutouts: [],       // {x,y,w,h} — левый верхний угол в метрах
+  ceilings: [newCeiling('Потолок 1')],
+  ci: 0,              // индекс активного потолка
   tool: 'select',
   ortho: true,
   grid: 0.05,
   sel: { wall: -1, vertex: -1, light: -1, cut: -1 },
   lightKind: 'spot',
-  pending: null      // незавершённая световая линия
+  pending: null,     // незавершённая световая линия
+  /* обход по буквам: ведём замерщика по стенам подряд, A–B, B–C, ...
+     idx — стена, которую вводим сейчас; -1 когда обход выключен */
+  entry: { on: false, idx: -1 }
 };
+
+/* активный потолок целиком */
+function cur() {
+  if (!S.ceilings.length) S.ceilings = [newCeiling('Потолок 1')];
+  if (S.ci < 0 || S.ci >= S.ceilings.length) S.ci = 0;
+  return S.ceilings[S.ci];
+}
+
+['points', 'closed', 'walls', 'lights', 'cutouts'].forEach(function (key) {
+  Object.defineProperty(S, key, {
+    get: function () { return cur()[key]; },
+    set: function (v) { cur()[key] = v; },
+    enumerable: false,
+    configurable: true
+  });
+});
 
 var view = { ox: 0, oy: 0, zoom: 60 }; // zoom = пикселей в метре
 var prices = Object.assign({}, DEFAULT_PRICES);
@@ -906,14 +1079,20 @@ function toast(msg) {
   clearTimeout(toast._t);
   toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
 }
+/* Названия комнат вводит человек — в разметку они попадают только через это. */
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function openM(id) { $('#' + id).classList.remove('off'); }
 function closeM(id) { $('#' + id).classList.add('off'); }
 
+/* Снимок берём по всему объекту: отмена должна возвращать и те правки,
+   что затронули соседние потолки (например, удаление комнаты). */
 function snapshot() {
-  return JSON.stringify({
-    points: S.points, closed: S.closed, walls: S.walls,
-    lights: S.lights, cutouts: S.cutouts
-  });
+  return JSON.stringify({ ceilings: S.ceilings, ci: S.ci });
 }
 function pushUndo() {
   undoStack.push(snapshot());
@@ -923,8 +1102,18 @@ function pushUndo() {
 }
 function restore(json) {
   var d = JSON.parse(json);
-  S.points = d.points; S.closed = d.closed; S.walls = d.walls;
-  S.lights = d.lights; S.cutouts = d.cutouts;
+  if (d.ceilings) {
+    S.ceilings = d.ceilings;
+    S.ci = Math.min(d.ci || 0, S.ceilings.length - 1);
+  } else {
+    /* снимок старого образца — один потолок */
+    S.ceilings = [{
+      name: 'Потолок 1',
+      points: d.points, closed: d.closed, walls: d.walls,
+      lights: d.lights, cutouts: d.cutouts
+    }];
+    S.ci = 0;
+  }
   S.sel = { wall: -1, vertex: -1, light: -1, cut: -1 };
   S.pending = null;
 }
@@ -948,7 +1137,11 @@ function doRedo() {
 function syncWalls() {
   var n = S.points.length;
   var out = [];
-  for (var i = 0; i < n; i++) out.push(S.walls[i] || { type: 'normal' });
+  for (var i = 0; i < n; i++) {
+    var w = S.walls[i] || { type: 'normal' };
+    if (w.measured === undefined) w.measured = false;
+    out.push(w);
+  }
   S.walls = out;
 }
 
@@ -1028,14 +1221,44 @@ function render(g, W, H, v, opt) {
   var sy = function (p) { return (p.y - v.oy) * Z; };
 
   g.save();
-  g.fillStyle = opt.bg || '#F6F8FA';
+  g.fillStyle = opt.bg || pal().bg;
   g.fillRect(0, 0, W, H);
 
   /* --- сетка: тонкая 10 см, жирная 1 м --- */
   if (opt.grid !== false) {
     var m0 = { x: v.ox, y: v.oy }, m1 = toWorldAt(W, H, v);
-    drawGrid(g, m0, m1, 0.1, '#E4EAF0', Z, v, 0.6);
-    drawGrid(g, m0, m1, 1.0, '#CBD6E1', Z, v, 1);
+    drawGrid(g, m0, m1, 0.1, pal().grid1, Z, v, 0.6);
+    drawGrid(g, m0, m1, 1.0, pal().grid2, Z, v, 1);
+  }
+
+  /* --- соседние потолки: бледно, чтобы видеть квартиру целиком --- */
+  if (opt.others !== false) {
+    S.ceilings.forEach(function (c, ci) {
+      if (ci === S.ci || !c.points || c.points.length < 2) return;
+      var cp = c.points;
+      g.beginPath();
+      cp.forEach(function (p, i) { i ? g.lineTo(sx(p), sy(p)) : g.moveTo(sx(p), sy(p)); });
+      if (c.closed) {
+        g.closePath();
+        g.fillStyle = pal().ghostFill;
+        g.fill();
+      }
+      g.lineWidth = 3; g.lineCap = 'round';
+      g.strokeStyle = pal().ghostLine;
+      g.stroke();
+
+      if (c.closed && cp.length >= 3) {
+        var b = GEO.bbox(cp);
+        var cx = sx({ x: b.x + b.w / 2, y: 0 }), cy = sy({ x: 0, y: b.y + b.h / 2 });
+        var a = GEO.area(cp) - GEO.cutoutArea(c.cutouts || []);
+        g.fillStyle = pal().ghostText;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '700 12px ' + FONT;
+        g.fillText(c.name || 'Потолок', cx, cy - 8);
+        g.font = '600 11px ' + MONO;
+        g.fillText(num(a) + ' м²', cx, cy + 8);
+      }
+    });
   }
 
   var pts = S.points, n = pts.length;
@@ -1046,7 +1269,7 @@ function render(g, W, H, v, opt) {
     pts.forEach(function (p, i) { i ? g.lineTo(sx(p), sy(p)) : g.moveTo(sx(p), sy(p)); });
     if (S.closed) g.closePath();
     if (S.closed) {
-      g.fillStyle = GEO.selfIntersects(pts) ? '#FFE2E2' : '#FFFFFF';
+      g.fillStyle = GEO.selfIntersects(pts) ? pal().fillBad : pal().fill;
       g.fill();
     }
   }
@@ -1055,12 +1278,12 @@ function render(g, W, H, v, opt) {
   S.cutouts.forEach(function (c, i) {
     var x = sx({ x: c.x, y: 0 }), y = sy({ x: 0, y: c.y });
     var w = c.w * Z, h = c.h * Z;
-    g.fillStyle = '#E8EDF3'; g.fillRect(x, y, w, h);
-    g.strokeStyle = i === S.sel.cut ? '#3B82F6' : '#94A3B8';
+    g.fillStyle = pal().cutFill; g.fillRect(x, y, w, h);
+    g.strokeStyle = i === S.sel.cut ? pal().sel : pal().cutEdge;
     g.lineWidth = i === S.sel.cut ? 3 : 2;
     g.setLineDash([6, 4]); g.strokeRect(x, y, w, h); g.setLineDash([]);
     if (w > 46 && h > 26) {
-      g.fillStyle = '#64748B';
+      g.fillStyle = pal().cutText;
       g.font = '600 11px ' + FONT;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(num(c.w) + '×' + num(c.h), x + w / 2, y + h / 2);
@@ -1072,14 +1295,34 @@ function render(g, W, H, v, opt) {
     var cnt = S.closed ? n : n - 1;
     for (var i = 0; i < cnt; i++) {
       var a = pts[i], b = pts[(i + 1) % n];
-      var type = (S.walls[i] && S.walls[i].type) || 'normal';
+      var wall = S.walls[i] || { type: 'normal' };
+      var type = wall.type || 'normal';
       var selected = i === S.sel.wall;
+      var walking = S.entry.on;
+      var isCurrent = walking && i === S.entry.idx;
+      var notYet = walking && !wall.measured && !isCurrent;
+
+      /* подсветка стены, которую вводим прямо сейчас */
+      if (isCurrent) {
+        g.beginPath();
+        g.moveTo(sx(a), sy(a)); g.lineTo(sx(b), sy(b));
+        g.lineWidth = 18; g.lineCap = 'round';
+        g.strokeStyle = pal().currentGlow;
+        g.stroke();
+      }
+
       g.beginPath();
       g.moveTo(sx(a), sy(a)); g.lineTo(sx(b), sy(b));
-      g.lineWidth = selected ? 9 : 6;
+      g.lineWidth = (selected || isCurrent) ? 9 : 6;
       g.lineCap = 'round';
-      g.strokeStyle = selected ? '#3B82F6' : PROFILES[type].color;
+      if (isCurrent)      g.strokeStyle = pal().current;
+      else if (notYet)    g.strokeStyle = pal().unmeasured;
+      else if (selected)  g.strokeStyle = pal().sel;
+      else                g.strokeStyle = profColor(type);
+      /* непройденная стена — пунктиром: сразу видно, что ещё не мерили */
+      if (notYet) g.setLineDash([9, 7]);
       g.stroke();
+      g.setLineDash([]);
     }
     /* подписи длин — тапаются */
     for (var j = 0; j < cnt; j++) {
@@ -1087,15 +1330,24 @@ function render(g, W, H, v, opt) {
       var mx = (sx(a2) + sx(b2)) / 2, my = (sy(a2) + sy(b2)) / 2;
       var L = GEO.dist(a2, b2);
       if (L * Z < 26) continue;
-      var label = num(L) + ' м';
+      var w2 = S.walls[j] || {};
+      var isCur2 = S.entry.on && j === S.entry.idx;
+      /* пока стену не замерили, показываем букву пары, а не выдуманную длину */
+      var label = (S.entry.on && !w2.measured && !isCur2)
+        ? GEO.letter(j) + '–' + GEO.letter((j + 1) % n) + ' ?'
+        : num(L) + ' м';
       g.font = '700 12px ' + MONO;
       var tw = g.measureText(label).width + 14;
       var ang = Math.atan2(b2.y - a2.y, b2.x - a2.x);
       var nx = Math.sin(ang), ny = -Math.cos(ang);
       var bx = mx + nx * 17, by = my + ny * 17;
-      g.fillStyle = j === S.sel.wall ? '#3B82F6' : '#0E1116';
+      if (isCur2)                          g.fillStyle = pal().current;
+      else if (S.entry.on && !w2.measured) g.fillStyle = pal().unmeasured;
+      else if (j === S.sel.wall)           g.fillStyle = pal().sel;
+      else                                 g.fillStyle = pal().labelBg;
       roundRect(g, bx - tw / 2, by - 11, tw, 22, 7); g.fill();
-      g.fillStyle = '#FFFFFF';
+      g.fillStyle = (isCur2 || j === S.sel.wall || (S.entry.on && !w2.measured))
+        ? '#FFFFFF' : pal().labelText;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(label, bx, by + 1);
     }
@@ -1107,19 +1359,19 @@ function render(g, W, H, v, opt) {
     var isFirst = i === 0 && !S.closed;
     g.beginPath();
     g.arc(X, Y, i === S.sel.vertex ? 10 : 7, 0, Math.PI * 2);
-    g.fillStyle = i === S.sel.vertex ? '#3B82F6' : (isFirst ? '#2ED47A' : '#0E1116');
+    g.fillStyle = i === S.sel.vertex ? pal().sel : (isFirst ? pal().first : pal().vertex);
     g.fill();
-    g.lineWidth = 2.5; g.strokeStyle = '#FFFFFF'; g.stroke();
+    g.lineWidth = 2.5; g.strokeStyle = pal().vertexEdge; g.stroke();
 
     g.font = '800 12px ' + FONT;
     g.textAlign = 'left'; g.textBaseline = 'bottom';
-    g.fillStyle = '#0E1116';
+    g.fillStyle = pal().vertexText;
     g.fillText(GEO.letter(i), X + 11, Y - 8);
 
     if (S.closed && n >= 3 && Z > 26) {
       var ang = GEO.angleAt(pts, i);
       g.font = '600 10px ' + MONO;
-      g.fillStyle = Math.abs(ang - 90) < 1 ? '#94A3B8' : '#E07B39';
+      g.fillStyle = Math.abs(ang - 90) < 1 ? pal().angleOk : pal().angleBad;
       g.textBaseline = 'top';
       g.fillText(Math.round(ang) + '°', X + 11, Y + 6);
     }
@@ -1133,11 +1385,11 @@ function render(g, W, H, v, opt) {
       var B = { x: sx({ x: l.x2, y: 0 }), y: sy({ x: 0, y: l.y2 }) };
       g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y);
       g.lineWidth = sel ? 8 : 5; g.lineCap = 'round';
-      g.strokeStyle = sel ? '#3B82F6' : '#FFB020'; g.stroke();
-      g.lineWidth = 1.5; g.strokeStyle = '#B47500'; g.stroke();
+      g.strokeStyle = sel ? pal().sel : pal().light; g.stroke();
+      g.lineWidth = 1.5; g.strokeStyle = pal().lightEdge; g.stroke();
       var L = Math.hypot(l.x2 - l.x, l.y2 - l.y);
       if (L * Z > 40) {
-        g.font = '700 11px ' + MONO; g.fillStyle = '#8A5A00';
+        g.font = '700 11px ' + MONO; g.fillStyle = pal().lightText;
         g.textAlign = 'center'; g.textBaseline = 'bottom';
         g.fillText(num(L) + ' м', (A.x + B.x) / 2, (A.y + B.y) / 2 - 9);
       }
@@ -1145,11 +1397,11 @@ function render(g, W, H, v, opt) {
       var X = sx({ x: l.x, y: 0 }), Y = sy({ x: 0, y: l.y });
       var r = l.kind === 'lamp' ? 12 : 8;
       g.beginPath(); g.arc(X, Y, sel ? r + 3 : r, 0, Math.PI * 2);
-      g.fillStyle = sel ? '#3B82F6' : '#FFB020'; g.fill();
-      g.lineWidth = 2; g.strokeStyle = '#8A5A00'; g.stroke();
+      g.fillStyle = sel ? pal().sel : pal().light; g.fill();
+      g.lineWidth = 2; g.strokeStyle = pal().lightEdge; g.stroke();
       if (l.kind === 'lamp') {
         g.beginPath(); g.arc(X, Y, 4, 0, Math.PI * 2);
-        g.fillStyle = '#8A5A00'; g.fill();
+        g.fillStyle = pal().lightEdge; g.fill();
       }
     }
   });
@@ -1158,8 +1410,8 @@ function render(g, W, H, v, opt) {
   if (S.pending) {
     var P = { x: sx({ x: S.pending.x, y: 0 }), y: sy({ x: 0, y: S.pending.y }) };
     g.beginPath(); g.arc(P.x, P.y, 7, 0, Math.PI * 2);
-    g.fillStyle = '#FFB020'; g.fill();
-    g.setLineDash([4, 4]); g.strokeStyle = '#B47500'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = pal().light; g.fill();
+    g.setLineDash([4, 4]); g.strokeStyle = pal().lightEdge; g.lineWidth = 2; g.stroke();
     g.setLineDash([]);
   }
 
@@ -1198,11 +1450,11 @@ function drawScaleBar(g, W, H, Z) {
   for (var i = 0; i < steps.length; i++) if (steps[i] * Z >= target * 0.55) { meters = steps[i]; break; }
   var w = meters * Z;
   var x = 14, y = H - 16;
-  g.strokeStyle = '#5B6673'; g.lineWidth = 2;
+  g.strokeStyle = pal().scale; g.lineWidth = 2;
   g.beginPath();
   g.moveTo(x, y - 5); g.lineTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y - 5);
   g.stroke();
-  g.font = '700 11px ' + MONO; g.fillStyle = '#5B6673';
+  g.font = '700 11px ' + MONO; g.fillStyle = pal().scale;
   g.textAlign = 'left'; g.textBaseline = 'bottom';
   g.fillText(meters + ' м', x, y - 8);
 }
@@ -1304,38 +1556,83 @@ function makeRect(w, h) {
   if (!(w > 0) || !(h > 0)) { toast('Введи размеры больше нуля'); return; }
   pushUndo();
   S.points = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
-  S.walls = [{ type: 'normal' }, { type: 'normal' }, { type: 'normal' }, { type: 'normal' }];
+  S.walls = [
+    { type: 'normal', measured: true }, { type: 'normal', measured: true },
+    { type: 'normal', measured: true }, { type: 'normal', measured: true }
+  ];
   S.closed = true;
   S.lights = []; S.cutouts = []; S.pending = null;
   clearSel();
+  /* если на объекте уже есть потолки — отодвигаем новый вбок, чтобы не налез */
+  if (typeof placeAsideIfOverlaps === 'function') placeAsideIfOverlaps();
   setTool('select');
   refreshAll();
-  fitView();
+  if (S.ceilings.length > 1 && typeof fitAll === 'function') fitAll();
+  else fitView();
 }
 
 /* ============================================================
    ЖЕСТЫ
    ============================================================ */
 var pinch = null, panFrom = null, moved = false, downAt = null;
+var holdTimer = null;
+
+/* По какому потолку ткнули пальцем. Сначала проверяем активный —
+   если стоят внахлёст, тащить логичнее тот, с которым работаешь. */
+function ceilingAt(sp) {
+  var wp = toWorld(sp);
+  var me = cur();
+  if (me.closed && me.points.length >= 3 && GEO.contains(me.points, wp)) return S.ci;
+  for (var i = 0; i < S.ceilings.length; i++) {
+    var c = S.ceilings[i];
+    if (i !== S.ci && c.closed && c.points.length >= 3 && GEO.contains(c.points, wp)) return i;
+  }
+  return -1;
+}
+
+function cancelHold() {
+  if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+}
+
+/* Долгое нажатие по телу потолка = взять его целиком и перенести. */
+function startHold(sp) {
+  cancelHold();
+  if (S.tool !== 'select') return;
+  holdTimer = setTimeout(function () {
+    holdTimer = null;
+    if (moved || drag) return;
+    var i = ceilingAt(sp);
+    if (i < 0) return;
+    if (i !== S.ci) { S.ci = i; clearSel(); refreshAll(); }
+    pushUndo();
+    panFrom = null;
+    drag = { kind: 'ceiling', i: i, from: toWorld(sp) };
+    if (navigator.vibrate) navigator.vibrate(18);
+    toast('Тащи потолок целиком');
+    render();
+  }, 450);
+}
 
 cv.addEventListener('pointerdown', function (e) {
   cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
   var sp = evPos(e);
   downAt = sp; moved = false;
+  startHold(sp);
 
   if (S.tool === 'draw') return;         // точка ставится на отпускании
   if (S.tool === 'light') return;
   if (S.tool === 'cut') return;
 
   var v = hitVertex(sp);
-  if (v >= 0) { pushUndo(); drag = { kind: 'vertex', i: v }; clearSel(); S.sel.vertex = v; render(); return; }
+  if (v >= 0) { cancelHold(); pushUndo(); drag = { kind: 'vertex', i: v }; clearSel(); S.sel.vertex = v; render(); return; }
 
   var l = hitLight(sp);
-  if (l >= 0) { pushUndo(); drag = { kind: 'light', i: l, from: toWorld(sp) }; clearSel(); S.sel.light = l; render(); return; }
+  if (l >= 0) { cancelHold(); pushUndo(); drag = { kind: 'light', i: l, from: toWorld(sp) }; clearSel(); S.sel.light = l; render(); return; }
 
   var c = hitCut(sp);
   if (c >= 0) {
     var wp = toWorld(sp);
+    cancelHold();
     pushUndo();
     drag = { kind: 'cut', i: c, dx: wp.x - S.cutouts[c].x, dy: wp.y - S.cutouts[c].y };
     clearSel(); S.sel.cut = c; render(); return;
@@ -1346,7 +1643,7 @@ cv.addEventListener('pointerdown', function (e) {
 
 cv.addEventListener('pointermove', function (e) {
   var sp = evPos(e);
-  if (downAt && Math.hypot(sp.x - downAt.x, sp.y - downAt.y) > 6) moved = true;
+  if (downAt && Math.hypot(sp.x - downAt.x, sp.y - downAt.y) > 6) { moved = true; cancelHold(); }
 
   if (drag) {
     if (moved) setSheet('peek');
@@ -1366,6 +1663,16 @@ cv.addEventListener('pointermove', function (e) {
       var c = S.cutouts[drag.i];
       c.x = w.x - drag.dx; c.y = w.y - drag.dy;
       if (S.grid) { c.x = Math.round(c.x / S.grid) * S.grid; c.y = Math.round(c.y / S.grid) * S.grid; }
+    } else if (drag.kind === 'ceiling') {
+      var mdx = w.x - drag.from.x, mdy = w.y - drag.from.y;
+      if (S.grid) {
+        mdx = Math.round(mdx / S.grid) * S.grid;
+        mdy = Math.round(mdy / S.grid) * S.grid;
+      }
+      if (mdx || mdy) {
+        moveCeiling(drag.i, mdx, mdy);
+        drag.from = { x: drag.from.x + mdx, y: drag.from.y + mdy };
+      }
     }
     render();
     return;
@@ -1380,7 +1687,14 @@ cv.addEventListener('pointermove', function (e) {
 
 function endPointer(e) {
   var sp = evPos(e);
-  if (drag) { drag = null; panFrom = null; downAt = null; refreshAll(); return; }
+  cancelHold();
+  if (drag) {
+    var wasCeiling = drag.kind === 'ceiling';
+    drag = null; panFrom = null; downAt = null;
+    refreshAll();
+    if (wasCeiling) render();
+    return;
+  }
 
   if (!moved && downAt) {
     if (S.tool === 'draw') { addPoint(sp); }
@@ -1525,21 +1839,45 @@ function updateCoach() {
 /* ============================================================
    РАСЧЁТЫ
    ============================================================ */
-function totals() {
-  var gross = S.closed ? GEO.area(S.points) : 0;
-  var cuts = GEO.cutoutArea(S.cutouts);
+/* Итоги одного потолка. */
+function ceilingTotals(c) {
+  var gross = c.closed ? GEO.area(c.points) : 0;
+  var cuts = GEO.cutoutArea(c.cutouts || []);
   var net = Math.max(0, gross - cuts);
-  var prof = GEO.profileTotals(S.points, S.walls, S.cutouts);
+  var prof = GEO.profileTotals(c.points, c.walls || [], c.cutouts || []);
   var baget = prof.normal + prof.float + prof.shadow + prof.curtain;
-  var spots = S.lights.filter(function (l) { return l.kind === 'spot'; }).length;
-  var lamps = S.lights.filter(function (l) { return l.kind === 'lamp'; }).length;
-  var lineM = S.lights.filter(function (l) { return l.kind === 'line'; })
+  var lights = c.lights || [];
+  var spots = lights.filter(function (l) { return l.kind === 'spot'; }).length;
+  var lamps = lights.filter(function (l) { return l.kind === 'lamp'; }).length;
+  var lineM = lights.filter(function (l) { return l.kind === 'line'; })
     .reduce(function (s, l) { return s + Math.hypot(l.x2 - l.x, l.y2 - l.y); }, 0);
   return {
     gross: gross, cuts: cuts, net: net, prof: prof, baget: baget,
     spots: spots, lamps: lamps, lineM: lineM,
-    bad: S.closed && GEO.selfIntersects(S.points)
+    bad: c.closed && GEO.selfIntersects(c.points)
   };
+}
+
+/* Итоги активного потолка — их показывает строка метрик над панелью. */
+function totals() { return ceilingTotals(cur()); }
+
+/* Итоги по всему объекту: сумма всех потолков. Смету считаем по ним. */
+function objectTotals() {
+  var acc = {
+    gross: 0, cuts: 0, net: 0, baget: 0, spots: 0, lamps: 0, lineM: 0, bad: false,
+    prof: { normal: 0, float: 0, shadow: 0, curtain: 0 },
+    rooms: []
+  };
+  S.ceilings.forEach(function (c, i) {
+    var t = ceilingTotals(c);
+    acc.gross += t.gross; acc.cuts += t.cuts; acc.net += t.net;
+    acc.baget += t.baget; acc.spots += t.spots; acc.lamps += t.lamps;
+    acc.lineM += t.lineM;
+    acc.bad = acc.bad || t.bad;
+    ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) { acc.prof[k] += t.prof[k]; });
+    acc.rooms.push({ i: i, name: c.name || ('Потолок ' + (i + 1)), t: t });
+  });
+  return acc;
 }
 
 function estimate(t) {
@@ -1582,9 +1920,17 @@ function refreshPanels() {
   $('#roLight').textContent = S.lights.length;
 
   $('#objName').firstChild.nodeValue = S.name || 'Новый замер';
-  $('#objSub').textContent = !S.points.length ? 'контур не начат'
-    : (S.closed ? num(t.net) + ' м² · ' + S.points.length + ' углов'
-               : 'контур не замкнут · ' + S.points.length + ' точек');
+  /* В шапке — активный потолок, а при нескольких ещё и итог по объекту */
+  var many = S.ceilings.length > 1;
+  var who = many ? (cur().name || ('Потолок ' + (S.ci + 1))) + ' · ' : '';
+  var tail = '';
+  if (many) {
+    var ot = objectTotals();
+    if (ot.net > 0) tail = ' · объект ' + num(ot.net) + ' м²';
+  }
+  $('#objSub').textContent = !S.points.length ? who + 'контур не начат' + tail
+    : (S.closed ? who + num(t.net) + ' м²' + tail
+               : who + 'не замкнут, ' + S.points.length + ' точек' + tail);
 
   $('#planHint').innerHTML = t.bad
     ? '<span style="color:var(--red)">Контур пересекает сам себя. Поправь углы — иначе площадь неверная.</span>'
@@ -1595,7 +1941,8 @@ function refreshPanels() {
   renderDiagonals();
   renderCuts();
   renderLights();
-  renderCalc(t);
+  renderCalc(objectTotals());
+  renderCeilingList();
 }
 
 /* --- стены --- */
@@ -1682,12 +2029,26 @@ function renderLights() {
 /* --- смета --- */
 function renderCalc(t) {
   var e = estimate(t);
-  $('#calcRows').innerHTML = e.rows.length
+  var html = e.rows.length
     ? e.rows.map(function (r) {
         return '<div class="total"><span>' + r.k + '<br><small style="color:var(--dim)">' + r.q +
           '</small></span><b>' + money(r.s) + '</b></div>';
       }).join('')
     : '<div class="empty">Смета появится, когда будет замкнутый контур.</div>';
+
+  /* разбивка по комнатам — нужна, чтобы объяснить клиенту, из чего сумма */
+  var rooms = (t.rooms || []).filter(function (r) { return r.t.net > 0; });
+  if (rooms.length > 1) {
+    html += '<div class="subhead">По комнатам</div>';
+    html += rooms.map(function (r) {
+      var re = estimate(r.t);
+      return '<div class="total"><span>' + esc(r.name) +
+        '<br><small style="color:var(--dim)">' + num(r.t.net) + ' м² · ' +
+        num(r.t.baget) + ' пог.м</small></span><b>' + money(re.sum) + '</b></div>';
+    }).join('');
+  }
+
+  $('#calcRows').innerHTML = html;
   $('#calcTotal').textContent = money(e.sum);
   $('#calcHint').textContent = t.net > 0
     ? 'Выходит ' + money(e.sum / t.net) + ' за м² под ключ. Цены правятся ниже.'
@@ -1714,7 +2075,7 @@ function renderPrices() {
     $('#pr_' + p[0]).oninput = function (e) {
       prices[p[0]] = Number(e.target.value) || 0;
       Store.set(K_PRICES, prices);
-      renderCalc(totals());
+      renderCalc(objectTotals());
     };
   });
 }
@@ -1779,15 +2140,16 @@ function splitWall() {
    СОХРАНЕНИЕ
    ============================================================ */
 function collect() {
+  var t = objectTotals();
   return {
     id: S.id || ('m' + Date.now()),
     name: S.name || 'Замер без названия',
     addr: S.addr, height: S.height,
-    points: S.points, closed: S.closed, walls: S.walls,
-    lights: S.lights, cutouts: S.cutouts,
+    ceilings: S.ceilings,
+    rooms: S.ceilings.length,
     saved: new Date().toISOString(),
-    area: +num(totals().net), baget: +num(totals().baget),
-    sum: estimate(totals()).sum
+    area: +num(t.net), baget: +num(t.baget),
+    sum: estimate(t).sum
   };
 }
 
@@ -1838,8 +2200,18 @@ async function openSaves() {
 
 function loadMeasure(r) {
   S.id = r.id; S.name = r.name; S.addr = r.addr || ''; S.height = r.height || 2.7;
-  S.points = r.points || []; S.closed = !!r.closed; S.walls = r.walls || [];
-  S.lights = r.lights || []; S.cutouts = r.cutouts || [];
+  if (r.ceilings && r.ceilings.length) {
+    S.ceilings = r.ceilings;
+  } else {
+    /* замер, сохранённый до появления нескольких потолков */
+    S.ceilings = [{
+      name: 'Потолок 1',
+      points: r.points || [], closed: !!r.closed, walls: r.walls || [],
+      lights: r.lights || [], cutouts: r.cutouts || []
+    }];
+  }
+  S.ci = 0;
+  S.entry = { on: false, idx: -1 };
   clearSel(); S.pending = null;
   undoStack.length = 0; redoStack.length = 0; syncUndoButtons();
   $('#fName').value = S.name; $('#fAddr').value = S.addr; $('#fH').value = num(S.height);
@@ -1853,28 +2225,42 @@ function loadMeasure(r) {
    ЭКСПОРТ
    ============================================================ */
 function summaryText() {
-  var t = totals(), e = estimate(t);
+  var o = objectTotals(), e = estimate(o);
   var L = [];
   L.push('ЗАМЕР: ' + (S.name || 'без названия'));
   if (S.addr) L.push('Адрес: ' + S.addr);
   L.push('Высота: ' + num(S.height) + ' м');
+  if (S.ceilings.length > 1) L.push('Потолков на объекте: ' + S.ceilings.length);
   L.push('');
-  L.push('Площадь потолка: ' + num(t.net) + ' м²');
-  if (t.cuts > 0) L.push('  (вырезы: −' + num(t.cuts) + ' м²)');
-  L.push('Багет всего: ' + num(t.baget) + ' пог.м');
+  L.push('ПО ОБЪЕКТУ');
+  L.push('Площадь: ' + num(o.net) + ' м²');
+  if (o.cuts > 0) L.push('  (вырезы: −' + num(o.cuts) + ' м²)');
+  L.push('Багет всего: ' + num(o.baget) + ' пог.м');
   ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) {
-    if (t.prof[k] > 0.005) L.push('  ' + PROFILES[k].name + ': ' + num(t.prof[k]) + ' пог.м');
+    if (o.prof[k] > 0.005) L.push('  ' + PROFILES[k].name + ': ' + num(o.prof[k]) + ' пог.м');
   });
-  if (t.spots) L.push('Споты: ' + t.spots + ' шт');
-  if (t.lamps) L.push('Люстры: ' + t.lamps + ' шт');
-  if (t.lineM > 0.01) L.push('Световая линия: ' + num(t.lineM) + ' пог.м');
-  L.push('');
-  L.push('Стены:');
-  var n = S.points.length, cnt = S.closed ? n : n - 1;
-  for (var i = 0; i < cnt; i++) {
-    L.push('  ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n) + ': ' +
-      num(GEO.wallLength(S.points, i)) + ' м · ' + PROFILES[(S.walls[i] || {}).type || 'normal'].name);
-  }
+  if (o.spots) L.push('Споты: ' + o.spots + ' шт');
+  if (o.lamps) L.push('Люстры: ' + o.lamps + ' шт');
+  if (o.lineM > 0.01) L.push('Световая линия: ' + num(o.lineM) + ' пог.м');
+
+  /* Разбивка по комнатам: со стенами, чтобы бригада резала по этому листу. */
+  S.ceilings.forEach(function (c, ci) {
+    var t = ceilingTotals(c);
+    if (!c.points.length) return;
+    L.push('');
+    L.push('— ' + (c.name || ('Потолок ' + (ci + 1))).toUpperCase() + ' —');
+    L.push('Площадь: ' + num(t.net) + ' м² · багет ' + num(t.baget) + ' пог.м');
+    if (t.spots) L.push('Споты: ' + t.spots + ' шт');
+    if (t.lamps) L.push('Люстры: ' + t.lamps + ' шт');
+    if (t.lineM > 0.01) L.push('Световая линия: ' + num(t.lineM) + ' пог.м');
+    var n = c.points.length, cnt = c.closed ? n : n - 1;
+    for (var i = 0; i < cnt; i++) {
+      L.push('  ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n) + ': ' +
+        num(GEO.wallLength(c.points, i)) + ' м · ' +
+        PROFILES[(c.walls[i] || {}).type || 'normal'].name);
+    }
+  });
+
   L.push('');
   e.rows.forEach(function (r) { L.push(r.k + ' (' + r.q + '): ' + money(r.s)); });
   L.push('ИТОГО: ' + money(e.sum));
@@ -1922,10 +2308,10 @@ function exportJSON() {
 }
 
 function exportPNG() {
-  if (!S.points.length) { toast('Сначала построй контур'); return; }
+  if (!allPoints().length) { toast('Сначала построй контур'); return; }
   var W = 1400, H = 1000, pad = 110;
-  var pts = S.points.slice();
-  S.cutouts.forEach(function (c) { pts.push({ x: c.x, y: c.y }, { x: c.x + c.w, y: c.y + c.h }); });
+  /* В картинку попадает весь объект — клиенту нужна квартира целиком. */
+  var pts = allPoints();
   var b = GEO.bbox(pts);
   var z = Math.min((W - pad * 2) / Math.max(b.w, 0.5), (H - pad * 2 - 90) / Math.max(b.h, 0.5));
   var v = { zoom: z, ox: b.x + b.w / 2 - (W / 2) / z, oy: b.y + b.h / 2 - ((H + 60) / 2) / z };
@@ -1933,15 +2319,28 @@ function exportPNG() {
   var c2 = document.createElement('canvas');
   c2.width = W; c2.height = H;
   var g = c2.getContext('2d');
-  render(g, W, H, v, { scaleBar: false });
 
-  var t = totals();
+  /* Картинку всегда отдаём на светлом фоне: её печатают и шлют в мессенджер,
+     тёмный чертёж там читается плохо. На экране тема остаётся прежней. */
+  var palWas = THEME.pal;
+  THEME.pal = CANVAS_PAL.light;
+  var themeWas = THEME.now;
+  THEME.now = 'light';
+  try {
+    render(g, W, H, v, { scaleBar: false });
+  } finally {
+    THEME.pal = palWas;
+    THEME.now = themeWas;
+  }
+
+  var t = objectTotals();
   g.fillStyle = '#0E1116'; g.fillRect(0, 0, W, 86);
   g.fillStyle = '#FFFFFF'; g.font = '800 30px ' + FONT;
   g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(S.name || 'Замер потолка', 34, 34);
   g.font = '400 17px ' + FONT; g.fillStyle = '#8FA0B2';
   g.fillText((S.addr ? S.addr + ' · ' : '') + 'высота ' + num(S.height) + ' м · ' +
+    (S.ceilings.length > 1 ? S.ceilings.length + ' потолка · ' : '') +
     new Date().toLocaleDateString('ru-RU'), 34, 64);
   g.textAlign = 'right'; g.fillStyle = '#FFB020'; g.font = '800 30px ' + MONO;
   g.fillText(num(t.net) + ' м²', W - 34, 34);
@@ -2117,6 +2516,16 @@ $('#fName').oninput = function (e) { S.name = e.target.value; refreshPanels(); }
 $('#fAddr').oninput = function (e) { S.addr = e.target.value; };
 $('#fH').oninput = function (e) { S.height = Number(e.target.value) || 2.7; refreshPanels(); };
 
+$('#walkNext').onclick = walkApply;
+$('#walkSkip').onclick = walkSkip;
+$('#walkStop').onclick = walkStop;
+$('#walkVal').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); walkApply(); }
+});
+$('#aWalk').onclick = walkStart;
+$('#aCeilAdd').onclick = addCeiling;
+$('#aCeilFitAll').onclick = fitAll;
+$('#btnTheme').onclick = cycleTheme;
 $('#aCopy').onclick = copySummary;
 $('#aPng').onclick = exportPNG;
 $('#aJson').onclick = exportJSON;
@@ -2133,6 +2542,323 @@ window.addEventListener('orientationchange', function () { setTimeout(resize, 25
 if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 
 /* ============================================================
+   ОБХОД ПО СТЕНАМ
+   Замерщик идёт по комнате и вводит длины подряд: A–B, B–C, C–D.
+   Непройденные стены висят красным пунктиром — сразу видно, что забыл.
+   ============================================================ */
+function walkStart() {
+  if (S.points.length < 3) { toast('Сначала построй контур'); return; }
+  S.entry.on = true;
+  S.entry.idx = firstUnmeasured();
+  if (S.entry.idx < 0) S.entry.idx = 0;
+  clearSel();
+  setSheet('peek');
+  walkSync();
+  render();
+}
+
+function walkStop() {
+  S.entry.on = false;
+  S.entry.idx = -1;
+  walkSync();
+  render();
+  refreshAll();
+}
+
+function firstUnmeasured() {
+  for (var i = 0; i < S.walls.length; i++) {
+    if (!S.walls[i].measured) return i;
+  }
+  return -1;
+}
+
+function walkPairLabel(i) {
+  var n = S.points.length;
+  return GEO.letter(i) + '–' + GEO.letter((i + 1) % n);
+}
+
+function walkSync() {
+  var bar = $('#walk');
+  if (!bar) return;
+  bar.classList.toggle('hide', !S.entry.on);
+  if (!S.entry.on) return;
+
+  var n = S.points.length;
+  var i = S.entry.idx;
+  if (i < 0 || i >= n) { walkStop(); return; }
+
+  $('#walkPair').textContent = walkPairLabel(i);
+
+  var done = S.walls.filter(function (w) { return w.measured; }).length;
+  var a = S.points[i], b = S.points[(i + 1) % n];
+  var nowLen = GEO.dist(a, b);
+  $('#walkOf').innerHTML = 'Стена <b>' + (i + 1) + '</b> из <b>' + n + '</b> · замерено ' +
+    done + '<br>сейчас на чертеже ' + num(nowLen) + ' м';
+
+  var inp = $('#walkVal');
+  inp.value = '';
+  inp.placeholder = num(nowLen);
+
+  $('#walkDots').innerHTML = S.walls.map(function (w, k) {
+    var cls = k === i ? 'now' : (w.measured ? 'done' : '');
+    return '<span class="walkdot ' + cls + '"></span>';
+  }).join('');
+}
+
+/* Переход к следующей непройденной стене; когда все пройдены — выходим. */
+function walkAdvance() {
+  var n = S.walls.length;
+  for (var k = 1; k <= n; k++) {
+    var j = (S.entry.idx + k) % n;
+    if (!S.walls[j].measured) { S.entry.idx = j; walkSync(); render(); return; }
+  }
+  toast('Все стены замерены');
+  walkStop();
+}
+
+function walkApply() {
+  var n = S.points.length;
+  var i = S.entry.idx;
+  if (i < 0 || i >= n) return;
+
+  var raw = $('#walkVal').value.trim().replace(',', '.');
+  if (!raw) { walkSkip(); return; }
+  var L = Number(raw);
+  if (!(L > 0.05)) { toast('Длина должна быть больше 5 см'); return; }
+  if (L > 60) { toast('Больше 60 метров — проверь запятую'); return; }
+
+  pushUndo();
+  var r = GEO.applyWallLength(S.points, i, L);
+  if (!r || r.mode === 'none') { toast('Не получилось задать длину'); return; }
+  S.points = r.points;
+  S.walls[i].measured = true;
+  refreshAll();
+  if (r.mode === 'chain') toast('Стена наклонная — хвост контура сдвинулся');
+  walkAdvance();
+}
+
+function walkSkip() {
+  if (S.entry.idx < 0) return;
+  S.walls[S.entry.idx].measured = true;   // считаем, что длина с чертежа верна
+  refreshAll();
+  walkAdvance();
+}
+
+/* ============================================================
+   ПОТОЛКИ ОБЪЕКТА
+   Все потолки лежат на одном холсте. Активный редактируется,
+   остальные видны бледно — чтобы держать в голове всю квартиру.
+   ============================================================ */
+
+/* Габариты всех потолков вместе — нужны и для «показать все»,
+   и чтобы новый потолок встал рядом, а не поверх соседа. */
+function allPoints() {
+  var pts = [];
+  S.ceilings.forEach(function (c) {
+    (c.points || []).forEach(function (p) { pts.push(p); });
+    (c.cutouts || []).forEach(function (r) {
+      pts.push({ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y + r.h });
+    });
+  });
+  return pts;
+}
+
+function renderCeilingList() {
+  var box = $('#ceilList');
+  if (!box) return;
+  box.innerHTML = S.ceilings.map(function (c, i) {
+    var t = ceilingTotals(c);
+    var sub = c.points.length
+      ? (c.closed ? num(t.net) + ' м² · ' + num(t.baget) + ' пог.м' : c.points.length + ' точки, не замкнут')
+      : 'пусто';
+    return '<div class="ceilrow' + (i === S.ci ? ' on' : '') + '">' +
+      '<button class="ceilpick" data-pick="' + i + '"><b>' + esc(c.name || ('Потолок ' + (i + 1))) +
+      '</b><small>' + sub + '</small></button>' +
+      '<button class="ceilact" data-ren="' + i + '" aria-label="Переименовать">✎</button>' +
+      '<button class="ceilact danger" data-del="' + i + '" aria-label="Удалить">🗑</button>' +
+      '</div>';
+  }).join('');
+
+  box.querySelectorAll('[data-pick]').forEach(function (b) {
+    b.onclick = function () { pickCeiling(+b.dataset.pick); };
+  });
+  box.querySelectorAll('[data-ren]').forEach(function (b) {
+    b.onclick = function () { renameCeiling(+b.dataset.ren); };
+  });
+  box.querySelectorAll('[data-del]').forEach(function (b) {
+    b.onclick = function () { deleteCeiling(+b.dataset.del); };
+  });
+
+  var o = objectTotals();
+  var hint = $('#ceilHint');
+  if (hint) {
+    hint.textContent = S.ceilings.length > 1
+      ? 'По объекту: ' + num(o.net) + ' м², ' + num(o.baget) + ' пог.м багета. ' +
+        'Потолок целиком двигается долгим нажатием по нему.'
+      : 'Добавь второй потолок — он встанет рядом, и вся квартира будет на одном плане.';
+  }
+}
+
+function pickCeiling(i) {
+  if (i < 0 || i >= S.ceilings.length || i === S.ci) return;
+  S.ci = i;
+  clearSel();
+  S.pending = null;
+  S.entry = { on: false, idx: -1 };
+  refreshAll();
+  render();
+  toast(cur().name || ('Потолок ' + (i + 1)));
+}
+
+/* Новый потолок ставим справа от всего, что уже нарисовано, с зазором —
+   иначе он ляжет поверх соседнего и его придётся растаскивать вручную. */
+function addCeiling() {
+  pushUndo();
+  var name = 'Потолок ' + (S.ceilings.length + 1);
+  var c = newCeiling(name);
+  S.ceilings.push(c);
+  S.ci = S.ceilings.length - 1;
+  clearSel();
+  S.pending = null;
+  S.entry = { on: false, idx: -1 };
+  refreshAll();
+  render();
+  toast(name + ' добавлен');
+}
+
+/* Куда положить только что построенный контур, чтобы он не налез на соседей. */
+function placeAsideIfOverlaps() {
+  var me = cur();
+  if (!me.points.length) return;
+  var others = [];
+  S.ceilings.forEach(function (c, i) {
+    if (i !== S.ci && c.points && c.points.length) {
+      c.points.forEach(function (p) { others.push(p); });
+    }
+  });
+  if (!others.length) return;
+
+  var mine = GEO.bbox(me.points);
+  var them = GEO.bbox(others);
+  var gap = 0.6; // 60 см между комнатами на плане — видно, где кончается одна
+
+  var overlap = !(mine.x > them.x + them.w || mine.x + mine.w < them.x ||
+                  mine.y > them.y + them.h || mine.y + mine.h < them.y);
+  if (!overlap) return;
+
+  var dx = (them.x + them.w + gap) - mine.x;
+  moveCeiling(S.ci, dx, 0);
+}
+
+/* Сдвиг потолка целиком: точки, вырезы и светильники едут вместе. */
+function moveCeiling(i, dx, dy) {
+  var c = S.ceilings[i];
+  if (!c) return;
+  c.points.forEach(function (p) { p.x += dx; p.y += dy; });
+  (c.cutouts || []).forEach(function (r) { r.x += dx; r.y += dy; });
+  (c.lights || []).forEach(function (l) {
+    l.x += dx; l.y += dy;
+    if (l.x2 != null) { l.x2 += dx; l.y2 += dy; }
+  });
+}
+
+function renameCeiling(i) {
+  var c = S.ceilings[i];
+  if (!c) return;
+  var v = window.prompt('Название потолка', c.name || ('Потолок ' + (i + 1)));
+  if (v === null) return;
+  v = v.trim();
+  if (!v) return;
+  pushUndo();
+  c.name = v.slice(0, 40);
+  refreshAll();
+  render();
+}
+
+function deleteCeiling(i) {
+  if (S.ceilings.length <= 1) { toast('Последний потолок не удаляется'); return; }
+  var c = S.ceilings[i];
+  var has = c.points && c.points.length;
+  if (has && !window.confirm('Удалить «' + (c.name || 'Потолок') + '» вместе с чертежом?')) return;
+  pushUndo();
+  S.ceilings.splice(i, 1);
+  if (S.ci >= S.ceilings.length) S.ci = S.ceilings.length - 1;
+  else if (S.ci > i) S.ci--;
+  clearSel();
+  S.entry = { on: false, idx: -1 };
+  refreshAll();
+  render();
+  toast('Потолок удалён');
+}
+
+/* Вписать в экран все потолки объекта, а не только активный. */
+function fitAll() {
+  var pts = allPoints();
+  if (pts.length < 2) { fitView(); return; }
+  var padX = Math.max(52, Math.min(80, CW * 0.13));
+  var padY = Math.max(34, Math.min(70, CH * 0.09));
+  var b = GEO.bbox(pts);
+  var zx = (CW - padX * 2) / Math.max(b.w, 0.1);
+  var zy = (CH - padY * 2) / Math.max(b.h, 0.1);
+  view.zoom = Math.max(6, Math.min(400, Math.min(zx, zy)));
+  view.ox = b.x + b.w / 2 - (CW / 2) / view.zoom;
+  view.oy = b.y + b.h / 2 - (CH / 2) / view.zoom;
+  render();
+}
+
+/* ============================================================
+   ТЕМА
+   Три состояния по кругу: тёмная → светлая → как в телефоне.
+   Выбор живёт в localStorage, читается ещё до первой отрисовки.
+   ============================================================ */
+var THEME_ORDER = ['dark', 'light', 'auto'];
+var THEME_LABEL = { dark: 'Тёмная тема', light: 'Светлая тема', auto: 'Как в телефоне' };
+var THEME_ICON  = { dark: '☾', light: '☀', auto: '◐' };
+
+function systemPrefersDark() {
+  return !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+}
+
+function applyTheme(choice, announce) {
+  if (THEME_ORDER.indexOf(choice) < 0) choice = 'dark';
+  THEME.choice = choice;
+  var dark = choice === 'dark' || (choice === 'auto' && systemPrefersDark());
+  THEME.now = dark ? 'dark' : 'light';
+  THEME.pal = CANVAS_PAL[THEME.now];
+
+  document.documentElement.setAttribute('data-theme', THEME.now);
+  var meta = $('#metaTheme');
+  if (meta) meta.setAttribute('content', dark ? '#0E1116' : '#FFFFFF');
+
+  var btn = $('#btnTheme');
+  if (btn) {
+    btn.textContent = THEME_ICON[choice];
+    btn.setAttribute('aria-label', THEME_LABEL[choice]);
+    btn.setAttribute('title', THEME_LABEL[choice]);
+  }
+
+  /* Тема пишется сырой строкой, без JSON: её читает предзагрузчик в <head>
+     ещё до старта приложения, и разбирать кавычки ему нечем. */
+  try { window.localStorage.setItem('cm:theme', choice); } catch (e) {}
+
+  render();
+  if (announce) toast(THEME_LABEL[choice]);
+}
+
+function cycleTheme() {
+  var i = THEME_ORDER.indexOf(THEME.choice);
+  applyTheme(THEME_ORDER[(i + 1) % THEME_ORDER.length], true);
+}
+
+/* если выбрано «как в телефоне» — следим за системой */
+if (window.matchMedia) {
+  var mq = window.matchMedia('(prefers-color-scheme: light)');
+  var onSys = function () { if (THEME.choice === 'auto') applyTheme('auto', false); };
+  if (mq.addEventListener) mq.addEventListener('change', onSys);
+  else if (mq.addListener) mq.addListener(onSys);
+}
+
+/* ============================================================
    ЗАПУСК
    ============================================================ */
 (async function init() {
@@ -2144,11 +2870,19 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', resi
   $('#sOpenSub').textContent = saved.length ? saved.length + ' сохранено' : 'пока пусто';
 
   var draft = await Store.get(K_DRAFT);
-  if (draft && draft.points && draft.points.length) {
+  var draftHas = draft && ((draft.ceilings && draft.ceilings.some(function (c) { return c.points && c.points.length; }))
+    || (draft.points && draft.points.length));
+  if (draftHas) {
     $('#sResume').style.display = 'flex';
-    $('#sResumeSub').textContent = (draft.name || 'Без названия') + ' · ' + num(draft.area) + ' м²';
+    var rooms = draft.ceilings ? draft.ceilings.length : 1;
+    $('#sResumeSub').textContent = (draft.name || 'Без названия') + ' · ' +
+      num(draft.area) + ' м²' + (rooms > 1 ? ' · ' + rooms + ' потолка' : '');
     $('#sResume').onclick = function () { loadMeasure(draft); };
   }
+
+  var savedTheme = 'dark';
+  try { savedTheme = window.localStorage.getItem('cm:theme') || 'dark'; } catch (e) {}
+  applyTheme(savedTheme, false);
 
   $('#tgSnap').classList.add('on');
   $('#tgGrid').classList.add('on');
@@ -2169,37 +2903,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 }
 window.addEventListener('offline', function () { toast('Интернет пропал — приложение работает дальше'); });
-
-window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
-
-/* ============================================================
-   ЗАПУСК
-   ============================================================ */
-(async function init() {
-  var p = await Store.get(K_PRICES);
-  if (p) prices = Object.assign({}, DEFAULT_PRICES, p);
-  renderPrices();
-
-  var saved = (await Store.get(K_SAVES)) || [];
-  $('#sOpenSub').textContent = saved.length ? saved.length + ' сохранено' : 'пока пусто';
-
-  var draft = await Store.get(K_DRAFT);
-  if (draft && draft.points && draft.points.length) {
-    $('#sResume').style.display = 'flex';
-    $('#sResumeSub').textContent = (draft.name || 'Без названия') + ' · ' + num(draft.area) + ' м²';
-    $('#sResume').onclick = function () { loadMeasure(draft); };
-  }
-
-  $('#tgSnap').classList.add('on');
-  $('#tgGrid').classList.add('on');
-
-  resize();
-  fitView();
-  syncUndoButtons();
-  refreshAll();
-  openM('start');
-})();
 </script>
 </body>
 </html>
