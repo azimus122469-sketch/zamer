@@ -110,6 +110,13 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
 .coachbar b{color:var(--amberText)}
 .coachbar.hide{display:none}
 
+/* ---------- ГРУППЫ ПРОФИЛЕЙ ---------- */
+.profgroup{display:flex;flex-wrap:wrap;gap:6px}
+.proflabel{
+  font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--dim);margin:11px 0 6px;
+}
+
 /* ---------- ПОТОЛКИ ОБЪЕКТА ---------- */
 .subhead{
   font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
@@ -464,6 +471,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="btn amber" id="aRect">Комната по размерам</button>
             <button class="btn" id="aDraw">Рисовать контур</button>
           </div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn sm" id="aArcFit">Точки в дугу</button>
+            <button class="btn sm" id="aRound">Скруглить угол</button>
+          </div>
           <button class="btn" id="aWalk" style="width:100%;margin-top:8px">Обойти стены по буквам</button>
           <div class="grid3" style="margin-top:8px">
             <button class="btn sm" id="aClose">Замкнуть</button>
@@ -534,6 +545,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           </div>
           <div class="hintline" id="lightHint">Выбери тип, потом нажми на чертёж. Для световой линии нужно два нажатия: начало и конец.</div>
         </div>
+
+        <div class="block">
+          <div class="eyebrow">Расстановка и размеры</div>
+          <div class="grid2">
+            <button class="btn amber" id="aGrid">Расставить сеткой</button>
+            <button class="btn" id="aLightClear">Убрать весь свет</button>
+          </div>
+          <div class="row wrap" style="margin-top:10px">
+            <button class="chip" id="tgDims">Размеры света: выкл</button>
+          </div>
+          <div class="hintline" id="dimHint">Включи размеры — на чертеже появятся расстояния между светильниками и до стен.</div>
+        </div>
         <div class="block">
           <div class="eyebrow">Установлено</div>
           <div class="list" id="lightList"></div>
@@ -553,6 +576,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           <div id="priceForm"></div>
           <div class="hintline">Цены сохраняются на этом устройстве и подставляются в каждый новый замер.</div>
         </div>
+        <div class="block">
+          <div class="eyebrow">Смета для клиента</div>
+          <div id="firmForm"></div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn amber" id="aInvPrint">Смета в PDF</button>
+            <button class="btn" id="aInvPng">Смета картинкой</button>
+          </div>
+          <div class="hintline">В PDF её удобно распечатать и подписать, картинку — сразу отправить в мессенджер.</div>
+        </div>
+
         <div class="block">
           <div class="eyebrow">Отдать дальше</div>
           <div class="grid2">
@@ -608,6 +641,80 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div>
 
 <!-- ===== МОДАЛКА: ДЛИНА СТЕНЫ ===== -->
+<div class="veil off" id="mArc">
+  <div class="modal">
+    <h2 id="arcTitle">Дуга</h2>
+    <p class="sub">Стрелка — насколько дуга отходит от прямой в самой глубокой точке.</p>
+    <div class="field"><label for="arcSag">Стрелка (глубина), см</label>
+      <input id="arcSag" class="bignum num" type="number" min="0" step="1" inputmode="numeric" value="20"></div>
+    <div class="row wrap">
+      <button class="chip on" id="arcOut">Выпукло наружу</button>
+      <button class="chip" id="arcIn">Вогнуто внутрь</button>
+    </div>
+    <div class="hintline" id="arcInfo"></div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mArc">Отмена</button>
+      <button class="btn amber" id="arcOk">Применить</button>
+    </div>
+    <button class="btn danger sm" id="arcOff" style="margin-top:10px;width:100%">Выпрямить обратно</button>
+  </div>
+</div>
+
+<div class="veil off" id="mRound">
+  <div class="modal">
+    <h2>Скруглить угол</h2>
+    <p class="sub" id="roundSub">Вершина срежется дугой заданного радиуса.</p>
+    <div class="field"><label for="roundVi">Какой угол</label>
+      <select id="roundVi" class="num"></select></div>
+    <div class="field"><label for="roundR">Радиус, см</label>
+      <input id="roundR" class="bignum num" type="number" min="5" step="5" inputmode="numeric" value="50"></div>
+    <div class="hintline" id="roundInfo"></div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mRound">Отмена</button>
+      <button class="btn amber" id="roundOk">Скруглить</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil off" id="mFit">
+  <div class="modal">
+    <h2>Свести точки в дугу</h2>
+    <p class="sub">Наставил точек по дуге — выбери, с какой по какую, они станут одной дугой.</p>
+    <div class="grid2">
+      <div class="field"><label for="fitFrom">От точки</label>
+        <select id="fitFrom" class="num"></select></div>
+      <div class="field"><label for="fitCnt">Убрать промежуточных</label>
+        <input id="fitCnt" class="num" type="number" min="1" max="10" step="1" inputmode="numeric" value="1"></div>
+    </div>
+    <div class="hintline" id="fitInfo"></div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mFit">Отмена</button>
+      <button class="btn amber" id="fitOk">Свести в дугу</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil off" id="mGrid">
+  <div class="modal">
+    <h2>Расставить светильники сеткой</h2>
+    <p class="sub">Споты встанут ровными рядами внутри потолка. Отступ считается от стены до центра крайнего светильника.</p>
+    <div class="grid2">
+      <div class="field"><label for="gRows">Рядов</label>
+        <input id="gRows" class="bignum num" type="number" min="1" max="12" step="1" inputmode="numeric" value="2"></div>
+      <div class="field"><label for="gCols">В ряду</label>
+        <input id="gCols" class="bignum num" type="number" min="1" max="12" step="1" inputmode="numeric" value="3"></div>
+    </div>
+    <div class="field"><label for="gPad">Отступ от стены, см</label>
+      <input id="gPad" class="num" type="number" min="10" max="200" step="5" inputmode="numeric" value="60"></div>
+    <div class="hintline" id="gPreview"></div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mGrid">Отмена</button>
+      <button class="btn amber" id="gOk">Расставить</button>
+    </div>
+    <button class="btn sm" id="gReplace" style="margin-top:10px;width:100%">Заменить уже стоящие споты</button>
+  </div>
+</div>
+
 <div class="veil off" id="mLen">
   <div class="modal">
     <h2 id="lenTitle">Длина стены</h2>
@@ -615,12 +722,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="field"><label for="lenVal">Длина, м</label>
       <input id="lenVal" class="bignum num" type="number" step="0.01" min="0.05" inputmode="decimal"></div>
     <div class="field"><label>Профиль на этой стене</label>
-      <div class="row wrap" id="lenProf"></div></div>
+      <div id="lenProf"></div>
+      <div class="hintline" id="lenGap"></div></div>
     <div class="grid2" style="margin-top:6px">
       <button class="btn ghost" data-close="mLen">Отмена</button>
       <button class="btn amber" id="lenOk">Применить</button>
     </div>
-    <button class="btn danger sm" id="lenSplit" style="margin-top:10px;width:100%">Разделить стену пополам (добавить угол)</button>
+    <button class="btn sm" id="lenArc" style="margin-top:10px;width:100%">Изогнуть стену дугой</button>
+    <button class="btn danger sm" id="lenSplit" style="margin-top:8px;width:100%">Разделить стену пополам (добавить угол)</button>
   </div>
 </div>
 
@@ -670,12 +779,17 @@ var GEO = (function () {
   /** Площадь замкнутого многоугольника, формула Гаусса. м² */
   function area(pts) {
     if (!pts || pts.length < 3) return 0;
-    var s = 0;
-    for (var i = 0; i < pts.length; i++) {
+    var s = 0, i;
+    for (i = 0; i < pts.length; i++) {
       var a = pts[i], b = pts[(i + 1) % pts.length];
       s += a.x * b.y - b.x * a.y;
     }
-    return Math.abs(s) / 2;
+    var poly = s / 2;
+    /* сегменты дуг: знак учитывает направление обхода контура */
+    var segs = 0;
+    for (i = 0; i < pts.length; i++) segs += segmentArea(pts, i);
+    if (poly < 0) segs = -segs;
+    return Math.abs(poly + segs);
   }
 
   /** Периметр. closed=false — считает только нарисованные отрезки. */
@@ -686,9 +800,105 @@ var GEO = (function () {
     return s;
   }
 
+  /* ============================================================
+     ДУГИ
+     Выпуклость хранится в самой точке: pts[i].b описывает участок
+     от точки i до следующей. b = tan(θ/4), где θ — центральный угол.
+     Знак задаёт сторону выпуклости. Ноль или отсутствие = прямая.
+     Так все расчёты длин и площади подхватывают дугу сами.
+     ============================================================ */
+  function bulgeOf(pts, i) {
+    var b = pts[i] && pts[i].b;
+    return (typeof b === 'number' && isFinite(b) && Math.abs(b) > 1e-6) ? b : 0;
+  }
+
+  /* Геометрия участка: радиус, центр, углы. Нужна и для отрисовки,
+     и для длины, и для площади — считаем в одном месте. */
+  function arcInfo(pts, i) {
+    var n = pts.length;
+    var A = pts[i], B = pts[(i + 1) % n];
+    var b = bulgeOf(pts, i);
+    var c = dist(A, B);
+    if (!b || c < 1e-9) return null;
+    var theta = 4 * Math.atan(Math.abs(b));      // центральный угол
+    var R = c * (1 + b * b) / (4 * Math.abs(b));
+    /* центр: от середины хорды по нормали на расстояние h */
+    var h = R * Math.cos(theta / 2);
+    var mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    var dx = (B.x - A.x) / c, dy = (B.y - A.y) / c;
+    var sgn = b > 0 ? 1 : -1;
+    var cx = mx - dy * h * sgn, cy = my + dx * h * sgn;
+    return {
+      R: R, theta: theta, cx: cx, cy: cy, chord: c, sign: sgn,
+      a0: Math.atan2(A.y - cy, A.x - cx),
+      a1: Math.atan2(B.y - cy, B.x - cx),
+      /* стрелка — высота выпуклости над хордой, ею меряют на объекте */
+      sagitta: R * (1 - Math.cos(theta / 2))
+    };
+  }
+
+  /* Длина участка: по дуге, а не по хорде — иначе багет недосчитается. */
   function wallLength(pts, i) {
     if (!pts || pts.length < 2) return 0;
+    var a = arcInfo(pts, i);
+    if (a) return a.R * a.theta;
     return dist(pts[i], pts[(i + 1) % pts.length]);
+  }
+
+  /* Площадь кругового сегмента со знаком: дуга либо добавляет площадь
+     наружу, либо срезает внутрь. */
+  function segmentArea(pts, i) {
+    var a = arcInfo(pts, i);
+    if (!a) return 0;
+    return a.sign * (a.R * a.R * (a.theta - Math.sin(a.theta)) / 2);
+  }
+
+  /* Выпуклость по трём точкам — так дуга строится из наставленных точек. */
+  function bulgeFrom3(A, M, B) {
+    var d = 2 * ((B.x - A.x) * (M.y - A.y) - (B.y - A.y) * (M.x - A.x));
+    if (Math.abs(d) < 1e-9) return 0;             // точки на одной прямой
+    var cross = (B.x - A.x) * (M.y - A.y) - (B.y - A.y) * (M.x - A.x);
+    var c = dist(A, B);
+    if (c < 1e-9) return 0;
+    /* высота средней точки над хордой */
+    var hgt = Math.abs(cross) / c;
+    if (hgt < 1e-6) return 0;
+    var R = (c * c / 4 + hgt * hgt) / (2 * hgt);
+    var theta = 2 * Math.asin(Math.min(1, (c / 2) / R));
+    if (hgt > R) theta = 2 * Math.PI - theta;     // дуга больше полукруга
+    var b = Math.tan(theta / 4);
+    return cross > 0 ? -b : b;
+  }
+
+  /* Точки на дуге — для попадания пальцем и для проверки самопересечений. */
+  function arcPoints(pts, i, steps) {
+    var a = arcInfo(pts, i);
+    var n = pts.length;
+    var A = pts[i], B = pts[(i + 1) % n];
+    if (!a) return [A, B];
+    steps = steps || Math.max(6, Math.min(48, Math.round(a.theta / 0.12)));
+    var out = [], da = a.theta * (a.sign > 0 ? 1 : -1);
+    for (var k = 0; k <= steps; k++) {
+      var ang = a.a0 + da * (k / steps);
+      out.push({ x: a.cx + a.R * Math.cos(ang), y: a.cy + a.R * Math.sin(ang) });
+    }
+    return out;
+  }
+
+  /* Контур, развёрнутый в ломаную: дуги заменены частыми точками.
+     По нему считаем габариты и попадание внутрь. */
+  function flatten(pts) {
+    if (!pts || pts.length < 2) return (pts || []).slice();
+    var out = [];
+    for (var i = 0; i < pts.length; i++) {
+      if (bulgeOf(pts, i)) {
+        var seg = arcPoints(pts, i, 24);
+        for (var k = 0; k < seg.length - 1; k++) out.push(seg[k]);
+      } else {
+        out.push(pts[i]);
+      }
+    }
+    return out;
   }
 
   /** Внутренний угол при вершине i, в градусах. */
@@ -716,6 +926,9 @@ var GEO = (function () {
 
   function bbox(pts) {
     if (!pts || !pts.length) return { x: 0, y: 0, w: 0, h: 0 };
+    var hasArc = false;
+    for (var q = 0; q < pts.length; q++) { if (bulgeOf(pts, q)) { hasArc = true; break; } }
+    if (hasArc) pts = flatten(pts);
     var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     pts.forEach(function (p) {
       if (p.x < x1) x1 = p.x; if (p.y < y1) y1 = p.y;
@@ -736,6 +949,9 @@ var GEO = (function () {
 
   /** Точка внутри многоугольника (ray casting). */
   function contains(pts, p) {
+    for (var q0 = 0; q0 < pts.length; q0++) {
+      if (bulgeOf(pts, q0)) { pts = flatten(pts); break; }
+    }
     if (!pts || pts.length < 3) return false;
     var inside = false;
     for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -873,16 +1089,30 @@ var GEO = (function () {
   }
 
   /** Сумма длин по типам профиля + периметры вырезов. */
+  /* Считаем метры по ЦЕНОВЫМ группам (их четыре), а не по видам
+     профиля — видов полтора десятка, цена у них общая.
+     byType — подробная разбивка, она уходит в смету и сводку. */
   function profileTotals(pts, walls, cutouts) {
     var t = { normal: 0, float: 0, shadow: 0, curtain: 0 };
+    var byType = {};
     if (pts && pts.length > 2) {
       for (var i = 0; i < pts.length; i++) {
-        var type = (walls && walls[i] && walls[i].type) || 'normal';
-        if (t[type] == null) type = 'normal';
-        t[type] += wallLength(pts, i);
+        var w = (walls && walls[i]) || {};
+        var type = w.type || 'normal';
+        var def = (typeof PROFILES !== 'undefined' && PROFILES[type]) ? PROFILES[type] : null;
+        if (!def) { type = 'normal'; def = { price: 'normal' }; }
+        var L = wallLength(pts, i);
+        t[def.price || 'normal'] += L;
+        var key = (type === 'custom' && w.custom) ? 'custom:' + w.custom : type;
+        byType[key] = (byType[key] || 0) + L;
       }
     }
-    (cutouts || []).forEach(function (c) { t.normal += 2 * (c.w + c.h); });
+    (cutouts || []).forEach(function (c) {
+      var L = 2 * (c.w + c.h);
+      t.normal += L;
+      byType.normal = (byType.normal || 0) + L;
+    });
+    t.byType = byType;
     return t;
   }
 
@@ -895,7 +1125,9 @@ var GEO = (function () {
     angleAt: angleAt, signedArea: signedArea, bbox: bbox, segDist: segDist,
     contains: contains, selfIntersects: selfIntersects, snapDir: snapDir, snapGrid: snapGrid,
     applyWallLength: applyWallLength, orthogonalize: orthogonalize, diagonals: diagonals,
-    letter: letter, profileTotals: profileTotals, cutoutArea: cutoutArea
+    letter: letter, profileTotals: profileTotals, cutoutArea: cutoutArea,
+    bulgeOf: bulgeOf, arcInfo: arcInfo, segmentArea: segmentArea,
+    bulgeFrom3: bulgeFrom3, arcPoints: arcPoints, flatten: flatten
   };
 })();
 /* GEO-END */
@@ -904,12 +1136,81 @@ var GEO = (function () {
 /* ============================================================
    ТИПЫ ПРОФИЛЯ
    ============================================================ */
+/* PROF-START */
+/* ============================================================
+   СПРАВОЧНИК ПРИМЫКАНИЙ
+   price — к какой строке сметы относится профиль. Видов много,
+   а цен по-прежнему четыре: полотно считается отдельно, багет —
+   по своей группе. Так справочник растёт, а смета не ломается.
+   gap  — зазор у стены, идёт подсказкой в модалке.
+   ============================================================ */
 var PROFILES = {
-  normal:  { name: 'Обычный',  color: '#5B6673', dark: '#9AA7B5' },
-  float:   { name: 'Парящий',  color: '#FF9F1C', dark: '#FFB861' },
-  shadow:  { name: 'Теневой',  color: '#2B3440', dark: '#7E8CA0' },
-  curtain: { name: 'Гардина',  color: '#12B5A5', dark: '#2FD4C2' }
+  /* --- по стене --- */
+  normal:   { name: 'Обычный',            short: 'Обычн.',   group: 'wall', price: 'normal',
+              color: '#5B6673', dark: '#9AA7B5', gap: 'без зазора, гарпун + заглушка' },
+  shadow:   { name: 'Теневой ПВХ',        short: 'Теневой',  group: 'wall', price: 'shadow',
+              color: '#2B3440', dark: '#7E8CA0', gap: 'зазор 5–6 мм' },
+  shadowAl: { name: 'Теневой алюминий',   short: 'Тен. алюм.', group: 'wall', price: 'shadow',
+              color: '#11161D', dark: '#5E6C80', gap: 'зазор 5–6 мм, чёрный профиль' },
+  eurokraab:{ name: 'Еврокраб',           short: 'Еврокраб', group: 'wall', price: 'shadow',
+              color: '#000000', dark: '#4A5666', gap: 'зазор 6 мм, алюминий', bold: true },
+  float:    { name: 'Парящий',            short: 'Паря­щий',  group: 'wall', price: 'float',
+              color: '#FF9F1C', dark: '#FFB861', gap: 'ниша ~30 мм под ленту' },
+  floatBig: { name: 'Парящий большой',    short: 'Паря­щий+', group: 'wall', price: 'float',
+              color: '#E07B00', dark: '#FFCC8A', gap: 'ниша больше 30 мм', bold: true },
+  round:    { name: 'Раунд',              short: 'Раунд',    group: 'wall', price: 'shadow',
+              color: '#8B5CF6', dark: '#B79BFF', gap: 'скруглённое примыкание' },
+  clip:     { name: 'Ёжик (клипса)',      short: 'Ёжик',     group: 'wall', price: 'normal',
+              color: '#2E9E4F', dark: '#5FD183', gap: 'бесщелевой, под ткань' },
+  level:    { name: 'Переход уровня',     short: 'Переход',  group: 'wall', price: 'shadow',
+              color: '#F97316', dark: '#FFA45C', gap: 'стык с гипсокартоном' },
+
+  /* --- гардины и ниши --- */
+  pk14:     { name: 'Гардина ПК-14',      short: 'ПК-14',    group: 'curtain', price: 'curtain',
+              color: '#12B5A5', dark: '#2FD4C2', gap: 'скрытая, ниша ~4,5 см' },
+  pk15:     { name: 'Гардина ПК-15',      short: 'ПК-15',    group: 'curtain', price: 'curtain',
+              color: '#0E9C8E', dark: '#4EE0D0', gap: 'со ступенькой, опуск 7–8 см' },
+  pk12:     { name: 'Гардина ПК-12',      short: 'ПК-12',    group: 'curtain', price: 'curtain',
+              color: '#0A8478', dark: '#6EEADC', gap: 'трёхрядная, опуск 7–8 см' },
+  nicheCut: { name: 'Ниша-обрыв',         short: 'Ниша обр.', group: 'curtain', price: 'curtain',
+              color: '#0891B2', dark: '#38D9F0', gap: 'полотно обрывается, край под лентой' },
+  nicheFold:{ name: 'Ниша с загибом',     short: 'Ниша заг.', group: 'curtain', price: 'curtain',
+              color: '#0369A1', dark: '#5AB8E8', gap: 'полотно уходит внутрь стенкой' },
+  cornice:  { name: 'Накладной карниз',   short: 'Карниз',   group: 'curtain', price: 'curtain',
+              color: '#15803D', dark: '#7CD992', gap: 'поверх потолка, 5–7 см' },
+
+  /* --- своё --- */
+  custom:   { name: 'Свой вариант',       short: 'Своё',     group: 'other', price: 'normal',
+              color: '#6B7280', dark: '#9CA3AF', gap: 'вписывается вручную', dashed: true }
 };
+
+/* Названия ценовых групп. Видов профиля много, а строк в смете
+   по-прежнему четыре — вот их человеческие имена. */
+var PRICE_GROUPS = {
+  normal:  'Багет обычный',
+  float:   'Багет парящий',
+  shadow:  'Багет теневой',
+  curtain: 'Гардина / ниша'
+};
+
+/* Порядок кнопок в модалке — самое ходовое сверху. */
+var PROFILE_ORDER = {
+  wall: ['normal', 'shadow', 'shadowAl', 'eurokraab', 'float', 'floatBig', 'round', 'clip', 'level'],
+  curtain: ['pk14', 'pk15', 'pk12', 'nicheCut', 'nicheFold', 'cornice'],
+  other: ['custom']
+};
+
+/* PROF-END */
+
+/* Свои названия, вписанные руками: копятся и предлагаются в следующий раз. */
+var customProfiles = [];
+
+/* Как называется профиль на стене: у своего варианта — вписанное имя. */
+function profName(w) {
+  if (!w) return PROFILES.normal.name;
+  if (w.type === 'custom' && w.custom) return w.custom;
+  return (PROFILES[w.type] || PROFILES.normal).name;
+}
 /* цвет профиля с учётом активной темы */
 function profColor(type) {
   var p = PROFILES[type] || PROFILES.normal;
@@ -930,7 +1231,8 @@ var CANVAS_PAL = {
     first:'#2ED47A', angleOk:'#8FA0B2', angleBad:'#FF9F4A',
     unmeasured:'#FF6B6B', current:'#4F93FF', currentGlow:'#4F93FF4D',
     ghostLine:'#4A5563', ghostFill:'#171C23', ghostText:'#66748A',
-    light:'#FFB020', lightEdge:'#7A5200', lightText:'#FFCB63', scale:'#8FA0B2'
+    light:'#FFB020', lightEdge:'#7A5200', lightText:'#FFCB63', scale:'#8FA0B2',
+    dim:'#5AC8FA', dimText:'#BFE9FF'
   },
   light: {
     bg:'#F6F8FA', grid1:'#E4EAF0', grid2:'#CBD6E1',
@@ -941,7 +1243,8 @@ var CANVAS_PAL = {
     first:'#2ED47A', angleOk:'#94A3B8', angleBad:'#E07B39',
     unmeasured:'#E03131', current:'#3B82F6', currentGlow:'#3B82F640',
     ghostLine:'#B8C4D0', ghostFill:'#EDF1F5', ghostText:'#8A97A6',
-    light:'#FFB020', lightEdge:'#B47500', lightText:'#8A5A00', scale:'#5B6673'
+    light:'#FFB020', lightEdge:'#B47500', lightText:'#8A5A00', scale:'#5B6673',
+    dim:'#0284C7', dimText:'#075985'
   }
 };
 var THEME = {
@@ -1061,6 +1364,20 @@ var Store = (function () {
 })();
 
 var K_SAVES = 'cm:saves', K_PRICES = 'cm:prices', K_DRAFT = 'cm:draft';
+var K_FIRM = 'cm:firm', K_INVNO = 'cm:invno', K_CUSTOM = 'cm:customprof';
+
+/* Реквизиты, которые попадают в шапку сметы. Заполняются один раз
+   и подставляются во все документы. */
+var DEFAULT_FIRM = {
+  name: '',
+  phone: '',
+  client: '',
+  valid: 7,          // сколько дней держим цену
+  prepay: 50,        // предоплата, %
+  warranty: 24,      // гарантия, месяцев
+  note: ''
+};
+var firm = Object.assign({}, DEFAULT_FIRM);
 
 /* ============================================================
    УТИЛИТЫ
@@ -1080,6 +1397,36 @@ function toast(msg) {
   toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
 }
 /* Названия комнат вводит человек — в разметку они попадают только через это. */
+/* Путь по контуру: прямые участки — линиями, выпуклые — настоящей дугой.
+   Используется и для заливки, и для обводки, и для соседних потолков. */
+/* Один участок контура: дуга или отрезок. */
+function strokeSeg(g, pts, i, sx, sy) {
+  var nn = pts.length;
+  var A = pts[i], B = pts[(i + 1) % nn];
+  var a = GEO.arcInfo(pts, i);
+  if (!a) { g.moveTo(sx(A), sy(A)); g.lineTo(sx(B), sy(B)); return; }
+  var seg = GEO.arcPoints(pts, i, 32);
+  g.moveTo(sx(seg[0]), sy(seg[0]));
+  for (var k = 1; k < seg.length; k++) g.lineTo(sx(seg[k]), sy(seg[k]));
+}
+
+function tracePath(g, pts, closed, sx, sy) {
+  var n = pts.length;
+  if (!n) return;
+  g.moveTo(sx(pts[0]), sy(pts[0]));
+  var last = closed ? n : n - 1;
+  for (var i = 0; i < last; i++) {
+    var j = (i + 1) % n;
+    var a = GEO.arcInfo(pts, i);
+    if (a) {
+      var seg = GEO.arcPoints(pts, i, 32);
+      for (var k = 1; k < seg.length; k++) g.lineTo(sx(seg[k]), sy(seg[k]));
+    } else {
+      g.lineTo(sx(pts[j]), sy(pts[j]));
+    }
+  }
+}
+
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1177,8 +1524,13 @@ function resize() {
 
 function fitView(pad) {
   // по бокам нужно больше места: там висят плашки с размерами стен
-  var padX = pad == null ? Math.max(52, Math.min(80, CW * 0.13)) : pad;
-  var padY = pad == null ? Math.max(34, Math.min(70, CH * 0.09)) : pad;
+  /* если на стенах подписаны профили, плашки шире — оставляем больше полей */
+  var named = S.walls && S.walls.some(function (w) {
+    return w && w.type && w.type !== 'normal';
+  });
+  var wide = named ? 74 : 52;
+  var padX = pad == null ? Math.max(wide, Math.min(118, CW * 0.16)) : pad;
+  var padY = pad == null ? Math.max(named ? 44 : 34, Math.min(70, CH * 0.09)) : pad;
   var pts = S.points.slice();
   S.cutouts.forEach(function (c) {
     pts.push({ x: c.x, y: c.y }, { x: c.x + c.w, y: c.y + c.h });
@@ -1237,7 +1589,7 @@ function render(g, W, H, v, opt) {
       if (ci === S.ci || !c.points || c.points.length < 2) return;
       var cp = c.points;
       g.beginPath();
-      cp.forEach(function (p, i) { i ? g.lineTo(sx(p), sy(p)) : g.moveTo(sx(p), sy(p)); });
+      tracePath(g, cp, c.closed, sx, sy);
       if (c.closed) {
         g.closePath();
         g.fillStyle = pal().ghostFill;
@@ -1266,7 +1618,7 @@ function render(g, W, H, v, opt) {
   /* --- заливка потолка --- */
   if (n >= 3) {
     g.beginPath();
-    pts.forEach(function (p, i) { i ? g.lineTo(sx(p), sy(p)) : g.moveTo(sx(p), sy(p)); });
+    tracePath(g, pts, S.closed, sx, sy);
     if (S.closed) g.closePath();
     if (S.closed) {
       g.fillStyle = GEO.selfIntersects(pts) ? pal().fillBad : pal().fill;
@@ -1305,14 +1657,14 @@ function render(g, W, H, v, opt) {
       /* подсветка стены, которую вводим прямо сейчас */
       if (isCurrent) {
         g.beginPath();
-        g.moveTo(sx(a), sy(a)); g.lineTo(sx(b), sy(b));
+        strokeSeg(g, pts, i, sx, sy);
         g.lineWidth = 18; g.lineCap = 'round';
         g.strokeStyle = pal().currentGlow;
         g.stroke();
       }
 
       g.beginPath();
-      g.moveTo(sx(a), sy(a)); g.lineTo(sx(b), sy(b));
+      strokeSeg(g, pts, i, sx, sy);
       g.lineWidth = (selected || isCurrent) ? 9 : 6;
       g.lineCap = 'round';
       if (isCurrent)      g.strokeStyle = pal().current;
@@ -1327,7 +1679,15 @@ function render(g, W, H, v, opt) {
     /* подписи длин — тапаются */
     for (var j = 0; j < cnt; j++) {
       var a2 = pts[j], b2 = pts[(j + 1) % n];
-      var mx = (sx(a2) + sx(b2)) / 2, my = (sy(a2) + sy(b2)) / 2;
+      /* у дуги плашку вешаем на её середину, а не на середину хорды */
+      var mid = null;
+      var ainf = GEO.arcInfo(pts, j);
+      if (ainf) {
+        var sp = GEO.arcPoints(pts, j, 16);
+        mid = sp[Math.floor(sp.length / 2)];
+      }
+      var mx = mid ? sx(mid) : (sx(a2) + sx(b2)) / 2;
+      var my = mid ? sy(mid) : (sy(a2) + sy(b2)) / 2;
       var L = GEO.dist(a2, b2);
       if (L * Z < 26) continue;
       var w2 = S.walls[j] || {};
@@ -1336,20 +1696,46 @@ function render(g, W, H, v, opt) {
       var label = (S.entry.on && !w2.measured && !isCur2)
         ? GEO.letter(j) + '–' + GEO.letter((j + 1) % n) + ' ?'
         : num(L) + ' м';
+      /* Второй строкой — какой на стене профиль. Обычный не подписываем:
+         он идёт по умолчанию, а чертёж не должен рябить. */
+      var wType = w2.type || 'normal';
+      var pdef = PROFILES[wType] || PROFILES.normal;
+      var sub = '';
+      if (!(S.entry.on && !w2.measured && !isCur2)) {
+        if (wType === 'custom') sub = (w2.custom || 'своё');
+        else if (wType !== 'normal') sub = pdef.short || pdef.name;
+      }
+      if (sub.length > 14) sub = sub.slice(0, 13) + '…';
+
       g.font = '700 12px ' + MONO;
       var tw = g.measureText(label).width + 14;
+      if (sub) {
+        g.font = '700 10px ' + FONT;
+        tw = Math.max(tw, g.measureText(sub).width + 14);
+      }
+      var bh = sub ? 32 : 22;
       var ang = Math.atan2(b2.y - a2.y, b2.x - a2.x);
       var nx = Math.sin(ang), ny = -Math.cos(ang);
-      var bx = mx + nx * 17, by = my + ny * 17;
+      /* при включённой линейке вдоль боковых стен идёт размерная цепочка —
+         уводим плашку дальше, иначе цифры лягут друг на друга */
+      var off = sub ? 22 : 17;
+      var bx = mx + nx * off, by = my + ny * off;
       if (isCur2)                          g.fillStyle = pal().current;
       else if (S.entry.on && !w2.measured) g.fillStyle = pal().unmeasured;
       else if (j === S.sel.wall)           g.fillStyle = pal().sel;
       else                                 g.fillStyle = pal().labelBg;
-      roundRect(g, bx - tw / 2, by - 11, tw, 22, 7); g.fill();
-      g.fillStyle = (isCur2 || j === S.sel.wall || (S.entry.on && !w2.measured))
-        ? '#FFFFFF' : pal().labelText;
+      roundRect(g, bx - tw / 2, by - bh / 2, tw, bh, 7); g.fill();
+
+      var hot = isCur2 || j === S.sel.wall || (S.entry.on && !w2.measured);
+      g.fillStyle = hot ? '#FFFFFF' : pal().labelText;
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(label, bx, by + 1);
+      g.font = '700 12px ' + MONO;
+      g.fillText(label, bx, by + (sub ? -5 : 1));
+      if (sub) {
+        g.font = '700 10px ' + FONT;
+        g.fillStyle = hot ? '#FFFFFFCC' : profColor(wType);
+        g.fillText(sub, bx, by + 9);
+      }
     }
   }
 
@@ -1376,6 +1762,100 @@ function render(g, W, H, v, opt) {
       g.fillText(Math.round(ang) + '°', X + 11, Y + 6);
     }
   });
+
+  /* --- линейка по светильникам ---
+     Споты выстроены рядами, поэтому меряем внутри ряда: расстояния
+     между соседними и от крайних до стены. Это то, что замерщик
+     переносит на потолок карандашом. */
+  if (typeof showDims !== 'undefined' && showDims && S.closed && S.points.length > 2) {
+    var spots = S.lights.filter(function (l) { return l.kind === 'spot'; });
+    if (spots.length) {
+      var bb = GEO.bbox(S.points);
+      /* группируем в ряды: споты с близким y считаем одним рядом */
+      var rowsMap = {};
+      spots.forEach(function (l) {
+        var key = Math.round(l.y * 10) / 10;
+        (rowsMap[key] = rowsMap[key] || []).push(l);
+      });
+
+      g.save();
+      g.font = '700 11px ' + MONO;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+
+      Object.keys(rowsMap).forEach(function (key) {
+        var row = rowsMap[key].sort(function (a, b) { return a.x - b.x; });
+        var yy = sy({ x: 0, y: row[0].y });
+
+        /* цепочка: стена → спот → спот → стена */
+        var chain = [{ x: bb.x, wall: true }].concat(
+          row.map(function (l) { return { x: l.x }; }),
+          [{ x: bb.x + bb.w, wall: true }]
+        );
+
+        for (var q = 0; q < chain.length - 1; q++) {
+          var x1 = chain[q].x, x2 = chain[q + 1].x;
+          var d = x2 - x1;
+          if (d < 0.03) continue;
+          var sx1 = sx({ x: x1, y: 0 }), sx2 = sx({ x: x2, y: 0 });
+          if (sx2 - sx1 < 20) continue;
+
+          g.strokeStyle = pal().dim; g.lineWidth = 1.5;
+          g.setLineDash([4, 4]);
+          g.beginPath(); g.moveTo(sx1, yy); g.lineTo(sx2, yy); g.stroke();
+          g.setLineDash([]);
+          /* засечки по краям */
+          [sx1, sx2].forEach(function (X) {
+            g.beginPath(); g.moveTo(X, yy - 5); g.lineTo(X, yy + 5); g.stroke();
+          });
+
+          /* подпись ставим НАД линией: сама линия проходит через центры
+             светильников, и на ней текст перекрывался бы кружками */
+          var txt = num(d);
+          var tw3 = g.measureText(txt).width + 8;
+          var cxx = (sx1 + sx2) / 2;
+          var ty = yy - 15;
+          g.fillStyle = pal().bg;
+          g.fillRect(cxx - tw3 / 2, ty - 8, tw3, 16);
+          g.fillStyle = pal().dimText;
+          g.fillText(txt, cxx, ty + 1);
+        }
+      });
+
+      /* Вертикаль ведём внутри чертежа по первой колонке светильников —
+         так цепочка не спорит с плашками длин стен, а чертёж остаётся крупным. */
+      var keys = Object.keys(rowsMap).map(Number).sort(function (a, b) { return a - b; });
+      if (keys.length) {
+        var firstCol = Math.min.apply(null, spots.map(function (l) { return l.x; }));
+        var colX = sx({ x: firstCol, y: 0 });
+        var vchain = [bb.y].concat(keys, [bb.y + bb.h]);
+        for (var v2 = 0; v2 < vchain.length - 1; v2++) {
+          var dv = vchain[v2 + 1] - vchain[v2];
+          if (dv < 0.03) continue;
+          var sy1 = sy({ x: 0, y: vchain[v2] }), sy2 = sy({ x: 0, y: vchain[v2 + 1] });
+          if (sy2 - sy1 < 20) continue;
+          g.strokeStyle = pal().dim; g.lineWidth = 1.5;
+          g.setLineDash([4, 4]);
+          g.beginPath(); g.moveTo(colX, sy1); g.lineTo(colX, sy2); g.stroke();
+          g.setLineDash([]);
+          [sy1, sy2].forEach(function (Y) {
+            g.beginPath(); g.moveTo(colX - 5, Y); g.lineTo(colX + 5, Y); g.stroke();
+          });
+          /* подпись справа от цепочки: слева стоят буквы углов и градусы */
+          g.save();
+          g.translate(colX + 15, (sy1 + sy2) / 2);
+          g.rotate(-Math.PI / 2);
+          var t4 = num(dv);
+          var tw4 = g.measureText(t4).width + 8;
+          g.fillStyle = pal().bg;
+          g.fillRect(-tw4 / 2, -8, tw4, 16);
+          g.fillStyle = pal().dimText;
+          g.fillText(t4, 0, 1);
+          g.restore();
+        }
+      }
+      g.restore();
+    }
+  }
 
   /* --- свет --- */
   S.lights.forEach(function (l, i) {
@@ -1880,17 +2360,24 @@ function objectTotals() {
   return acc;
 }
 
+/* Строка сметы: отдельно количество, единица и цена — в документе
+   клиент должен видеть, из чего сложилась сумма, а не готовый итог. */
 function estimate(t) {
   var rows = [];
-  if (t.net > 0) rows.push({ k: 'Полотно и монтаж', q: num(t.net) + ' м²', s: t.net * prices.canvas });
-  ['normal', 'float', 'shadow', 'curtain'].forEach(function (p) {
-    if (t.prof[p] > 0.01) rows.push({
-      k: 'Багет ' + PROFILES[p].name.toLowerCase(), q: num(t.prof[p]) + ' пог.м', s: t.prof[p] * prices[p]
+  function add(k, qty, unit, price) {
+    rows.push({
+      k: k, qty: qty, unit: unit, price: price,
+      q: (unit === 'шт' ? qty : num(qty)) + ' ' + unit,
+      s: qty * price
     });
+  }
+  if (t.net > 0) add('Полотно и монтаж', t.net, 'м²', prices.canvas);
+  ['normal', 'float', 'shadow', 'curtain'].forEach(function (p) {
+    if (t.prof[p] > 0.01) add(PRICE_GROUPS[p], t.prof[p], 'пог.м', prices[p]);
   });
-  if (t.spots) rows.push({ k: 'Споты', q: t.spots + ' шт', s: t.spots * prices.spot });
-  if (t.lamps) rows.push({ k: 'Люстры', q: t.lamps + ' шт', s: t.lamps * prices.lamp });
-  if (t.lineM > 0.01) rows.push({ k: 'Световая линия', q: num(t.lineM) + ' пог.м', s: t.lineM * prices.lineM });
+  if (t.spots) add('Споты', t.spots, 'шт', prices.spot);
+  if (t.lamps) add('Люстры', t.lamps, 'шт', prices.lamp);
+  if (t.lineM > 0.01) add('Световая линия', t.lineM, 'пог.м', prices.lineM);
   var sum = rows.reduce(function (a, r) { return a + r.s; }, 0);
   return { rows: rows, sum: sum };
 }
@@ -1954,11 +2441,12 @@ function renderWalls(t) {
   else {
     var html = '';
     for (var i = 0; i < cnt; i++) {
-      var type = (S.walls[i] && S.walls[i].type) || 'normal';
-      var p = PROFILES[type];
+      var w = S.walls[i] || {};
+      var type = w.type || 'normal';
       html += '<button class="item wall-row' + (i === S.sel.wall ? ' sel' : '') + '" data-wall="' + i + '">' +
         '<span class="lab">Стена ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n) +
-        '<small><span class="swatch" style="background:' + p.color + '"></span>' + p.name + '</small></span>' +
+        '<small><span class="swatch" style="background:' + profColor(type) + '"></span>' +
+        esc(profName(w)) + '</small></span>' +
         '<span class="val">' + num(GEO.wallLength(S.points, i)) + ' м</span></button>';
     }
     host.innerHTML = html;
@@ -1967,10 +2455,17 @@ function renderWalls(t) {
     });
   }
 
+  /* Разбивка по настоящим видам примыканий: замерщику нужно знать,
+     сколько метров еврокраба заказывать, а не «сколько теневого». */
   var ps = '';
-  ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) {
-    if (t.prof[k] > 0.005) ps += '<div class="total"><span><span class="swatch" style="background:' +
-      PROFILES[k].color + '"></span>' + PROFILES[k].name + '</span><b>' + num(t.prof[k]) + ' пог.м</b></div>';
+  var bt = t.prof.byType || {};
+  Object.keys(bt).sort(function (a, b) { return bt[b] - bt[a]; }).forEach(function (k) {
+    if (bt[k] <= 0.005) return;
+    var isCustom = k.indexOf('custom:') === 0;
+    var nm = isCustom ? k.slice(7) : ((PROFILES[k] || {}).name || k);
+    var col = profColor(isCustom ? 'custom' : k);
+    ps += '<div class="total"><span><span class="swatch" style="background:' + col +
+      '"></span>' + esc(nm) + '</span><b>' + num(bt[k]) + ' пог.м</b></div>';
   });
   ps += '<div class="total"><span><b>Всего багета</b></span><b>' + num(t.baget) + ' пог.м</b></div>';
   $('#profSum').innerHTML = ps;
@@ -2093,21 +2588,77 @@ function openLenModal(i) {
   $('#lenSub').textContent = 'Сейчас ' + num(GEO.wallLength(S.points, i)) +
     ' м. Введи размер с рулетки — контур перестроится.';
   $('#lenVal').value = num(GEO.wallLength(S.points, i));
-  var cur = (S.walls[i] && S.walls[i].type) || 'normal';
-  $('#lenProf').innerHTML = Object.keys(PROFILES).map(function (k) {
-    return '<button class="chip' + (k === cur ? ' on' : '') + '" data-prof="' + k + '"' +
-      (k === cur ? ' style="background:' + PROFILES[k].color + ';border-color:' + PROFILES[k].color + ';color:#fff"' : '') +
-      '><span class="swatch" style="background:' + PROFILES[k].color + '"></span>' + PROFILES[k].name + '</button>';
-  }).join('');
+
+  syncWalls();
+  var w = S.walls[i] || {};
+  var curType = w.type || 'normal';
+
+  function chips(keys) {
+    return keys.map(function (k) {
+      var p = PROFILES[k];
+      var on = k === curType;
+      var c = profColor(k);
+      var label = (k === 'custom' && w.custom && on) ? w.custom : p.name;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-prof="' + k + '"' +
+        (on ? ' style="background:' + c + ';border-color:' + c + ';color:#fff"' : '') +
+        '><span class="swatch" style="background:' + c +
+        (p.dashed ? ';outline:1px dashed ' + c + ';outline-offset:1px' : '') + '"></span>' +
+        esc(label) + '</button>';
+    }).join('');
+  }
+
+  $('#lenProf').innerHTML =
+    '<div class="profgroup">' + chips(PROFILE_ORDER.wall) + '</div>' +
+    '<div class="proflabel">Гардины и ниши</div>' +
+    '<div class="profgroup">' + chips(PROFILE_ORDER.curtain) + '</div>' +
+    '<div class="proflabel">Своё</div>' +
+    '<div class="profgroup">' + chips(PROFILE_ORDER.other) +
+      customProfiles.map(function (name) {
+        var on = curType === 'custom' && w.custom === name;
+        var c = profColor('custom');
+        return '<button class="chip' + (on ? ' on' : '') + '" data-custom="' + esc(name) + '"' +
+          (on ? ' style="background:' + c + ';border-color:' + c + ';color:#fff"' : '') +
+          '><span class="swatch" style="background:' + c + '"></span>' + esc(name) + '</button>';
+      }).join('') +
+    '</div>';
+
+  var p = PROFILES[curType] || PROFILES.normal;
+  $('#lenGap').textContent = (curType === 'custom' && w.custom)
+    ? w.custom + ' — свой вариант'
+    : p.name + ' — ' + p.gap;
+
+  function setProf(type, custom) {
+    pushUndo();
+    syncWalls();
+    S.walls[lenIdx].type = type;
+    if (custom) S.walls[lenIdx].custom = custom;
+    else delete S.walls[lenIdx].custom;
+    refreshAll();
+    openLenModal(lenIdx);
+  }
+
   $('#lenProf').querySelectorAll('[data-prof]').forEach(function (b) {
     b.onclick = function () {
-      pushUndo();
-      syncWalls();
-      S.walls[lenIdx].type = b.dataset.prof;
-      refreshAll();
-      openLenModal(lenIdx);
+      var k = b.dataset.prof;
+      if (k !== 'custom') { setProf(k); return; }
+      /* Своё название спрашиваем и запоминаем — в следующий раз
+         оно уже будет кнопкой рядом. */
+      var v = window.prompt('Как называется примыкание?', w.custom || '');
+      if (v === null) return;
+      v = v.trim().slice(0, 30);
+      if (!v) return;
+      if (customProfiles.indexOf(v) < 0) {
+        customProfiles.push(v);
+        if (customProfiles.length > 12) customProfiles.shift();
+        Store.set(K_CUSTOM, customProfiles);
+      }
+      setProf('custom', v);
     };
   });
+  $('#lenProf').querySelectorAll('[data-custom]').forEach(function (b) {
+    b.onclick = function () { setProf('custom', b.dataset.custom); };
+  });
+
   openM('mLen');
 }
 
@@ -2237,7 +2788,7 @@ function summaryText() {
   if (o.cuts > 0) L.push('  (вырезы: −' + num(o.cuts) + ' м²)');
   L.push('Багет всего: ' + num(o.baget) + ' пог.м');
   ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) {
-    if (o.prof[k] > 0.005) L.push('  ' + PROFILES[k].name + ': ' + num(o.prof[k]) + ' пог.м');
+    if (o.prof[k] > 0.005) L.push('  ' + PRICE_GROUPS[k] + ': ' + num(o.prof[k]) + ' пог.м');
   });
   if (o.spots) L.push('Споты: ' + o.spots + ' шт');
   if (o.lamps) L.push('Люстры: ' + o.lamps + ' шт');
@@ -2257,7 +2808,7 @@ function summaryText() {
     for (var i = 0; i < cnt; i++) {
       L.push('  ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n) + ': ' +
         num(GEO.wallLength(c.points, i)) + ' м · ' +
-        PROFILES[(c.walls[i] || {}).type || 'normal'].name);
+        profName(c.walls[i]));
     }
   });
 
@@ -2523,6 +3074,64 @@ $('#walkVal').addEventListener('keydown', function (e) {
   if (e.key === 'Enter') { e.preventDefault(); walkApply(); }
 });
 $('#aWalk').onclick = walkStart;
+$('#lenArc').onclick = function () { openArcModal(lenIdx); };
+$('#arcOut').onclick = function () {
+  arcOutward = true;
+  $('#arcOut').classList.add('on'); $('#arcIn').classList.remove('on');
+};
+$('#arcIn').onclick = function () {
+  arcOutward = false;
+  $('#arcIn').classList.add('on'); $('#arcOut').classList.remove('on');
+};
+$('#arcSag').oninput = arcInfoSync;
+$('#arcOk').onclick = function () {
+  if (setSagitta(lenIdx, (Number($('#arcSag').value) || 0) / 100, !arcOutward)) closeM('mArc');
+};
+$('#arcOff').onclick = function () { unArc(lenIdx); closeM('mArc'); };
+
+$('#aRound').onclick = openRoundModal;
+$('#roundVi').onchange = roundInfoSync;
+$('#roundR').oninput = roundInfoSync;
+$('#roundOk').onclick = function () {
+  var vi = Number($('#roundVi').value) || 0;
+  var R = (Number($('#roundR').value) || 0) / 100;
+  if (!(R > 0.01)) { toast('Радиус слишком мал'); return; }
+  if (roundCorner(vi, R)) { closeM('mRound'); toast('Угол скруглён'); }
+};
+
+$('#aArcFit').onclick = openFitModal;
+$('#fitFrom').onchange = fitInfoSync;
+$('#fitCnt').oninput = fitInfoSync;
+$('#fitOk').onclick = function () {
+  var from = Number($('#fitFrom').value) || 0;
+  var cnt = Math.max(1, Number($('#fitCnt').value) || 1);
+  if (arcFromPoints(from, cnt)) { closeM('mFit'); toast('Точки сведены в дугу'); }
+};
+
+$('#aGrid').onclick = openGridModal;
+$('#tgDims').onclick = toggleDims;
+$('#aLightClear').onclick = function () {
+  if (!S.lights.length) { toast('Света и так нет'); return; }
+  pushUndo();
+  S.lights = []; S.pending = null;
+  refreshAll(); render();
+  toast('Свет убран');
+};
+['#gRows', '#gCols', '#gPad'].forEach(function (id) {
+  $(id).oninput = gridPreview;
+});
+$('#gOk').onclick = function () {
+  var n = gridLights(Number($('#gRows').value), Number($('#gCols').value),
+    (Number($('#gPad').value) || 0) / 100, false);
+  if (n) { closeM('mGrid'); toast('Поставлено ' + n + ' спотов'); }
+};
+$('#gReplace').onclick = function () {
+  var n = gridLights(Number($('#gRows').value), Number($('#gCols').value),
+    (Number($('#gPad').value) || 0) / 100, true);
+  if (n) { closeM('mGrid'); toast('Заменено на ' + n + ' спотов'); }
+};
+$('#aInvPrint').onclick = printInvoice;
+$('#aInvPng').onclick = exportInvoicePNG;
 $('#aCeilAdd').onclick = addCeiling;
 $('#aCeilFitAll').onclick = fitAll;
 $('#btnTheme').onclick = cycleTheme;
@@ -2540,6 +3149,612 @@ document.addEventListener('keydown', function (e) {
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
 if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+/* ============================================================
+   ДУГИ И СКРУГЛЕНИЯ
+   На объекте радиус меряют так: ставят по дуге несколько точек.
+   Приложение проводит через них окружность и заменяет ломаную
+   одним дуговым участком — с настоящей длиной и площадью.
+   ============================================================ */
+
+/* Свести выделенный кусок ломаной в дугу.
+   from — индекс первой точки, cnt — сколько промежуточных убрать. */
+function arcFromPoints(from, cnt) {
+  var pts = S.points, n = pts.length;
+  if (n < 3) { toast('Мало точек'); return false; }
+  cnt = Math.max(1, cnt);
+  if (from + cnt + 1 > n && !S.closed) { toast('Участок выходит за контур'); return false; }
+
+  var A = pts[from];
+  var B = pts[(from + cnt + 1) % n];
+  var M = pts[(from + Math.ceil((cnt + 1) / 2)) % n];
+  var b = GEO.bulgeFrom3(A, M, B);
+  if (!b) { toast('Эти точки лежат на прямой — дуги не выйдет'); return false; }
+
+  pushUndo();
+  syncWalls();
+  var keepType = (S.walls[from] || {}).type || 'normal';
+  var keepCustom = (S.walls[from] || {}).custom;
+
+  /* убираем промежуточные точки вместе с их стенами */
+  for (var k = 0; k < cnt; k++) {
+    var idx = (from + 1) % S.points.length;
+    S.points.splice(idx, 1);
+    S.walls.splice(idx, 1);
+  }
+  S.points[from].b = b;
+  S.walls[from].type = keepType;
+  if (keepCustom) S.walls[from].custom = keepCustom;
+  S.walls[from].measured = true;
+
+  clearSel();
+  refreshAll();
+  render();
+  return true;
+}
+
+/* Развернуть дугу обратно в прямую. */
+function unArc(i) {
+  if (!GEO.bulgeOf(S.points, i)) { toast('Это и так прямая стена'); return; }
+  pushUndo();
+  delete S.points[i].b;
+  refreshAll();
+  render();
+  toast('Стена снова прямая');
+}
+
+/* Задать выпуклость стрелкой — высотой дуги над хордой. */
+function setSagitta(i, sagM, inward) {
+  var n = S.points.length;
+  var c = GEO.dist(S.points[i], S.points[(i + 1) % n]);
+  if (c < 1e-6) return false;
+  if (!(sagM > 0.001)) { delete S.points[i].b; refreshAll(); render(); return true; }
+  if (sagM > c * 0.999) { toast('Выпуклость не может быть больше половины окружности'); return false; }
+  /* b = tan(θ/4); для стрелки h и хорды c: b = 2h/c при h<=c/2 */
+  var b = 2 * sagM / c;
+  pushUndo();
+  S.points[i].b = inward ? -b : b;
+  S.walls[i] = S.walls[i] || { type: 'normal' };
+  S.walls[i].measured = true;
+  refreshAll();
+  render();
+  return true;
+}
+
+/* Скругление угла: срезаем вершину дугой заданного радиуса. */
+function roundCorner(vi, R) {
+  var pts = S.points, n = pts.length;
+  if (n < 3 || !S.closed) { toast('Нужен замкнутый контур'); return false; }
+  var P = pts[vi];
+  var A = pts[(vi - 1 + n) % n];
+  var B = pts[(vi + 1) % n];
+
+  var v1 = { x: A.x - P.x, y: A.y - P.y };
+  var v2 = { x: B.x - P.x, y: B.y - P.y };
+  var l1 = Math.hypot(v1.x, v1.y), l2 = Math.hypot(v2.x, v2.y);
+  if (l1 < 1e-6 || l2 < 1e-6) return false;
+  v1.x /= l1; v1.y /= l1; v2.x /= l2; v2.y /= l2;
+
+  var cosA = Math.max(-1, Math.min(1, v1.x * v2.x + v1.y * v2.y));
+  var angle = Math.acos(cosA);
+  if (angle < 0.05 || angle > Math.PI - 0.05) { toast('Угол слишком пологий'); return false; }
+
+  var t = R / Math.tan(angle / 2);          // отступ от вершины по каждой стене
+  if (t > l1 * 0.95 || t > l2 * 0.95) { toast('Радиус больше самих стен — уменьши'); return false; }
+
+  var T1 = { x: P.x + v1.x * t, y: P.y + v1.y * t };
+  var T2 = { x: P.x + v2.x * t, y: P.y + v2.y * t };
+
+  /* дуга идёт от T1 к T2, центральный угол = π − angle */
+  var theta = Math.PI - angle;
+  var b = Math.tan(theta / 4);
+  /* Выпуклость должна смотреть в сторону срезанной вершины. Определяем,
+     с какой стороны от хорды T1→T2 осталась вершина P. */
+  var dxc = T2.x - T1.x, dyc = T2.y - T1.y;
+  var side = dxc * (P.y - T1.y) - dyc * (P.x - T1.x);
+  var sgn = side > 0 ? -1 : 1;
+
+  pushUndo();
+  syncWalls();
+  var wallType = (S.walls[(vi - 1 + n) % n] || {}).type || 'normal';
+
+  /* вершину заменяем двумя точками касания */
+  S.points.splice(vi, 1, T1, T2);
+  var w = { type: wallType, measured: true };
+  S.walls.splice(vi, 0, w);
+  syncWalls();
+  S.points[vi].b = b * sgn;
+
+  clearSel();
+  refreshAll();
+  render();
+  return true;
+}
+
+/* --- окна управления дугами --- */
+var arcOutward = true;
+
+function openArcModal(i) {
+  lenIdx = i;
+  var n = S.points.length;
+  var b = GEO.bulgeOf(S.points, i);
+  var a = GEO.arcInfo(S.points, i);
+  arcOutward = b >= 0;
+  $('#arcTitle').textContent = 'Стена ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n);
+  $('#arcSag').value = a ? Math.round(a.sagitta * 100) : 20;
+  $('#arcOut').classList.toggle('on', arcOutward);
+  $('#arcIn').classList.toggle('on', !arcOutward);
+  arcInfoSync();
+  closeM('mLen');
+  openM('mArc');
+}
+
+function arcInfoSync() {
+  var i = lenIdx, n = S.points.length;
+  if (i < 0 || i >= n) return;
+  var c = GEO.dist(S.points[i], S.points[(i + 1) % n]);
+  var h = (Number($('#arcSag').value) || 0) / 100;
+  var host = $('#arcInfo');
+  if (h <= 0.001) { host.textContent = 'Ноль — стена останется прямой.'; return; }
+  if (h >= c) { host.textContent = 'Слишком глубоко для стены ' + num(c) + ' м.'; return; }
+  var b = 2 * h / c;
+  var theta = 4 * Math.atan(Math.abs(b));
+  var R = c * (1 + b * b) / (4 * Math.abs(b));
+  host.textContent = 'Прямая ' + num(c) + ' м → дуга ' + num(R * theta) +
+    ' м, радиус ' + num(R) + ' м. Багета уйдёт на ' + num(R * theta - c) + ' м больше.';
+}
+
+function openRoundModal() {
+  if (!S.closed || S.points.length < 3) { toast('Нужен замкнутый контур'); return; }
+  var sel = $('#roundVi');
+  sel.innerHTML = S.points.map(function (p, i) {
+    var ang = GEO.angleAt(S.points, i);
+    return '<option value="' + i + '">' + GEO.letter(i) +
+      (ang ? ' (' + Math.round(ang) + '°)' : '') + '</option>';
+  }).join('');
+  if (S.sel.vertex >= 0) sel.value = String(S.sel.vertex);
+  roundInfoSync();
+  openM('mRound');
+}
+
+function roundInfoSync() {
+  var vi = Number($('#roundVi').value) || 0;
+  var R = (Number($('#roundR').value) || 0) / 100;
+  var n = S.points.length;
+  var P = S.points[vi], A = S.points[(vi - 1 + n) % n], B = S.points[(vi + 1) % n];
+  if (!P || !A || !B) return;
+  var l1 = GEO.dist(P, A), l2 = GEO.dist(P, B);
+  var ang = GEO.angleAt(S.points, vi) || 90;
+  var t = R / Math.tan((ang * Math.PI / 180) / 2);
+  $('#roundInfo').textContent = t > Math.min(l1, l2) * 0.95
+    ? 'Радиус великоват: срез уйдёт на ' + num(t) + ' м, а стена всего ' + num(Math.min(l1, l2)) + ' м.'
+    : 'Срежется по ' + num(t) + ' м от угла на каждой стене.';
+}
+
+function openFitModal() {
+  if (S.points.length < 3) { toast('Нужно минимум три точки'); return; }
+  var sel = $('#fitFrom');
+  sel.innerHTML = S.points.map(function (p, i) {
+    return '<option value="' + i + '">' + GEO.letter(i) + '</option>';
+  }).join('');
+  if (S.sel.wall >= 0) sel.value = String(S.sel.wall);
+  fitInfoSync();
+  openM('mFit');
+}
+
+function fitInfoSync() {
+  var from = Number($('#fitFrom').value) || 0;
+  var cnt = Math.max(1, Number($('#fitCnt').value) || 1);
+  var n = S.points.length;
+  var to = (from + cnt + 1) % n;
+  var host = $('#fitInfo');
+  if (cnt + 1 >= n) { host.textContent = 'Слишком много точек — контур исчезнет.'; return; }
+  var A = S.points[from], B = S.points[to];
+  var M = S.points[(from + Math.ceil((cnt + 1) / 2)) % n];
+  var b = GEO.bulgeFrom3(A, M, B);
+  if (!b) { host.textContent = 'Эти точки на одной прямой — дуги не получится.'; return; }
+  var test = [{ x: A.x, y: A.y, b: b }, { x: B.x, y: B.y }];
+  var ai = GEO.arcInfo(test, 0);
+  host.textContent = GEO.letter(from) + ' → ' + GEO.letter(to) + ': дуга ' +
+    num(ai.R * ai.theta) + ' м, радиус ' + num(ai.R) + ' м, стрелка ' +
+    Math.round(ai.sagitta * 100) + ' см.';
+}
+
+/* ============================================================
+   РАССТАНОВКА СВЕТА И РАЗМЕРЫ
+   ============================================================ */
+var showDims = false;
+
+/* Ровная сетка внутри контура. Точки вне потолка отбрасываем —
+   в Г-образной комнате угол пустой, и светильник туда ставить нельзя. */
+function gridLights(rows, cols, padM, replace) {
+  if (!S.closed || S.points.length < 3) { toast('Сначала замкни контур'); return 0; }
+  rows = Math.max(1, Math.min(12, Math.round(rows) || 1));
+  cols = Math.max(1, Math.min(12, Math.round(cols) || 1));
+  var b = GEO.bbox(S.points);
+  var pad = Math.max(0.05, padM);
+
+  var innerW = Math.max(0, b.w - pad * 2);
+  var innerH = Math.max(0, b.h - pad * 2);
+  if (innerW <= 0 || innerH <= 0) { toast('Отступ больше самой комнаты — уменьши его'); return 0; }
+
+  var out = [];
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      var x = b.x + pad + (cols === 1 ? innerW / 2 : innerW * c / (cols - 1));
+      var y = b.y + pad + (rows === 1 ? innerH / 2 : innerH * r / (rows - 1));
+      var p = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+      if (GEO.contains(S.points, p)) out.push({ kind: 'spot', x: p.x, y: p.y });
+    }
+  }
+  if (!out.length) { toast('Ни один светильник не попал внутрь потолка'); return 0; }
+
+  pushUndo();
+  if (replace) S.lights = S.lights.filter(function (l) { return l.kind !== 'spot'; });
+  out.forEach(function (l) { S.lights.push(l); });
+  refreshAll(); render();
+  return out.length;
+}
+
+function gridPreview() {
+  var rows = Number($('#gRows').value) || 1;
+  var cols = Number($('#gCols').value) || 1;
+  var pad = (Number($('#gPad').value) || 0) / 100;
+  var host = $('#gPreview');
+  if (!S.closed || S.points.length < 3) { host.textContent = 'Нужен замкнутый контур.'; return; }
+  var b = GEO.bbox(S.points);
+  var stepX = cols > 1 ? (b.w - pad * 2) / (cols - 1) : 0;
+  var stepY = rows > 1 ? (b.h - pad * 2) / (rows - 1) : 0;
+  host.textContent = 'Получится ' + (rows * cols) + ' шт' +
+    (stepX > 0 ? ' · шаг по ширине ' + num(stepX) + ' м' : '') +
+    (stepY > 0 ? ' · по глубине ' + num(stepY) + ' м' : '');
+}
+
+function openGridModal() {
+  if (!S.closed || S.points.length < 3) { toast('Сначала замкни контур'); return; }
+  gridPreview();
+  openM('mGrid');
+}
+
+function toggleDims() {
+  showDims = !showDims;
+  $('#tgDims').classList.toggle('on', showDims);
+  $('#tgDims').textContent = 'Размеры света: ' + (showDims ? 'вкл' : 'выкл');
+  $('#dimHint').textContent = showDims
+    ? 'Показаны расстояния между соседними светильниками и от крайних до стены.'
+    : 'Включи размеры — на чертеже появятся расстояния между светильниками и до стен.';
+  render();
+}
+
+/* ============================================================
+   СМЕТА ДЛЯ КЛИЕНТА
+   Реквизиты заполняются один раз и подставляются в каждый документ.
+   ============================================================ */
+var FIRM_FIELDS = [
+  ['name', 'Название бригады или фирмы', 'text', 'Натяжные потолки'],
+  ['phone', 'Телефон для связи', 'tel', '+998 __ ___ __ __'],
+  ['client', 'Клиент (имя)', 'text', 'необязательно'],
+  ['valid', 'Цена держится, дней', 'number', '7'],
+  ['prepay', 'Предоплата, %', 'number', '50'],
+  ['warranty', 'Гарантия, месяцев', 'number', '24']
+];
+
+function renderFirm() {
+  var host = $('#firmForm');
+  if (!host) return;
+  host.innerHTML = FIRM_FIELDS.map(function (f) {
+    var isNum = f[2] === 'number';
+    return '<div class="field"><label for="fm_' + f[0] + '">' + f[1] + '</label>' +
+      '<input id="fm_' + f[0] + '" type="' + f[2] + '"' +
+      (isNum ? ' class="num" inputmode="numeric"' : '') +
+      ' placeholder="' + f[3] + '" value="' + esc(firm[f[0]] == null ? '' : firm[f[0]]) + '"></div>';
+  }).join('');
+  FIRM_FIELDS.forEach(function (f) {
+    $('#fm_' + f[0]).oninput = function (e) {
+      var v = e.target.value;
+      firm[f[0]] = f[2] === 'number' ? (Number(v) || 0) : v;
+      Store.set(K_FIRM, firm);
+    };
+  });
+}
+
+/* Всё, что попадает в документ. Считаем один раз — и в печать, и в картинку. */
+async function invoiceData() {
+  var o = objectTotals();
+  var e = estimate(o);
+  var no = (await Store.get(K_INVNO)) || 0;
+  var d = new Date();
+  var till = new Date(d.getTime() + (Number(firm.valid) || 7) * 86400000);
+  return {
+    no: no + 1,
+    date: d.toLocaleDateString('ru-RU'),
+    till: till.toLocaleDateString('ru-RU'),
+    firm: firm.name || 'Натяжные потолки',
+    phone: firm.phone || '',
+    client: firm.client || '',
+    addr: S.addr || '',
+    object: S.name || 'Объект без названия',
+    height: S.height,
+    rows: e.rows,
+    sum: e.sum,
+    net: o.net,
+    baget: o.baget,
+    rooms: o.rooms.filter(function (r) { return r.t.net > 0; }),
+    prepay: Number(firm.prepay) || 0,
+    warranty: Number(firm.warranty) || 0,
+    /* подробная разбивка примыканий — бригаде важнее, чем клиенту,
+       но в смете она объясняет цену */
+    profs: (function () {
+      var acc = {};
+      S.ceilings.forEach(function (c) {
+        var bt = GEO.profileTotals(c.points, c.walls || [], c.cutouts || []).byType || {};
+        Object.keys(bt).forEach(function (k) { acc[k] = (acc[k] || 0) + bt[k]; });
+      });
+      return Object.keys(acc).map(function (k) {
+        var nm = k.indexOf('custom:') === 0 ? k.slice(7)
+          : (PROFILES[k] ? PROFILES[k].name : k);
+        return { name: nm, m: acc[k] };
+      }).filter(function (r) { return r.m > 0.01; })
+        .sort(function (a, b) { return b.m - a.m; });
+    })()
+  };
+}
+
+function bumpInvoiceNo(no) { Store.set(K_INVNO, no); }
+
+function invoiceHTML(d) {
+  var rows = d.rows.map(function (r, i) {
+    return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(r.k) + '</td>' +
+      '<td class="c">' + (r.unit === 'шт' ? r.qty : num(r.qty)) + '</td>' +
+      '<td class="c">' + r.unit + '</td>' +
+      '<td class="r">' + money(r.price) + '</td>' +
+      '<td class="r b">' + money(r.s) + '</td></tr>';
+  }).join('');
+
+  var rooms = d.rooms.length > 1
+    ? '<h3>Состав по комнатам</h3><table class="mini">' +
+      d.rooms.map(function (r) {
+        return '<tr><td>' + esc(r.name) + '</td><td class="r">' + num(r.t.net) +
+          ' м²</td><td class="r">' + num(r.t.baget) + ' пог.м</td>' +
+          '<td class="r b">' + money(estimate(r.t).sum) + '</td></tr>';
+      }).join('') + '</table>'
+    : '';
+
+  var profs = d.profs.length
+    ? '<h3>Примыкания по периметру</h3><table class="mini">' +
+      d.profs.map(function (p) {
+        return '<tr><td>' + esc(p.name) + '</td><td class="r">' + num(p.m) + ' пог.м</td></tr>';
+      }).join('') + '</table>'
+    : '';
+
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8">' +
+    '<title>Смета №' + d.no + '</title><style>' +
+    '@page{size:A4;margin:14mm}' +
+    'body{font:13px/1.45 ' + FONT + ';color:#111;margin:0;padding:18px}' +
+    '.top{display:flex;justify-content:space-between;align-items:flex-start;' +
+    'border-bottom:3px solid #FF9F1C;padding-bottom:12px;margin-bottom:16px}' +
+    '.firm{font-size:20px;font-weight:800}.phone{color:#555;margin-top:3px}' +
+    '.no{text-align:right}.no b{font-size:17px}' +
+    'h1{font-size:19px;margin:0 0 4px}h3{font-size:13px;margin:18px 0 7px;' +
+    'text-transform:uppercase;letter-spacing:.05em;color:#666}' +
+    '.meta{background:#F6F7F9;border-radius:8px;padding:10px 12px;margin-bottom:16px}' +
+    '.meta div{margin:2px 0}.meta span{color:#666;display:inline-block;min-width:118px}' +
+    'table{width:100%;border-collapse:collapse;font-size:12.5px}' +
+    'th{background:#22272E;color:#fff;padding:7px 8px;text-align:left;font-weight:700}' +
+    'td{padding:7px 8px;border-bottom:1px solid #E4E7EB}' +
+    '.c{text-align:center}.r{text-align:right}.b{font-weight:700}' +
+    '.mini td{border-bottom:1px solid #EEF0F3}' +
+    '.total{margin-top:14px;background:#FFF6E5;border:2px solid #FF9F1C;border-radius:10px;' +
+    'padding:12px 14px;display:flex;justify-content:space-between;align-items:center}' +
+    '.total .lab{font-weight:700;font-size:14px}.total .val{font-size:23px;font-weight:800}' +
+    '.terms{margin-top:16px;font-size:12px;color:#444}.terms li{margin:4px 0}' +
+    '.sign{margin-top:26px;display:flex;justify-content:space-between;font-size:12px;color:#555}' +
+    '.sign div{border-top:1px solid #999;padding-top:6px;width:44%}' +
+    '@media print{body{padding:0}.noprint{display:none}}' +
+    '</style></head><body>' +
+    '<div class="top"><div><div class="firm">' + esc(d.firm) + '</div>' +
+    (d.phone ? '<div class="phone">' + esc(d.phone) + '</div>' : '') + '</div>' +
+    '<div class="no"><b>Смета №' + d.no + '</b><div>от ' + d.date + '</div></div></div>' +
+    '<h1>Натяжные потолки — расчёт стоимости</h1>' +
+    '<div class="meta">' +
+    (d.client ? '<div><span>Клиент:</span>' + esc(d.client) + '</div>' : '') +
+    (d.addr ? '<div><span>Адрес:</span>' + esc(d.addr) + '</div>' : '') +
+    '<div><span>Объект:</span>' + esc(d.object) + '</div>' +
+    '<div><span>Площадь:</span>' + num(d.net) + ' м²' +
+      (d.rooms.length > 1 ? ' в ' + d.rooms.length + ' помещениях' : '') + '</div>' +
+    '<div><span>Периметр багета:</span>' + num(d.baget) + ' пог.м</div>' +
+    '<div><span>Высота потолка:</span>' + num(d.height) + ' м</div>' +
+    '</div>' +
+    '<table><tr><th class="c">№</th><th>Наименование</th><th class="c">Кол-во</th>' +
+    '<th class="c">Ед.</th><th class="r">Цена</th><th class="r">Сумма</th></tr>' +
+    rows + '</table>' +
+    '<div class="total"><span class="lab">ИТОГО К ОПЛАТЕ</span>' +
+    '<span class="val">' + money(d.sum) + '</span></div>' +
+    rooms + profs +
+    '<h3>Условия</h3><ul class="terms">' +
+    '<li>Цена действительна до ' + d.till + '.</li>' +
+    (d.prepay ? '<li>Предоплата ' + d.prepay + '% при заключении договора, остаток — после монтажа.</li>' : '') +
+    (d.warranty ? '<li>Гарантия на полотно и монтаж — ' + d.warranty + ' месяцев.</li>' : '') +
+    '<li>Замер выполнен на объекте, размеры сняты с натуры.</li>' +
+    '<li>Стоимость может измениться, если после замера меняется конфигурация потолка.</li>' +
+    '</ul>' +
+    '<div class="sign"><div>Исполнитель</div><div>Заказчик</div></div>' +
+    '</body></html>';
+}
+
+/* Картинкой — чтобы сразу отправить клиенту в мессенджер.
+   Рисуем вручную: так документ выглядит одинаково на любом телефоне. */
+async function exportInvoicePNG() {
+  if (!allPoints().length) { toast('Сначала построй контур'); return; }
+  var d = await invoiceData();
+
+  var W = 1080, pad = 56;
+  /* высоту считаем заранее: шапка + таблица + блоки + условия */
+  var H = 470 + d.rows.length * 46 +
+    (d.rooms.length > 1 ? 90 + d.rooms.length * 40 : 0) +
+    (d.profs.length ? 90 + d.profs.length * 36 : 0) +
+    170 + (d.prepay ? 34 : 0) + (d.warranty ? 34 : 0);
+
+  var cv2 = document.createElement('canvas');
+  cv2.width = W; cv2.height = H;
+  var g = cv2.getContext('2d');
+
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+  var y = 0;
+
+  /* шапка */
+  g.fillStyle = '#161B22'; g.fillRect(0, 0, W, 132);
+  g.fillStyle = '#FFFFFF'; g.font = '800 34px ' + FONT;
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(d.firm, pad, 52);
+  if (d.phone) {
+    g.font = '400 21px ' + FONT; g.fillStyle = '#9AA7B5';
+    g.fillText(d.phone, pad, 89);
+  }
+  g.textAlign = 'right';
+  g.fillStyle = '#FFB020'; g.font = '800 28px ' + FONT;
+  g.fillText('Смета №' + d.no, W - pad, 52);
+  g.fillStyle = '#9AA7B5'; g.font = '400 20px ' + FONT;
+  g.fillText('от ' + d.date, W - pad, 88);
+  g.fillStyle = '#FF9F1C'; g.fillRect(0, 132, W, 5);
+  y = 137;
+
+  /* сведения об объекте */
+  y += 30;
+  g.textAlign = 'left'; g.fillStyle = '#111418'; g.font = '800 27px ' + FONT;
+  g.fillText('Натяжные потолки — расчёт стоимости', pad, y + 10);
+  y += 44;
+
+  var meta = [];
+  if (d.client) meta.push(['Клиент', d.client]);
+  if (d.addr) meta.push(['Адрес', d.addr]);
+  meta.push(['Объект', d.object]);
+  meta.push(['Площадь', num(d.net) + ' м²' + (d.rooms.length > 1 ? ' в ' + d.rooms.length + ' помещениях' : '')]);
+  meta.push(['Багет', num(d.baget) + ' пог.м']);
+  meta.push(['Высота', num(d.height) + ' м']);
+
+  var mh = meta.length * 32 + 22;
+  g.fillStyle = '#F5F6F8'; roundRect(g, pad, y, W - pad * 2, mh, 12); g.fill();
+  var my = y + 30;
+  meta.forEach(function (m) {
+    g.fillStyle = '#6B7683'; g.font = '400 20px ' + FONT;
+    g.fillText(m[0], pad + 18, my);
+    g.fillStyle = '#111418'; g.font = '600 20px ' + FONT;
+    g.fillText(String(m[1]), pad + 210, my);
+    my += 32;
+  });
+  y += mh + 34;
+
+  /* таблица позиций */
+  var colN = pad + 14, colName = pad + 62, colQty = W - pad - 430,
+      colUnit = W - pad - 330, colPrice = W - pad - 190, colSum = W - pad - 14;
+  g.fillStyle = '#22272E'; roundRect(g, pad, y, W - pad * 2, 46, 8); g.fill();
+  g.fillStyle = '#FFFFFF'; g.font = '700 19px ' + FONT;
+  g.fillText('№', colN, y + 24);
+  g.fillText('Наименование', colName, y + 24);
+  g.textAlign = 'center';
+  g.fillText('Кол-во', colQty + 40, y + 24);
+  g.fillText('Ед.', colUnit + 20, y + 24);
+  g.textAlign = 'right';
+  g.fillText('Цена', colPrice + 70, y + 24);
+  g.fillText('Сумма', colSum, y + 24);
+  y += 46;
+
+  d.rows.forEach(function (r, i) {
+    if (i % 2) { g.fillStyle = '#FAFBFC'; g.fillRect(pad, y, W - pad * 2, 46); }
+    g.fillStyle = '#5A6570'; g.font = '400 19px ' + FONT; g.textAlign = 'left';
+    g.fillText(String(i + 1), colN, y + 27);
+    g.fillStyle = '#111418'; g.font = '500 20px ' + FONT;
+    g.fillText(r.k, colName, y + 27);
+    g.textAlign = 'center'; g.font = '400 19px ' + MONO;
+    g.fillText(r.unit === 'шт' ? String(r.qty) : num(r.qty), colQty + 40, y + 27);
+    g.font = '400 18px ' + FONT; g.fillStyle = '#6B7683';
+    g.fillText(r.unit, colUnit + 20, y + 27);
+    g.textAlign = 'right'; g.fillStyle = '#5A6570'; g.font = '400 19px ' + MONO;
+    g.fillText(money(r.price), colPrice + 70, y + 27);
+    g.fillStyle = '#111418'; g.font = '700 20px ' + MONO;
+    g.fillText(money(r.s), colSum, y + 27);
+    g.strokeStyle = '#E8EBEF'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(pad, y + 46); g.lineTo(W - pad, y + 46); g.stroke();
+    y += 46;
+  });
+
+  /* итог */
+  y += 22;
+  g.fillStyle = '#FFF6E5'; roundRect(g, pad, y, W - pad * 2, 78, 12); g.fill();
+  g.strokeStyle = '#FF9F1C'; g.lineWidth = 3;
+  roundRect(g, pad, y, W - pad * 2, 78, 12); g.stroke();
+  g.fillStyle = '#7A4E00'; g.font = '700 22px ' + FONT; g.textAlign = 'left';
+  g.fillText('ИТОГО К ОПЛАТЕ', pad + 22, y + 41);
+  g.fillStyle = '#111418'; g.font = '800 34px ' + MONO; g.textAlign = 'right';
+  g.fillText(money(d.sum), W - pad - 22, y + 41);
+  y += 100;
+
+  function section(title, list, fmt) {
+    if (!list.length) return;
+    y += 18;
+    g.textAlign = 'left'; g.fillStyle = '#6B7683'; g.font = '700 18px ' + FONT;
+    g.fillText(title.toUpperCase(), pad, y + 12);
+    y += 34;
+    list.forEach(function (it) {
+      var line = fmt(it);
+      g.fillStyle = '#111418'; g.font = '500 20px ' + FONT; g.textAlign = 'left';
+      g.fillText(line[0], pad + 4, y + 18);
+      g.textAlign = 'right'; g.font = '400 19px ' + MONO; g.fillStyle = '#5A6570';
+      g.fillText(line[1], W - pad - 4, y + 18);
+      g.strokeStyle = '#EEF0F3'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(pad, y + 32); g.lineTo(W - pad, y + 32); g.stroke();
+      y += list === d.rooms ? 40 : 36;
+    });
+  }
+
+  if (d.rooms.length > 1) {
+    section('Состав по комнатам', d.rooms, function (r) {
+      return [r.name, num(r.t.net) + ' м² · ' + money(estimate(r.t).sum)];
+    });
+  }
+  if (d.profs.length) {
+    section('Примыкания по периметру', d.profs, function (p) {
+      return [p.name, num(p.m) + ' пог.м'];
+    });
+  }
+
+  /* условия */
+  y += 26;
+  g.textAlign = 'left'; g.fillStyle = '#6B7683'; g.font = '700 18px ' + FONT;
+  g.fillText('УСЛОВИЯ', pad, y + 12);
+  y += 32;
+  var terms = ['Цена действительна до ' + d.till + '.'];
+  if (d.prepay) terms.push('Предоплата ' + d.prepay + '%, остаток — после монтажа.');
+  if (d.warranty) terms.push('Гарантия на полотно и монтаж — ' + d.warranty + ' месяцев.');
+  terms.push('Размеры сняты с натуры на объекте.');
+  g.font = '400 19px ' + FONT; g.fillStyle = '#39424C';
+  terms.forEach(function (tx) {
+    g.fillStyle = '#FF9F1C'; g.fillText('•', pad + 2, y + 14);
+    g.fillStyle = '#39424C'; g.fillText(tx, pad + 24, y + 14);
+    y += 32;
+  });
+
+  cv2.toBlob(function (blob) {
+    if (!blob) { toast('Не удалось собрать смету'); return; }
+    bumpInvoiceNo(d.no);
+    download('smeta-' + d.no + '.png', blob);
+    toast('Смета №' + d.no + ' сохранена картинкой');
+  }, 'image/png');
+}
+
+/* Печать: Android в окне печати даёт «Сохранить как PDF». */
+async function printInvoice() {
+  if (!allPoints().length) { toast('Сначала построй контур'); return; }
+  var d = await invoiceData();
+  var w = window.open('', '_blank');
+  if (!w) { toast('Браузер заблокировал окно — разреши всплывающие окна'); return; }
+  w.document.write(invoiceHTML(d));
+  w.document.close();
+  bumpInvoiceNo(d.no);
+  setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
+  toast('Смета №' + d.no + ' готова — выбери «Сохранить как PDF»');
+}
 
 /* ============================================================
    ОБХОД ПО СТЕНАМ
@@ -2865,6 +4080,13 @@ if (window.matchMedia) {
   var p = await Store.get(K_PRICES);
   if (p) prices = Object.assign({}, DEFAULT_PRICES, p);
   renderPrices();
+
+  var cp = await Store.get(K_CUSTOM);
+  if (Array.isArray(cp)) customProfiles = cp;
+
+  var f = await Store.get(K_FIRM);
+  if (f) firm = Object.assign({}, DEFAULT_FIRM, f);
+  renderFirm();
 
   var saved = (await Store.get(K_SAVES)) || [];
   $('#sOpenSub').textContent = saved.length ? saved.length + ' сохранено' : 'пока пусто';
