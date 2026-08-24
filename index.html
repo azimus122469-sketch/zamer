@@ -11,6 +11,7 @@
 (function () {
   var c = 'dark';
   try { c = window.localStorage.getItem('cm:theme') || 'dark'; } catch (e) {}
+  /* 'auto' остался у тех, кто ставил его до отказа от третьего режима */
   var dark = c === 'dark' || (c === 'auto' &&
     !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -390,6 +391,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .total.big b{font-size:19px}
 
 .hintline{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
+.warnbox{background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--amber);margin-bottom:12px}
+.warnbox.off{display:none}
+.eyes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.eye{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);
+  border-radius:8px;padding:6px 9px;color:var(--dim);font-size:11.5px;font-weight:600;cursor:pointer}
+.eye i{font-style:normal;font-size:13px;opacity:.35;filter:grayscale(1)}
+.eye.on{color:var(--txt);border-color:var(--amber)}
+.eye.on i{opacity:1;filter:none}
+.ceilact.warn{background:rgba(245,158,11,.2);color:var(--amber);border-color:rgba(245,158,11,.5);font-size:11px;font-weight:700}
 </style>
 </head>
 <body>
@@ -445,7 +455,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     </section>
 
     <div class="readout">
-      <div><span>Площадь</span><b class="num" id="roArea">0.00</b></div>
+      <div><span id="roAreaLab">Площадь</span><b class="num" id="roArea">0.00</b></div>
       <div><span>Багет</span><b class="num" id="roPeri">0.00</b></div>
       <div><span>Углы</span><b class="num" id="roPts">0</b></div>
       <div><span>Свет</span><b class="num" id="roLight">0</b></div>
@@ -486,9 +496,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="chip" id="tgSnap">Прямые углы: вкл</button>
             <button class="chip" id="tgGrid">Шаг 5 см: вкл</button>
           </div>
-          <div class="row wrap" style="margin-top:8px">
-            <button class="chip on" id="tgDiag">Диагонали: вкл</button>
+          <div class="eyes" id="eyeRow">
+            <button class="eye on" data-eye="dims"><i>👁</i><span>Размеры</span></button>
+            <button class="eye on" data-eye="diag"><i>👁</i><span>Диагонали</span></button>
+            <button class="eye on" data-eye="lights"><i>👁</i><span>Свет</span></button>
+            <button class="eye on" data-eye="tracks"><i>👁</i><span>Треки</span></button>
+            <button class="eye on" data-eye="rulers"><i>👁</i><span>Рулетка</span></button>
+            <button class="eye on" data-eye="others"><i>👁</i><span>Соседние</span></button>
           </div>
+          <button class="btn sm" id="aShowAll" style="margin-top:8px">Показать всё</button>
           <div class="hintline" id="planHint"></div>
         </div>
 
@@ -556,6 +572,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="btn sm" data-light="spot">💡 Спот</button>
             <button class="btn sm" data-light="lamp">🔆 Люстра</button>
             <button class="btn sm" data-light="line">▬ Линия</button>
+            <button class="btn sm" data-light="track">▭ Трек</button>
           </div>
           <div class="hintline" id="lightHint">Выбери тип, потом нажми на чертёж. Для световой линии нужно два нажатия: начало и конец.</div>
         </div>
@@ -602,6 +619,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           <div class="hintline">Цены сохраняются на этом устройстве и подставляются в каждый новый замер.</div>
         </div>
         <div class="block">
+          <div class="warnbox off" id="areaAsk">
+            Не выбрано, как считать площадь. Полотно кроится прямоугольником —
+            обрезки обычно идут в счёт. Нажми на потолок во вкладке «План».
+          </div>
           <div class="eyebrow">Дополнительные работы</div>
           <div class="list" id="extraChosen"></div>
           <div class="grid2" style="margin-top:8px">
@@ -676,6 +697,45 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div>
 
 <!-- ===== МОДАЛКА: ДЛИНА СТЕНЫ ===== -->
+<div class="veil off" id="mDiag">
+  <div class="modal">
+    <h2>Замеренная диагональ</h2>
+    <p class="sub" id="dgTitle"></p>
+    <div class="field"><label for="dgVal">Сколько показала рулетка, м</label>
+      <input id="dgVal" class="bignum num" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div class="hintline" id="dgHint"></div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mDiag">Отмена</button>
+      <button class="btn amber" id="dgOk">Развернуть угол</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil off" id="mArea">
+  <div class="modal">
+    <h2>Площадь для сметы</h2>
+    <p class="sub" id="arTitle"></p>
+    <div class="list">
+      <div class="item"><span class="lab">По фигуре<small>чистая геометрия чертежа</small></span>
+        <span class="val" id="arGeom"></span></div>
+      <div class="item"><span class="lab">По габариту<small>прямоугольник, из которого режется полотно</small></span>
+        <span class="val" id="arRect"></span></div>
+    </div>
+    <div class="row wrap" style="margin-top:10px">
+      <button class="chip" id="ar_geom">По фигуре</button>
+      <button class="chip" id="ar_rect">По габариту</button>
+      <button class="chip" id="ar_manual">Вручную</button>
+    </div>
+    <div class="field" style="margin-top:10px"><label for="arManual">Своя площадь, м²</label>
+      <input id="arManual" class="bignum num" type="number" min="0" step="0.1" inputmode="decimal"></div>
+    <div class="hintline">Габарит считается по минимальному прямоугольнику — поворот фигуры его не завышает.</div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn ghost" data-close="mArea">Отмена</button>
+      <button class="btn amber" id="arOk">Применить</button>
+    </div>
+  </div>
+</div>
+
 <div class="veil off" id="mExtra">
   <div class="modal">
     <h2>Добавить работу</h2>
@@ -996,6 +1056,133 @@ var GEO = (function () {
     return s / 2;
   }
 
+  /* Выпуклая оболочка, обход Эндрю. */
+  function hull(pts) {
+    var p = pts.map(function (q) { return { x: q.x, y: q.y }; })
+      .sort(function (u, v) { return u.x - v.x || u.y - v.y; });
+    if (p.length < 3) return p;
+    function cross(o, a, b) {
+      return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    }
+    var lo = [], up = [], j;
+    for (j = 0; j < p.length; j++) {
+      while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p[j]) <= 0) lo.pop();
+      lo.push(p[j]);
+    }
+    for (j = p.length - 1; j >= 0; j--) {
+      while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p[j]) <= 0) up.pop();
+      up.push(p[j]);
+    }
+    lo.pop(); up.pop();
+    return lo.concat(up);
+  }
+
+  /**
+   * Минимальный охватывающий прямоугольник — тот, из которого реально
+   * кроится полотно. По осям считать нельзя: повёрнутая фигура даёт
+   * завышение на пустом месте. У минимального прямоугольника одна
+   * сторона всегда лежит на стороне выпуклой оболочки — по ним и перебираем.
+   */
+  function minRect(pts) {
+    if (!pts || pts.length < 3) return { w: 0, h: 0, area: 0, angle: 0 };
+    var p = (typeof flatten === 'function') ? flatten(pts, 0.02) : pts;
+    var h = hull(p);
+    if (h.length < 3) {
+      var bb = bbox(p);
+      return { w: bb.w, h: bb.h, area: bb.w * bb.h, angle: 0 };
+    }
+    var best = null;
+    for (var i = 0; i < h.length; i++) {
+      var a = h[i], b = h[(i + 1) % h.length];
+      var ang = Math.atan2(b.y - a.y, b.x - a.x);
+      var ca = Math.cos(-ang), sa = Math.sin(-ang);
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (var k = 0; k < h.length; k++) {
+        var rx = h[k].x * ca - h[k].y * sa;
+        var ry = h[k].x * sa + h[k].y * ca;
+        if (rx < minX) minX = rx;
+        if (rx > maxX) maxX = rx;
+        if (ry < minY) minY = ry;
+        if (ry > maxY) maxY = ry;
+      }
+      var w = maxX - minX, hh = maxY - minY, ar = w * hh;
+      if (!best || ar < best.area - 1e-9) {
+        best = { w: Math.max(w, hh), h: Math.min(w, hh), area: ar, angle: ang };
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Развернуть угол так, чтобы диагональ i–j стала замеренной длиной.
+   * Стены не тянутся: вращаем хвост контура вокруг точки i.
+   * Ровных комнат не бывает — диагональ и есть настоящий замер косины.
+   */
+  function applyDiagonal(pts, i, j, want, eps) {
+    var n = pts.length;
+    var out = pts.map(function (p) { return { x: p.x, y: p.y, b: p.b }; });
+    if (n < 4 || i === j || !(want > 0)) return { points: out, ok: false, why: 'нет такой диагонали' };
+
+    var A = pts[i], B = pts[j];
+    var cur = Math.hypot(B.x - A.x, B.y - A.y);
+    if (cur < 1e-9) return { points: out, ok: false, why: 'углы совпали' };
+
+    /* поворачиваем участок (i..j) — так длины стен внутри него сохранятся */
+    var seg = [];
+    for (var s = 1; s <= (j - i + n) % n; s++) seg.push((i + s) % n);
+    if (!seg.length) return { points: out, ok: false, why: 'нет такой диагонали' };
+
+    /* длина ломаной от A до B ограничивает диагональ сверху и снизу */
+    var chain = 0;
+    for (var k = 0; k < seg.length; k++) {
+      var p0 = k === 0 ? A : pts[seg[k - 1]];
+      var p1 = pts[seg[k]];
+      chain += Math.hypot(p1.x - p0.x, p1.y - p0.y);
+    }
+    if (want > chain + 1e-9) {
+      return { points: out, ok: false, why: 'стены короче: больше ' + chain.toFixed(2) + ' м не вытянуть' };
+    }
+
+    /* последнее звено — от предпоследней точки к B; крутим только его сторону */
+    var prev = seg.length > 1 ? pts[seg[seg.length - 2]] : A;
+    var rLast = Math.hypot(B.x - prev.x, B.y - prev.y);
+    var rHead = Math.hypot(prev.x - A.x, prev.y - A.y);
+    if (rLast < 1e-9 || rHead < 1e-9) return { points: out, ok: false, why: 'стена нулевой длины' };
+    if (want > rHead + rLast - 1e-9 || want < Math.abs(rHead - rLast) + 1e-9) {
+      return {
+        points: out, ok: false,
+        why: 'при таких стенах диагональ бывает от ' + Math.abs(rHead - rLast).toFixed(2) +
+             ' до ' + (rHead + rLast).toFixed(2) + ' м'
+      };
+    }
+
+    /* треугольник A–prev–B: три стороны известны, значит угол определён */
+    var cosNew = (rHead * rHead + rLast * rLast - want * want) / (2 * rHead * rLast);
+    cosNew = Math.max(-1, Math.min(1, cosNew));
+    var angNew = Math.acos(cosNew);
+
+    var vh = { x: A.x - prev.x, y: A.y - prev.y };
+    var vl = { x: B.x - prev.x, y: B.y - prev.y };
+    var angOld = Math.atan2(vh.x * vl.y - vh.y * vl.x, vh.x * vl.x + vh.y * vl.y);
+    var sign = angOld >= 0 ? 1 : -1;
+    var base = Math.atan2(vh.y, vh.x);
+    var target = base + sign * angNew;
+
+    var nb = { x: prev.x + Math.cos(target) * rLast, y: prev.y + Math.sin(target) * rLast };
+    var dx = nb.x - B.x, dy = nb.y - B.y;
+
+    /* двигаем B и весь хвост за ним, чтобы стены после B не порвались */
+    var moved = [j];
+    out[j].x = nb.x; out[j].y = nb.y;
+    for (var m = 1; m < n; m++) {
+      var idx2 = (j + m) % n;
+      if (idx2 === i) break;
+      out[idx2].x += dx; out[idx2].y += dy;
+      moved.push(idx2);
+    }
+    return { points: out, ok: true, moved: moved, was: cur };
+  }
+
   function bbox(pts) {
     if (!pts || !pts.length) return { x: 0, y: 0, w: 0, h: 0 };
     var hasArc = false;
@@ -1089,18 +1276,30 @@ var GEO = (function () {
 
     var delta = newLen - cur;
 
-    // горизонтальная стена → двигаем всю вертикальную линию вершин
+    /* Двигаем только связную цепочку, идущую от дальнего конца стены.
+       Раньше собирались ВСЕ точки с той же координатой — из-за этого при
+       правке одной стены уезжал и второй выступ фигуры на той же линии. */
+    function chainFrom(startIdx, axis, val) {
+      var res = [];
+      for (var s = 0; s < n - 1; s++) {
+        var k = (startIdx + s) % n;
+        if (k === i) break;                     // до опорного угла не доходим
+        if (Math.abs(pts[k][axis] - val) > eps) break;
+        res.push(k);
+      }
+      return res;
+    }
+
+    // горизонтальная стена → тянем вертикальную грань, к которой она пришла
     if (Math.abs(dy) <= eps && Math.abs(dx) > eps) {
-      var sx = dx > 0 ? 1 : -1, tx = b.x, idx = [];
-      pts.forEach(function (p, k) { if (Math.abs(p.x - tx) <= eps) idx.push(k); });
-      idx.forEach(function (k) { out[k].x += delta * sx; });
+      var sx = dx > 0 ? 1 : -1;
+      chainFrom((i + 1) % n, 'x', b.x).forEach(function (k) { out[k].x += delta * sx; });
       return { points: out, mode: 'ortho' };
     }
     // вертикальная стена
     if (Math.abs(dx) <= eps && Math.abs(dy) > eps) {
-      var sy = dy > 0 ? 1 : -1, ty = b.y, idy = [];
-      pts.forEach(function (p, k) { if (Math.abs(p.y - ty) <= eps) idy.push(k); });
-      idy.forEach(function (k) { out[k].y += delta * sy; });
+      var sy = dy > 0 ? 1 : -1;
+      chainFrom((i + 1) % n, 'y', b.y).forEach(function (k) { out[k].y += delta * sy; });
       return { points: out, mode: 'ortho' };
     }
     // наклонная: тянем хвост
@@ -1194,7 +1393,7 @@ var GEO = (function () {
 
   return {
     EPS: EPS, dist: dist, area: area, perimeter: perimeter, wallLength: wallLength,
-    angleAt: angleAt, signedArea: signedArea, bbox: bbox, segDist: segDist,
+    angleAt: angleAt, signedArea: signedArea, bbox: bbox, minRect: minRect, hull: hull, applyDiagonal: applyDiagonal, segDist: segDist,
     contains: contains, selfIntersects: selfIntersects, snapDir: snapDir, snapGrid: snapGrid,
     applyWallLength: applyWallLength, orthogonalize: orthogonalize, diagonals: diagonals,
     letter: letter, profileTotals: profileTotals, cutoutArea: cutoutArea,
@@ -1304,7 +1503,7 @@ var CANVAS_PAL = {
     unmeasured:'#FF6B6B', current:'#4F93FF', currentGlow:'#4F93FF4D',
     ghostLine:'#4A5563', ghostFill:'#171C23', ghostText:'#66748A',
     light:'#FFB020', lightEdge:'#7A5200', lightText:'#FFCB63', scale:'#8FA0B2',
-    dim:'#5AC8FA', dimText:'#BFE9FF', diag:'#8B93A5', ruler:'#A855F7'
+    dim:'#5AC8FA', dimText:'#BFE9FF', diag:'#8B93A5', ruler:'#A855F7', track:'#94A3B8'
   },
   light: {
     bg:'#F6F8FA', grid1:'#E4EAF0', grid2:'#CBD6E1',
@@ -1316,7 +1515,7 @@ var CANVAS_PAL = {
     unmeasured:'#E03131', current:'#3B82F6', currentGlow:'#3B82F640',
     ghostLine:'#B8C4D0', ghostFill:'#EDF1F5', ghostText:'#8A97A6',
     light:'#FFB020', lightEdge:'#B47500', lightText:'#8A5A00', scale:'#5B6673',
-    dim:'#0284C7', dimText:'#075985', diag:'#94A3B8', ruler:'#7E22CE'
+    dim:'#0284C7', dimText:'#075985', diag:'#94A3B8', ruler:'#7E22CE', track:'#64748B'
   }
 };
 var THEME = {
@@ -1329,7 +1528,8 @@ function pal() { return THEME.pal; }
 var LIGHTS = {
   spot: { name: 'Спот',           icon: '💡' },
   lamp: { name: 'Люстра',         icon: '🔆' },
-  line: { name: 'Световая линия', icon: '▬' }
+  line:  { name: 'Световая линия', icon: '▬' },
+  track: { name: 'Трековая шина',  icon: '▭' }
 };
 /* ============================================================
    ДЕНЬГИ
@@ -1354,7 +1554,8 @@ var DEFAULT_PRICES = {
   curtain:  3.5,
   spot:     2.8,   // $ за точку
   lamp:     4,
-  lineM:    9.5    // $ за пог.м световой линии
+  lineM:    9.5,   // $ за пог.м световой линии
+  trackM:   7      // $ за пог.м трековой шины
 };
 
 /* ============================================================
@@ -1397,7 +1598,12 @@ function newCeiling(name) {
     closed: false,
     walls: [],         // {type, measured}
     lights: [],        // {kind,x,y[,x2,y2]}
-    cutouts: []        // {x,y,w,h} — левый верхний угол в метрах
+    cutouts: [],       // {x,y,w,h} — левый верхний угол в метрах
+    /* Площадь для сметы. Полотно кроится прямоугольником, обрезки идут
+       клиенту — поэтому чистая геометрия и расчёт это разные цифры.
+       'geom' — по фигуре, 'rect' — по габариту, 'manual' — вписана руками. */
+    areaMode: 'ask',
+    manualArea: 0
   };
 }
 
@@ -1732,7 +1938,7 @@ function render(g, W, H, v, opt) {
   }
 
   /* --- соседние потолки: бледно, чтобы видеть квартиру целиком --- */
-  if (opt.others !== false) {
+  if (opt.others !== false && (typeof EYE === 'undefined' || EYE.others)) {
     S.ceilings.forEach(function (c, ci) {
       if (ci === S.ci || !c.points || c.points.length < 2) return;
       var cp = c.points;
@@ -1979,7 +2185,7 @@ function render(g, W, H, v, opt) {
   }
 
   /* --- рулетка: произвольные замеры поверх плана --- */
-  var rl = S.rulers || [];
+  var rl = (typeof EYE === 'undefined' || EYE.rulers) ? (S.rulers || []) : [];
   if (rl.length || S.rulerFrom) {
     g.save();
     g.font = '700 12px ' + MONO;
@@ -2017,16 +2223,28 @@ function render(g, W, H, v, opt) {
   /* --- диагонали: контроль прямоугольности ---
      У прямоугольной комнаты диагонали равны. Расходятся — стены косые,
      и полотно по прямым размерам не сядет. Показываем сразу, автоматом. */
-  if (S.closed && S.points.length === 4 && showDiag) {
-    var dg = [
-      { a: 0, b: 2, len: GEO.dist(S.points[0], S.points[2]) },
-      { a: 1, b: 3, len: GEO.dist(S.points[1], S.points[3]) }
-    ];
-    var diff = Math.abs(dg[0].len - dg[1].len);
-    var rel = diff / Math.max(dg[0].len, dg[1].len) * 100;
-    var bad = rel > 1.5;
+  if (S.closed && S.points.length >= 4 && showDiag) {
+    var np = S.points.length, dg;
+    if (np === 4) {
+      /* прямоугольнику хватает двух контрольных */
+      dg = [
+        { a: 0, b: 2, len: GEO.dist(S.points[0], S.points[2]) },
+        { a: 1, b: 3, len: GEO.dist(S.points[1], S.points[3]) }
+      ];
+    } else {
+      /* у сложной фигуры показываем разбивку на треугольники от первого угла:
+         столько диагоналей, сколько нужно, чтобы форма была задана однозначно */
+      dg = [];
+      for (var q2 = 2; q2 <= np - 2; q2++) {
+        dg.push({ a: 0, b: q2, len: GEO.dist(S.points[0], S.points[q2]) });
+      }
+    }
+    var diff = dg.length === 2 ? Math.abs(dg[0].len - dg[1].len) : 0;
+    var rel = dg.length === 2 ? diff / Math.max(dg[0].len, dg[1].len) * 100 : 0;
+    var bad = dg.length === 2 && rel > 1.5;
 
     g.save();
+    g.globalAlpha = 0.45;              // ненавязчиво: они не должны спорить с контуром
     g.setLineDash([7, 6]);
     g.lineWidth = 2;
     g.strokeStyle = bad ? pal().unmeasured : pal().diag;
@@ -2038,11 +2256,16 @@ function render(g, W, H, v, opt) {
     });
     g.setLineDash([]);
 
-    g.font = '700 11px ' + MONO;
+    g.globalAlpha = 0.8;
+    g.font = '700 10px ' + MONO;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     dg.forEach(function (d, k) {
       var A = S.points[d.a], B = S.points[d.b];
-      var tx = (sx(A) + sx(B)) / 2, ty = (sy(A) + sy(B)) / 2 + (k ? 15 : -15);
+      /* подписи разносим вдоль своих диагоналей, иначе у сложной фигуры
+         они сходятся в одну точку и накрывают друг друга */
+      var f = dg.length > 2 ? 0.22 + 0.26 * (k / Math.max(1, dg.length - 1)) : 0.5;
+      var tx = sx(A) + (sx(B) - sx(A)) * f;
+      var ty = sy(A) + (sy(B) - sy(A)) * f + (dg.length > 2 ? 0 : (k % 2 ? 15 : -15));
       var lab = num(d.len);
       var tw5 = g.measureText(lab).width + 10;
       g.fillStyle = pal().labelBg;
@@ -2052,7 +2275,7 @@ function render(g, W, H, v, opt) {
     });
 
     /* расхождение — цифра, ради которой всё и рисуется */
-    if (diff > 0.005) {
+    if (dg.length === 2 && diff > 0.005) {
       var cxD = sx({ x: GEO.bbox(S.points).x + GEO.bbox(S.points).w / 2, y: 0 });
       var cyD = sy({ x: 0, y: GEO.bbox(S.points).y + GEO.bbox(S.points).h / 2 });
       var msg = 'Δ ' + num(diff) + ' м · ' + rel.toFixed(1) + '%';
@@ -2162,8 +2385,37 @@ function render(g, W, H, v, opt) {
 
   /* --- свет --- */
   S.lights.forEach(function (l, i) {
+    if (typeof EYE !== 'undefined') {
+      if (l.kind === 'track' && !EYE.tracks) return;
+      if (l.kind !== 'track' && !EYE.lights) return;
+    }
     var sel = i === S.sel.light;
-    if (l.kind === 'line') {
+    if (l.kind === 'track') {
+      /* шина рисуется полосой с насечками под светильники */
+      var TA = { x: sx({ x: l.x, y: 0 }), y: sy({ x: 0, y: l.y }) };
+      var TB = { x: sx({ x: l.x2, y: 0 }), y: sy({ x: 0, y: l.y2 }) };
+      g.beginPath(); g.moveTo(TA.x, TA.y); g.lineTo(TB.x, TB.y);
+      g.lineWidth = sel ? 11 : 8; g.lineCap = 'butt';
+      g.strokeStyle = sel ? pal().sel : pal().track; g.stroke();
+      g.lineWidth = 1.5; g.strokeStyle = pal().lightEdge; g.stroke();
+      var TL = Math.hypot(l.x2 - l.x, l.y2 - l.y);
+      var steps = Math.max(2, Math.round(TL / 0.5));
+      g.lineWidth = 2; g.strokeStyle = pal().lightEdge;
+      for (var ti = 1; ti < steps; ti++) {
+        var tf = ti / steps;
+        var px2 = TA.x + (TB.x - TA.x) * tf, py2 = TA.y + (TB.y - TA.y) * tf;
+        var ta = Math.atan2(TB.y - TA.y, TB.x - TA.x);
+        g.beginPath();
+        g.moveTo(px2 - Math.sin(ta) * 4, py2 + Math.cos(ta) * 4);
+        g.lineTo(px2 + Math.sin(ta) * 4, py2 - Math.cos(ta) * 4);
+        g.stroke();
+      }
+      if (TL * Z > 40) {
+        g.font = '700 11px ' + MONO; g.fillStyle = pal().lightText;
+        g.textAlign = 'center'; g.textBaseline = 'bottom';
+        g.fillText('трек ' + num(TL) + ' м', (TA.x + TB.x) / 2, (TA.y + TB.y) / 2 - 11);
+      }
+    } else if (l.kind === 'line') {
       var A = { x: sx({ x: l.x, y: 0 }), y: sy({ x: 0, y: l.y }) };
       var B = { x: sx({ x: l.x2, y: 0 }), y: sy({ x: 0, y: l.y2 }) };
       g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y);
@@ -2287,7 +2539,7 @@ function hitLight(sp) {
   var wp = toWorld(sp), best = -1, bd = pxToM(HIT_L);
   S.lights.forEach(function (l, i) {
     var d;
-    if (l.kind === 'line') d = GEO.segDist(wp, { x: l.x, y: l.y }, { x: l.x2, y: l.y2 }).d;
+    if (l.kind === 'line' || l.kind === 'track') d = GEO.segDist(wp, { x: l.x, y: l.y }, { x: l.x2, y: l.y2 }).d;
     else d = GEO.dist(wp, { x: l.x, y: l.y });
     if (d < bd) { bd = d; best = i; }
   });
@@ -2447,7 +2699,7 @@ cv.addEventListener('pointermove', function (e) {
       refreshPanels();
     } else if (drag.kind === 'light') {
       var l = S.lights[drag.i];
-      if (l.kind === 'line') {
+      if (l.kind === 'line' || l.kind === 'track') {
         var ddx = w.x - drag.from.x, ddy = w.y - drag.from.y;
         l.x += ddx; l.y += ddy; l.x2 += ddx; l.y2 += ddy;
         drag.from = w;
@@ -2574,17 +2826,17 @@ cv.addEventListener('wheel', function (e) {
 function placeLight(sp) {
   var w = toWorld(sp);
   if (S.grid) w = GEO.snapGrid(w, S.grid);
-  if (S.lightKind === 'line') {
+  if (S.lightKind === 'line' || S.lightKind === 'track') {
     if (!S.pending) {
       S.pending = w;
-      toast('Теперь отметь конец линии');
+      toast(S.lightKind === 'track' ? 'Теперь отметь конец трека' : 'Теперь отметь конец линии');
       render(); return;
     }
     var a = S.pending;
     if (GEO.dist(a, w) < 0.05) { S.pending = null; render(); return; }
     if (S.ortho) w = GEO.snapDir(a, w, true);
     pushUndo();
-    S.lights.push({ kind: 'line', x: a.x, y: a.y, x2: w.x, y2: w.y });
+    S.lights.push({ kind: S.lightKind, x: a.x, y: a.y, x2: w.x, y2: w.y });
     S.pending = null;
   } else {
     pushUndo();
@@ -2726,6 +2978,11 @@ function ceilingTotals(c) {
   var gross = c.closed ? GEO.area(c.points) : 0;
   var cuts = GEO.cutoutArea(c.cutouts || []);
   var net = Math.max(0, gross - cuts);
+  /* расчётная площадь — та, что идёт в смету */
+  var mr = c.closed ? GEO.minRect(c.points) : { w: 0, h: 0, area: 0 };
+  var billed = net, mode = c.areaMode || 'ask';
+  if (mode === 'rect') billed = Math.max(0, mr.area - cuts);
+  else if (mode === 'manual') billed = Math.max(0, Number(c.manualArea) || 0);
   var prof = GEO.profileTotals(c.points, c.walls || [], c.cutouts || []);
   var baget = prof.normal + prof.float + prof.shadow + prof.curtain;
   var lights = c.lights || [];
@@ -2733,9 +2990,13 @@ function ceilingTotals(c) {
   var lamps = lights.filter(function (l) { return l.kind === 'lamp'; }).length;
   var lineM = lights.filter(function (l) { return l.kind === 'line'; })
     .reduce(function (s, l) { return s + Math.hypot(l.x2 - l.x, l.y2 - l.y); }, 0);
+  /* трек считаем метрами шины — светильники на нём идут отдельной позицией */
+  var trackM = lights.filter(function (l) { return l.kind === 'track'; })
+    .reduce(function (s, l) { return s + Math.hypot(l.x2 - l.x, l.y2 - l.y); }, 0);
   return {
     gross: gross, cuts: cuts, net: net, prof: prof, baget: baget,
-    spots: spots, lamps: lamps, lineM: lineM,
+    spots: spots, lamps: lamps, lineM: lineM, trackM: trackM,
+    billed: billed, areaMode: mode, rect: mr,
     bad: c.closed && GEO.selfIntersects(c.points)
   };
 }
@@ -2746,15 +3007,19 @@ function totals() { return ceilingTotals(cur()); }
 /* Итоги по всему объекту: сумма всех потолков. Смету считаем по ним. */
 function objectTotals() {
   var acc = {
-    gross: 0, cuts: 0, net: 0, baget: 0, spots: 0, lamps: 0, lineM: 0, bad: false,
+    gross: 0, cuts: 0, net: 0, billed: 0, baget: 0, spots: 0, lamps: 0,
+    lineM: 0, trackM: 0, bad: false,
+    askArea: false,
     prof: { normal: 0, float: 0, shadow: 0, curtain: 0 },
     rooms: []
   };
   S.ceilings.forEach(function (c, i) {
     var t = ceilingTotals(c);
     acc.gross += t.gross; acc.cuts += t.cuts; acc.net += t.net;
+    acc.billed += t.billed;
+    if (t.areaMode === 'ask' && c.closed) acc.askArea = true;
     acc.baget += t.baget; acc.spots += t.spots; acc.lamps += t.lamps;
-    acc.lineM += t.lineM;
+    acc.lineM += t.lineM; acc.trackM += t.trackM;
     acc.bad = acc.bad || t.bad;
     ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) { acc.prof[k] += t.prof[k]; });
     acc.rooms.push({ i: i, name: c.name || ('Потолок ' + (i + 1)), t: t });
@@ -2773,13 +3038,14 @@ function estimate(t) {
       s: qty * price
     });
   }
-  if (t.net > 0) add('Полотно и монтаж', t.net, 'м²', prices.canvas);
+  if (t.billed > 0) add('Полотно и монтаж', t.billed, 'м²', prices.canvas);
   ['normal', 'float', 'shadow', 'curtain'].forEach(function (p) {
     if (t.prof[p] > 0.01) add(PRICE_GROUPS[p], t.prof[p], 'пог.м', prices[p]);
   });
   if (t.spots) add('Споты', t.spots, 'шт', prices.spot);
   if (t.lamps) add('Люстры', t.lamps, 'шт', prices.lamp);
   if (t.lineM > 0.01) add('Световая линия', t.lineM, 'пог.м', prices.lineM);
+  if (t.trackM > 0.01) add('Трековая шина', t.trackM, 'пог.м', prices.trackM);
   var sum = rows.reduce(function (a, r) { return a + r.s; }, 0);
   return { rows: rows, sum: sum };
 }
@@ -2802,7 +3068,13 @@ function scheduleDraft() {
 function refreshPanels() {
   var t = totals();
 
-  $('#roArea').textContent = num(t.net);
+  /* в шапке показываем ту площадь, которая уйдёт в смету, — чтобы не путаться */
+  $('#roArea').textContent = num(t.billed);
+  var lab = $('#roAreaLab');
+  if (lab) {
+    lab.textContent = t.areaMode === 'rect' ? 'Площадь (габарит)'
+      : t.areaMode === 'manual' ? 'Площадь (вручную)' : 'Площадь';
+  }
   $('#roArea').classList.toggle('warn', t.bad);
   $('#roPeri').textContent = num(t.baget);
   $('#roPts').textContent = S.points.length;
@@ -2815,10 +3087,10 @@ function refreshPanels() {
   var tail = '';
   if (many) {
     var ot = objectTotals();
-    if (ot.net > 0) tail = ' · объект ' + num(ot.net) + ' м²';
+    if (ot.billed > 0) tail = ' · объект ' + num(ot.billed) + ' м²';
   }
   $('#objSub').textContent = !S.points.length ? who + 'контур не начат' + tail
-    : (S.closed ? who + num(t.net) + ' м²' + tail
+    : (S.closed ? who + num(t.billed) + ' м²' + tail
                : who + 'не замкнут, ' + S.points.length + ' точек' + tail);
 
   $('#planHint').innerHTML = t.bad
@@ -2882,10 +3154,11 @@ function renderDiagonals() {
     host.innerHTML = '<div class="empty">Диагонали появятся, когда контур замкнут и в нём хотя бы 4 угла.</div>';
     return;
   }
-  var d = GEO.diagonals(S.points).slice(0, 10);
+  var d = GEO.diagonals(S.points).slice(0, 12);
   var html = d.map(function (x) {
     return '<div class="item"><span class="lab">' + GEO.letter(x.i) + ' – ' + GEO.letter(x.j) +
-      '</span><span class="val">' + num(x.len) + ' м</span></div>';
+      '</span><span class="val">' + num(x.len) + ' м</span>' +
+      '<button class="ceilact" data-dg="' + x.i + '_' + x.j + '" aria-label="Ввести замер">✎</button></div>';
   }).join('');
 
   /* для четырёхугольника главное — насколько диагонали разошлись */
@@ -2900,6 +3173,43 @@ function renderDiagonals() {
       num(diff) + ' м · ' + rel.toFixed(1) + '%</span></div>';
   }
   host.innerHTML = html;
+  host.querySelectorAll('[data-dg]').forEach(function (b) {
+    b.onclick = function () {
+      var p = b.dataset.dg.split('_');
+      openDiagModal(+p[0], +p[1]);
+    };
+  });
+}
+
+/* ============================================================
+   ЗАМЕРЕННАЯ ДИАГОНАЛЬ
+   Ровных комнат не бывает. Диагональ, снятая рулеткой, — правда о том,
+   насколько разошёлся угол. Вводим её, и чертёж подстраивается под замер:
+   стены сохраняют длину, разворачивается угол между ними.
+   ============================================================ */
+var diagIJ = null;
+function openDiagModal(i, j) {
+  diagIJ = { i: i, j: j };
+  var cur2 = GEO.dist(S.points[i], S.points[j]);
+  $('#dgTitle').textContent = 'Диагональ ' + GEO.letter(i) + ' – ' + GEO.letter(j) +
+    ', сейчас ' + num(cur2) + ' м';
+  $('#dgVal').value = num(cur2);
+  $('#dgHint').textContent = 'Стены останутся той же длины — развернётся угол между ними.';
+  openM('mDiag');
+}
+
+function applyDiagInput() {
+  if (!diagIJ) return;
+  var v = Number($('#dgVal').value);
+  if (!(v > 0)) { toast('Длина должна быть больше нуля'); return; }
+  var r = GEO.applyDiagonal(S.points, diagIJ.i, diagIJ.j, v);
+  if (!r.ok) { $('#dgHint').textContent = r.why; toast('Так не сходится'); return; }
+  pushUndo();
+  S.points = r.points;
+  closeM('mDiag');
+  refreshAll();
+  fitView();
+  toast('Диагональ ' + num(v) + ' м');
 }
 
 /* --- вырезы --- */
@@ -2928,7 +3238,8 @@ function renderLights() {
     return;
   }
   host.innerHTML = S.lights.map(function (l, i) {
-    var val = l.kind === 'line' ? num(Math.hypot(l.x2 - l.x, l.y2 - l.y)) + ' м' : '1 шт';
+    var val = (l.kind === 'line' || l.kind === 'track')
+      ? num(Math.hypot(l.x2 - l.x, l.y2 - l.y)) + ' м' : '1 шт';
     return '<div class="item' + (i === S.sel.light ? ' sel' : '') + '"><span class="lab">' +
       LIGHTS[l.kind].icon + ' ' + LIGHTS[l.kind].name + '</span><span class="val">' + val + '</span>' +
       '<button class="btn sm danger" data-dellight="' + i + '">✕</button></div>';
@@ -2950,13 +3261,13 @@ function renderCalc(t) {
     : '<div class="empty">Смета появится, когда будет замкнутый контур.</div>';
 
   /* разбивка по комнатам — нужна, чтобы объяснить клиенту, из чего сумма */
-  var rooms = (t.rooms || []).filter(function (r) { return r.t.net > 0; });
+  var rooms = (t.rooms || []).filter(function (r) { return r.t.billed > 0; });
   if (rooms.length > 1) {
     html += '<div class="subhead">По комнатам</div>';
     html += rooms.map(function (r) {
       var re = estimate(r.t);
       return '<div class="total"><span>' + esc(r.name) +
-        '<br><small style="color:var(--dim)">' + num(r.t.net) + ' м² · ' +
+        '<br><small style="color:var(--dim)">' + num(r.t.billed) + ' м² · ' +
         num(r.t.baget) + ' пог.м</small></span><b>' + money(re.sum) + '</b></div>';
     }).join('');
   }
@@ -2972,8 +3283,12 @@ function renderCalc(t) {
   var total = e.sum + ex.sum;
   $('#calcRows').innerHTML = html;
   $('#calcTotal').textContent = money(total);
-  $('#calcHint').textContent = t.net > 0
-    ? 'Выходит ' + money(total / t.net) + ' за м² под ключ' +
+  /* предупреждаем, если по какому-то потолку площадь ещё не выбрана */
+  var askEl = $('#areaAsk');
+  if (askEl) askEl.classList.toggle('off', !t.askArea);
+
+  $('#calcHint').textContent = t.billed > 0
+    ? 'Выходит ' + money(total / t.billed) + ' за м² под ключ' +
       (MONEY.show === 'uzs' ? ' (' + money(total, 'usd') + ')' : '') + '.'
     : 'Построй контур, чтобы увидеть расчёт.';
 }
@@ -2987,7 +3302,8 @@ var PRICE_LABELS = [
   ['curtain', 'Гардина / ниша, за пог.м'],
   ['spot', 'Спот, за штуку'],
   ['lamp', 'Люстра, за штуку'],
-  ['lineM', 'Световая линия, за пог.м']
+  ['lineM', 'Световая линия, за пог.м'],
+  ['trackM', 'Трековая шина, за пог.м']
 ];
 function renderPrices() {
   $('#priceForm').innerHTML = PRICE_LABELS.map(function (p) {
@@ -3649,6 +3965,19 @@ $('#curRate').oninput = function (e) {
 $('#curUzs').onclick = function () { setShowCurrency('uzs'); };
 $('#curUsd').onclick = function () { setShowCurrency('usd'); };
 
+['geom', 'rect', 'manual'].forEach(function (k) {
+  $('#ar_' + k).onclick = function () {
+    ['geom', 'rect', 'manual'].forEach(function (m) { $('#ar_' + m).classList.toggle('on', m === k); });
+  };
+});
+$('#arOk').onclick = function () {
+  var m = ['geom', 'rect', 'manual'].filter(function (k) {
+    return $('#ar_' + k).classList.contains('on');
+  })[0];
+  if (!m) { toast('Выбери, как считать'); return; }
+  applyAreaMode(m);
+};
+
 $('#aExtraAdd').onclick = openExtraModal;
 $('#aExtraEdit').onclick = openExtraEdit;
 $('#exPick').onchange = extraInfoSync;
@@ -3717,7 +4046,11 @@ $('#fitOk').onclick = function () {
   if (arcFromPoints(from, cnt)) { closeM('mFit'); toast('Точки сведены в дугу'); }
 };
 
-$('#tgDiag').onclick = toggleDiag;
+$$('#eyeRow .eye').forEach(function (b) {
+  b.onclick = function () { toggleEye(b.dataset.eye); };
+});
+$('#aShowAll').onclick = showEverything;
+$('#dgOk').onclick = applyDiagInput;
 $('#aRuler').onclick = function () { setTool('ruler'); setSheet('peek'); };
 $('#aRulerClear').onclick = function () {
   if (!(S.rulers || []).length) { toast('Замеров и так нет'); return; }
@@ -4008,10 +4341,45 @@ function renderRulers() {
   });
 }
 
-function toggleDiag() {
-  showDiag = !showDiag;
-  $('#tgDiag').classList.toggle('on', showDiag);
-  $('#tgDiag').textContent = 'Диагонали: ' + (showDiag ? 'вкл' : 'выкл');
+/* Что видно на чертеже. Каждая категория гасится своим глазом. */
+var EYE = { dims: true, diag: true, lights: true, tracks: true, rulers: true, others: true };
+
+function renderEyes() {
+  $$('#eyeRow .eye').forEach(function (b) {
+    b.classList.toggle('on', !!EYE[b.dataset.eye]);
+  });
+}
+
+function toggleEye(k) {
+  EYE[k] = !EYE[k];
+  if (k === 'dims') showDims = EYE.dims;
+  if (k === 'diag') showDiag = EYE.diag;
+  renderEyes();
+  render();
+}
+
+function showEverything() {
+  Object.keys(EYE).forEach(function (k) { EYE[k] = true; });
+  showDims = true; showDiag = true;
+  renderEyes();
+  var tg = $('#tgDims');
+  if (tg) { tg.classList.add('on'); tg.textContent = 'Размеры света: вкл'; }
+  fitAll();
+  toast('Показано всё');
+}
+
+/* Вид на все потолки объекта сразу, с их размерами. */
+function fitAll() {
+  var all = [];
+  S.ceilings.forEach(function (c) { all = all.concat(c.points || []); });
+  if (!all.length) { fitView(); return; }
+  var bb = GEO.bbox(all);
+  var pad = 40;
+  var zx = (cv.clientWidth - pad * 2) / Math.max(bb.w, 0.5);
+  var zy = (cv.clientHeight - pad * 2) / Math.max(bb.h, 0.5);
+  view.zoom = Math.max(12, Math.min(zx, zy, 260));
+  view.ox = bb.x + bb.w / 2 - cv.clientWidth / 2 / view.zoom;
+  view.oy = bb.y + bb.h / 2 - cv.clientHeight / 2 / view.zoom;
   render();
 }
 
@@ -4551,22 +4919,66 @@ function allPoints() {
   return pts;
 }
 
+/* Как считается площадь этого потолка — и во что это обходится клиенту. */
+function areaModeName(m) {
+  return m === 'rect' ? 'по габариту' : m === 'manual' ? 'вручную' : m === 'geom' ? 'по фигуре' : 'не выбрано';
+}
+
+var areaIdx = -1;
+function openAreaModal(i) {
+  areaIdx = i;
+  var c = S.ceilings[i];
+  var t = ceilingTotals(c);
+  $('#arTitle').textContent = c.name || ('Потолок ' + (i + 1));
+  $('#arGeom').textContent = num(t.net) + ' м²';
+  $('#arRect').textContent = num(Math.max(0, t.rect.area - t.cuts)) + ' м² (' +
+    num(t.rect.w) + ' × ' + num(t.rect.h) + ')';
+  $('#arManual').value = c.manualArea || num(t.net);
+  var m = c.areaMode || 'ask';
+  ['geom', 'rect', 'manual'].forEach(function (k) {
+    $('#ar_' + k).classList.toggle('on', m === k);
+  });
+  openM('mArea');
+}
+
+function applyAreaMode(mode) {
+  if (areaIdx < 0) return;
+  var c = S.ceilings[areaIdx];
+  pushUndo();
+  c.areaMode = mode;
+  if (mode === 'manual') {
+    var v = Number($('#arManual').value) || 0;
+    if (!(v > 0)) { toast('Впиши площадь больше нуля'); return; }
+    c.manualArea = v;
+  }
+  closeM('mArea');
+  refreshAll();
+  toast('Площадь ' + areaModeName(mode));
+}
+
 function renderCeilingList() {
   var box = $('#ceilList');
   if (!box) return;
   box.innerHTML = S.ceilings.map(function (c, i) {
     var t = ceilingTotals(c);
     var sub = c.points.length
-      ? (c.closed ? num(t.net) + ' м² · ' + num(t.baget) + ' пог.м' : c.points.length + ' точки, не замкнут')
+      ? (c.closed
+          ? num(t.billed) + ' м² в смету · ' + areaModeName(t.areaMode)
+          : c.points.length + ' точки, не замкнут')
       : 'пусто';
     return '<div class="ceilrow' + (i === S.ci ? ' on' : '') + '">' +
       '<button class="ceilpick" data-pick="' + i + '"><b>' + esc(c.name || ('Потолок ' + (i + 1))) +
       '</b><small>' + sub + '</small></button>' +
+      (c.closed ? '<button class="ceilact' + (t.areaMode === 'ask' ? ' warn' : '') +
+        '" data-area="' + i + '" aria-label="Площадь">м²</button>' : '') +
       '<button class="ceilact" data-ren="' + i + '" aria-label="Переименовать">✎</button>' +
       '<button class="ceilact danger" data-del="' + i + '" aria-label="Удалить">🗑</button>' +
       '</div>';
   }).join('');
 
+  box.querySelectorAll('[data-area]').forEach(function (b) {
+    b.onclick = function () { openAreaModal(+b.dataset.area); };
+  });
   box.querySelectorAll('[data-pick]').forEach(function (b) {
     b.onclick = function () { pickCeiling(+b.dataset.pick); };
   });
@@ -4699,18 +5111,21 @@ function fitAll() {
    Три состояния по кругу: тёмная → светлая → как в телефоне.
    Выбор живёт в localStorage, читается ещё до первой отрисовки.
    ============================================================ */
-var THEME_ORDER = ['dark', 'light', 'auto'];
-var THEME_LABEL = { dark: 'Тёмная тема', light: 'Светлая тема', auto: 'Как в телефоне' };
-var THEME_ICON  = { dark: '☾', light: '☀', auto: '◐' };
+var THEME_ORDER = ['dark', 'light'];
+var THEME_LABEL = { dark: 'Тёмная тема', light: 'Светлая тема' };
+var THEME_ICON  = { dark: '☾', light: '☀' };
 
 function systemPrefersDark() {
   return !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
 }
 
 function applyTheme(choice, announce) {
+  /* у кого уже сохранён старый режим «как в телефоне» — переводим его
+     в ту тему, которая у него по факту стоит, и больше не спрашиваем */
+  if (choice === 'auto') choice = systemPrefersDark() ? 'dark' : 'light';
   if (THEME_ORDER.indexOf(choice) < 0) choice = 'dark';
   THEME.choice = choice;
-  var dark = choice === 'dark' || (choice === 'auto' && systemPrefersDark());
+  var dark = choice === 'dark';
   THEME.now = dark ? 'dark' : 'light';
   THEME.pal = CANVAS_PAL[THEME.now];
 
