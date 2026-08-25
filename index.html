@@ -393,6 +393,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .hintline{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
 .warnbox{background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--amber);margin-bottom:12px}
 .warnbox.off{display:none}
+.marginbox{margin-top:10px;background:rgba(52,199,89,.12);border:1px solid rgba(52,199,89,.35);
+  border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.5}
+.marginbox b{font-size:19px;font-weight:800;color:var(--green,#34C759);display:block;margin-top:3px}
+.marginbox small{color:var(--dim);font-size:11.5px}
+.warnbox.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.45);color:#FCA5A5}
+.eyebar{position:absolute;right:7px;top:7px;
+  display:flex;flex-direction:column;gap:4px;z-index:6}
+.eyebtn{width:46px;height:28px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card);color:var(--dim);font-size:10px;font-weight:700;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  opacity:.5;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.eyebtn.on{opacity:1;color:var(--txt);border-color:var(--amber)}
 .eyes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .eye{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);
   border-radius:8px;padding:6px 9px;color:var(--dim);font-size:11.5px;font-weight:600;cursor:pointer}
@@ -447,6 +459,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
     <section class="stage">
       <canvas id="cv"></canvas>
+  <div class="eyebar" id="eyeBar">
+    <button class="eyebtn on" data-eye="dims" title="Размеры">Разм</button>
+    <button class="eyebtn on" data-eye="diag" title="Диагонали">Диаг</button>
+    <button class="eyebtn on" data-eye="lights" title="Свет">Свет</button>
+    <button class="eyebtn on" data-eye="tracks" title="Треки">Трек</button>
+    <button class="eyebtn on" data-eye="rulers" title="Рулетку">Рул</button>
+    <button class="eyebtn on" data-eye="others" title="Соседние потолки">Сосед</button>
+  </div>
       <div class="hero" id="hero">
         <p>Замерь две стены рулеткой — остальное посчитаю сам.</p>
         <button class="btn amber" id="heroRect">Комната по размерам</button>
@@ -619,6 +639,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           <div class="hintline">Цены сохраняются на этом устройстве и подставляются в каждый новый замер.</div>
         </div>
         <div class="block">
+          <div class="warnbox danger off" id="zeroPrice"></div>
           <div class="warnbox off" id="areaAsk">
             Не выбрано, как считать площадь. Полотно кроится прямоугольником —
             обрезки обычно идут в счёт. Нажми на потолок во вкладке «План».
@@ -630,6 +651,29 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="btn" id="aExtraEdit">Править справочник</button>
           </div>
           <div class="hintline">Сверление, обходы, укрывка — то, что из чертежа не посчитать. Количество вводишь сам.</div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Оплата бригаде</div>
+          <div class="row wrap">
+            <button class="chip on" data-pay="items">По расценкам</button>
+            <button class="chip" data-pay="percent">Процент</button>
+            <button class="chip" data-pay="sqm">За квадрат</button>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <div class="field" id="fPercent"><label for="payPercent">Доля бригады, %</label>
+              <input id="payPercent" class="num" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+            <div class="field" id="fSqm"><label for="paySqm">Ставка за м², $</label>
+              <input id="paySqm" class="num" type="number" min="0" step="0.5" inputmode="decimal"></div>
+          </div>
+          <div class="list" id="wageRows"></div>
+          <div class="total"><span>К выплате бригаде</span><b id="wageTotal">0</b></div>
+          <div class="marginbox" id="marginBox"></div>
+          <div class="grid2" style="margin-top:10px">
+            <button class="btn" id="aWagePrices">Расценки бригады</button>
+            <button class="btn amber" id="aNaryad">Наряд бригаде</button>
+          </div>
+          <div class="hintline">Наряд печатается отдельно от сметы. Клиентских цен в нём нет.</div>
         </div>
 
         <div class="block">
@@ -697,6 +741,37 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div>
 
 <!-- ===== МОДАЛКА: ДЛИНА СТЕНЫ ===== -->
+<div class="veil off" id="mWages">
+  <div class="modal">
+    <h2>Расценки бригады</h2>
+    <p class="sub">Сколько получают монтажники за единицу. В долларах.</p>
+    <div id="wageForm"></div>
+    <div class="subhead">Доп. работы</div>
+    <div id="wageExtras"></div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="btn ghost" data-close="mWages">Закрыть</button>
+      <button class="btn amber" data-close="mWages">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil off" id="mNaryad">
+  <div class="modal">
+    <h2>Наряд бригаде</h2>
+    <p class="sub">Что печатаем в листе для монтажников.</p>
+    <div class="row wrap">
+      <button class="chip on" id="nrMoney">С расценками</button>
+      <button class="chip" id="nrPlain">Только объёмы</button>
+    </div>
+    <div class="hintline">Клиентские цены в наряд не попадают ни в одном режиме.</div>
+    <div class="grid2" style="margin-top:10px">
+      <button class="btn" id="nrPrint">Открыть на печать</button>
+      <button class="btn amber" id="nrPng">Картинкой</button>
+    </div>
+    <button class="btn ghost" data-close="mNaryad" style="margin-top:8px;width:100%">Отмена</button>
+  </div>
+</div>
+
 <div class="veil off" id="mDiag">
   <div class="modal">
     <h2>Замеренная диагональ</h2>
@@ -1340,6 +1415,152 @@ var GEO = (function () {
   }
 
   /** Все диагонали между несмежными вершинами. */
+  /* Лежит ли отрезок между углами i и j внутри фигуры.
+     Такую диагональ замерщик реально протянет рулеткой, не упираясь в стену. */
+  function diagInside(pts, i, j) {
+    var n = pts.length;
+    var A = pts[i], B = pts[j];
+    var mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+    if (!contains(pts, mid)) return false;
+    /* пересечение со стенами: соседние по углам не считаем */
+    for (var k = 0; k < n; k++) {
+      var k2 = (k + 1) % n;
+      if (k === i || k === j || k2 === i || k2 === j) continue;
+      if (segCross(A, B, pts[k], pts[k2])) return false;
+    }
+    /* четверти пути тоже должны быть внутри — ловит выход через вырез */
+    for (var f = 0.25; f < 0.99; f += 0.25) {
+      var p = { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f };
+      if (!contains(pts, p)) return false;
+    }
+    return true;
+  }
+
+  function segCross(p1, p2, p3, p4) {
+    function d(a, b, c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
+    var d1 = d(p3, p4, p1), d2 = d(p3, p4, p2), d3 = d(p1, p2, p3), d4 = d(p1, p2, p4);
+    return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) &&
+           ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9));
+  }
+
+  /**
+   * Разрезать ортогональную фигуру на прямоугольники.
+   * Режем горизонтальными линиями через все углы, затем склеиваем
+   * соседние полосы с одинаковыми краями — получаются те куски,
+   * из которых реально кроится полотно.
+   */
+  function rectPieces(pts) {
+    var n = pts.length, eps = 0.004;
+    /* только для прямых углов: у наклонных стен нарезка смысла не имеет */
+    for (var q = 0; q < n; q++) {
+      var a = pts[q], b = pts[(q + 1) % n];
+      if (Math.abs(a.x - b.x) > eps && Math.abs(a.y - b.y) > eps) return null;
+      if (bulgeOf(pts, q)) return null;
+    }
+    var ys = [];
+    pts.forEach(function (p) {
+      if (!ys.some(function (v) { return Math.abs(v - p.y) < eps; })) ys.push(p.y);
+    });
+    ys.sort(function (u, v) { return u - v; });
+    if (ys.length < 2) return null;
+
+    var bands = [];
+    for (var k = 0; k + 1 < ys.length; k++) {
+      var yc = (ys[k] + ys[k + 1]) / 2;
+      /* где полоса пересекает стены — там её левый и правый край */
+      var xs = [];
+      for (var s = 0; s < n; s++) {
+        var p1 = pts[s], p2 = pts[(s + 1) % n];
+        if (Math.abs(p1.x - p2.x) > eps) continue;           // горизонтальная — пропускаем
+        var lo = Math.min(p1.y, p2.y), hi = Math.max(p1.y, p2.y);
+        if (yc > lo && yc < hi) xs.push(p1.x);
+      }
+      xs.sort(function (u, v) { return u - v; });
+      for (var m = 0; m + 1 < xs.length; m += 2) {
+        bands.push({ y1: ys[k], y2: ys[k + 1], x1: xs[m], x2: xs[m + 1] });
+      }
+    }
+    /* склеиваем полосы, стоящие друг на друге с теми же краями */
+    var merged = [];
+    bands.forEach(function (bd) {
+      for (var t = 0; t < merged.length; t++) {
+        var mg = merged[t];
+        if (Math.abs(mg.x1 - bd.x1) < eps && Math.abs(mg.x2 - bd.x2) < eps &&
+            Math.abs(mg.y2 - bd.y1) < eps) {
+          mg.y2 = bd.y2; return;
+        }
+      }
+      merged.push({ y1: bd.y1, y2: bd.y2, x1: bd.x1, x2: bd.x2 });
+    });
+    return merged;
+  }
+
+  /* Найти угол фигуры в точке (x, y). */
+  function vertexAt(pts, x, y) {
+    for (var i = 0; i < pts.length; i++) {
+      if (Math.abs(pts[i].x - x) < 0.004 && Math.abs(pts[i].y - y) < 0.004) return i;
+    }
+    return -1;
+  }
+
+  /**
+   * Диагонали для раскроя: по одной на каждый прямоугольный кусок полотна.
+   * Замерщик протягивает рулетку по куску и проверяет, что он не перекошен;
+   * все прочие диагонали для раскроя не нужны и только мешают.
+   */
+  function controlDiagonals(pts) {
+    var n = pts.length;
+    if (n < 4) return [];
+    if (n === 4) {
+      return [
+        { i: 0, j: 2, len: dist(pts[0], pts[2]), piece: 0 },
+        { i: 1, j: 3, len: dist(pts[1], pts[3]), piece: 0 }
+      ];
+    }
+    var pieces = rectPieces(pts);
+    if (pieces && pieces.length) {
+      var out = [];
+      pieces.forEach(function (r, pi) {
+        /* берём ту диагональ куска, оба конца которой попали в углы фигуры */
+        var pairs = [
+          [vertexAt(pts, r.x1, r.y1), vertexAt(pts, r.x2, r.y2)],
+          [vertexAt(pts, r.x2, r.y1), vertexAt(pts, r.x1, r.y2)]
+        ];
+        for (var t = 0; t < pairs.length; t++) {
+          var i = pairs[t][0], j = pairs[t][1];
+          if (i >= 0 && j >= 0) {
+            out.push({ i: i, j: j, len: dist(pts[i], pts[j]), piece: pi });
+            return;
+          }
+        }
+        /* угол куска пришёлся на середину стены — показываем как есть */
+        out.push({
+          i: -1, j: -1, piece: pi,
+          a: { x: r.x1, y: r.y1 }, b: { x: r.x2, y: r.y2 },
+          len: Math.hypot(r.x2 - r.x1, r.y2 - r.y1)
+        });
+      });
+      return out;
+    }
+    /* фигура с наклонными стенами: оставляем самые длинные проходящие внутри */
+    var seen = {}, res = [];
+    for (var i2 = 0; i2 < n; i2++) {
+      var best = null;
+      for (var j2 = 0; j2 < n; j2++) {
+        if (j2 === i2 || (j2 + 1) % n === i2 || (i2 + 1) % n === j2) continue;
+        if (!diagInside(pts, i2, j2)) continue;
+        var L = dist(pts[i2], pts[j2]);
+        if (!best || L > best.len) best = { i: i2, j: j2, len: L, piece: 0 };
+      }
+      if (!best) continue;
+      var key = Math.min(best.i, best.j) + '_' + Math.max(best.i, best.j);
+      if (seen[key]) continue;
+      seen[key] = true;
+      res.push(best);
+    }
+    return res.sort(function (a, b) { return b.len - a.len; }).slice(0, 3);
+  }
+
   function diagonals(pts) {
     var n = pts.length, res = [];
     if (n < 4) return res;
@@ -1393,7 +1614,9 @@ var GEO = (function () {
 
   return {
     EPS: EPS, dist: dist, area: area, perimeter: perimeter, wallLength: wallLength,
-    angleAt: angleAt, signedArea: signedArea, bbox: bbox, minRect: minRect, hull: hull, applyDiagonal: applyDiagonal, segDist: segDist,
+    angleAt: angleAt, signedArea: signedArea, bbox: bbox, minRect: minRect, hull: hull, applyDiagonal: applyDiagonal,
+    controlDiagonals: controlDiagonals, diagInside: diagInside,
+    rectPieces: rectPieces, segDist: segDist,
     contains: contains, selfIntersects: selfIntersects, snapDir: snapDir, snapGrid: snapGrid,
     applyWallLength: applyWallLength, orthogonalize: orthogonalize, diagonals: diagonals,
     letter: letter, profileTotals: profileTotals, cutoutArea: cutoutArea,
@@ -1559,6 +1782,30 @@ var DEFAULT_PRICES = {
 };
 
 /* ============================================================
+   РАСЦЕНКИ БРИГАДЫ
+   Второй прайс — сколько получают монтажники. Платить можно
+   по-разному, поэтому способ выбирается на каждом объекте:
+   по позициям, процентом от заказа или фиксом за метр.
+   ============================================================ */
+var DEFAULT_WAGES = {
+  canvas:   4,     // $ за м² монтажа
+  normal:   0.8,   // $ за пог.м багета
+  float:    2.5,
+  shadow:   2,
+  curtain:  1.5,
+  spot:     1,     // $ за точку
+  lamp:     1.5,
+  lineM:    3.5,
+  trackM:   2.5
+};
+
+var PAY_MODES = {
+  items:   'По расценкам',
+  percent: 'Процент от заказа',
+  sqm:     'За квадрат'
+};
+
+/* ============================================================
    ДОПОЛНИТЕЛЬНЫЕ РАБОТЫ
    Их объём приложение из чертежа не выведет — количество вводится
    руками. kind говорит, как считать: за штуку, за метр или разом.
@@ -1571,17 +1818,17 @@ var EXTRA_KINDS = {
 };
 
 var DEFAULT_EXTRAS = [
-  { id: 'e1', name: 'Сверление по керамограниту', kind: 'pcs',  price: 3 },
-  { id: 'e2', name: 'Сверление по плитке',        kind: 'pcs',  price: 2 },
-  { id: 'e3', name: 'Обход трубы',                kind: 'pcs',  price: 5 },
-  { id: 'e4', name: 'Обход колонны',              kind: 'pcs',  price: 8 },
-  { id: 'e5', name: 'Укрывка стен',               kind: 'area', price: 0.6 },
-  { id: 'e6', name: 'Укрывка пола',               kind: 'area', price: 0.5 },
-  { id: 'e7', name: 'Закладная под люстру',       kind: 'pcs',  price: 4 },
-  { id: 'e8', name: 'Закладная под карниз',       kind: 'len',  price: 3 },
-  { id: 'e9', name: 'Демонтаж старого потолка',   kind: 'area', price: 2 },
-  { id: 'e10', name: 'Вынос мусора',              kind: 'once', price: 15 },
-  { id: 'e11', name: 'Выезд за город',            kind: 'once', price: 20 }
+  { id: 'e1', name: 'Сверление по керамограниту', kind: 'len',  price: 3, wage: 1.2 },
+  { id: 'e2', name: 'Сверление по плитке',        kind: 'len',  price: 2, wage: 0.8 },
+  { id: 'e3', name: 'Обход трубы',                kind: 'pcs',  price: 5, wage: 2 },
+  { id: 'e4', name: 'Обход колонны',              kind: 'pcs',  price: 8, wage: 3.5 },
+  { id: 'e5', name: 'Укрывка стен',               kind: 'area', price: 0.6, wage: 0.25 },
+  { id: 'e6', name: 'Укрывка пола',               kind: 'area', price: 0.5, wage: 0.2 },
+  { id: 'e7', name: 'Закладная под люстру',       kind: 'pcs',  price: 4, wage: 1.5 },
+  { id: 'e8', name: 'Закладная под карниз',       kind: 'len',  price: 3, wage: 1.2 },
+  { id: 'e9', name: 'Демонтаж старого потолка',   kind: 'area', price: 2, wage: 1 },
+  { id: 'e10', name: 'Вынос мусора',              kind: 'once', price: 15, wage: 8 },
+  { id: 'e11', name: 'Выезд за город',            kind: 'once', price: 20, wage: 10 }
 ];
 
 /* Справочник доп. работ — его правит пользователь. */
@@ -1602,7 +1849,7 @@ function newCeiling(name) {
     /* Площадь для сметы. Полотно кроится прямоугольником, обрезки идут
        клиенту — поэтому чистая геометрия и расчёт это разные цифры.
        'geom' — по фигуре, 'rect' — по габариту, 'manual' — вписана руками. */
-    areaMode: 'ask',
+    areaMode: 'rect',
     manualArea: 0
   };
 }
@@ -1620,6 +1867,8 @@ var S = {
   ceilings: [newCeiling('Потолок 1')],
   ci: 0,              // индекс активного потолка
   extras: [],         // доп. работы по объекту: [{id, qty}]
+  /* как платим бригаде на этом объекте */
+  pay: { mode: 'items', percent: 40, sqm: 5 },
   rulers: [],         // произвольные замеры: [{x1,y1,x2,y2}]
   rulerFrom: null,    // первая точка текущего замера
   tool: 'select',
@@ -1734,14 +1983,23 @@ var K_MONEY = 'cm:money', K_EXTRAS = 'cm:extras';
    Отличаем по величине: багет за 25000 — это сумы, а не доллары. */
 function migratePrices(saved) {
   if (!saved) return null;
-  var big = Object.keys(saved).some(function (k) { return Number(saved[k]) > 500; });
-  if (!big) return saved;
   var rate = Number(MONEY.rate) || 12600;
-  var out = {};
+  var out = {}, changed = false;
   Object.keys(saved).forEach(function (k) {
-    out[k] = Math.round((Number(saved[k]) || 0) / rate * 100) / 100;
+    var v = Number(saved[k]) || 0;
+    /* Смотрим каждую цену отдельно. Раньше делили все разом: если прайс
+       был смешанный — часть уже в долларах, часть ещё в сумах, —
+       долларовые превращались в ноль и позиция уходила в смету бесплатно. */
+    if (v > 500) {
+      out[k] = Math.round(v / rate * 100) / 100;
+      changed = true;
+    } else {
+      /* ноль оставляем как есть: его ставят намеренно, когда позиция
+         уже сидит в цене полотна. Своё решение не переписываем. */
+      out[k] = v;
+    }
   });
-  return out;
+  return changed ? out : saved;
 }
 function toast(msg) {
   var t = $('#toast');
@@ -2224,24 +2482,20 @@ function render(g, W, H, v, opt) {
      У прямоугольной комнаты диагонали равны. Расходятся — стены косые,
      и полотно по прямым размерам не сядет. Показываем сразу, автоматом. */
   if (S.closed && S.points.length >= 4 && showDiag) {
-    var np = S.points.length, dg;
-    if (np === 4) {
-      /* прямоугольнику хватает двух контрольных */
-      dg = [
-        { a: 0, b: 2, len: GEO.dist(S.points[0], S.points[2]) },
-        { a: 1, b: 3, len: GEO.dist(S.points[1], S.points[3]) }
-      ];
-    } else {
-      /* у сложной фигуры показываем разбивку на треугольники от первого угла:
-         столько диагоналей, сколько нужно, чтобы форма была задана однозначно */
-      dg = [];
-      for (var q2 = 2; q2 <= np - 2; q2++) {
-        dg.push({ a: 0, b: q2, len: GEO.dist(S.points[0], S.points[q2]) });
-      }
-    }
-    var diff = dg.length === 2 ? Math.abs(dg[0].len - dg[1].len) : 0;
-    var rel = dg.length === 2 ? diff / Math.max(dg[0].len, dg[1].len) * 100 : 0;
-    var bad = dg.length === 2 && rel > 1.5;
+    /* диагонали кусков раскроя: концы бывают и не в углах фигуры */
+    var dg = GEO.controlDiagonals(S.points).map(function (d) {
+      return {
+        A: d.i >= 0 ? S.points[d.i] : d.a,
+        B: d.j >= 0 ? S.points[d.j] : d.b,
+        len: d.len, piece: d.piece
+      };
+    });
+    /* сравнивать длины можно только у двух диагоналей ОДНОГО куска полотна:
+       у разных кусков они и должны отличаться, это не перекос */
+    var pair = dg.length === 2 && dg[0].piece === dg[1].piece;
+    var diff = pair ? Math.abs(dg[0].len - dg[1].len) : 0;
+    var rel = pair ? diff / Math.max(dg[0].len, dg[1].len) * 100 : 0;
+    var bad = pair && rel > 1.5;
 
     g.save();
     g.globalAlpha = 0.45;              // ненавязчиво: они не должны спорить с контуром
@@ -2249,9 +2503,8 @@ function render(g, W, H, v, opt) {
     g.lineWidth = 2;
     g.strokeStyle = bad ? pal().unmeasured : pal().diag;
     dg.forEach(function (d) {
-      var A = S.points[d.a], B = S.points[d.b];
       g.beginPath();
-      g.moveTo(sx(A), sy(A)); g.lineTo(sx(B), sy(B));
+      g.moveTo(sx(d.A), sy(d.A)); g.lineTo(sx(d.B), sy(d.B));
       g.stroke();
     });
     g.setLineDash([]);
@@ -2260,10 +2513,9 @@ function render(g, W, H, v, opt) {
     g.font = '700 10px ' + MONO;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     dg.forEach(function (d, k) {
-      var A = S.points[d.a], B = S.points[d.b];
-      /* подписи разносим вдоль своих диагоналей, иначе у сложной фигуры
-         они сходятся в одну точку и накрывают друг друга */
-      var f = dg.length > 2 ? 0.22 + 0.26 * (k / Math.max(1, dg.length - 1)) : 0.5;
+      var A = d.A, B = d.B;
+      /* подписи разносим вдоль своих диагоналей, иначе они сходятся в точку */
+      var f = dg.length > 2 ? 0.25 + 0.3 * (k / Math.max(1, dg.length - 1)) : 0.5;
       var tx = sx(A) + (sx(B) - sx(A)) * f;
       var ty = sy(A) + (sy(B) - sy(A)) * f + (dg.length > 2 ? 0 : (k % 2 ? 15 : -15));
       var lab = num(d.len);
@@ -2275,7 +2527,7 @@ function render(g, W, H, v, opt) {
     });
 
     /* расхождение — цифра, ради которой всё и рисуется */
-    if (dg.length === 2 && diff > 0.005) {
+    if (pair && diff > 0.005) {
       var cxD = sx({ x: GEO.bbox(S.points).x + GEO.bbox(S.points).w / 2, y: 0 });
       var cyD = sy({ x: 0, y: GEO.bbox(S.points).y + GEO.bbox(S.points).h / 2 });
       var msg = 'Δ ' + num(diff) + ' м · ' + rel.toFixed(1) + '%';
@@ -3035,7 +3287,10 @@ function estimate(t) {
     rows.push({
       k: k, qty: qty, unit: unit, price: price,
       q: (unit === 'шт' ? qty : num(qty)) + ' ' + unit,
-      s: qty * price
+      s: qty * price,
+      /* позиция есть в замере, а цена не заполнена — молчать об этом нельзя,
+         иначе работа уходит клиенту бесплатно */
+      noPrice: !(Number(price) > 0)
     });
   }
   if (t.billed > 0) add('Полотно и монтаж', t.billed, 'м²', prices.canvas);
@@ -3106,6 +3361,7 @@ function refreshPanels() {
   renderCeilingList();
   renderExtras();
   renderRulers();
+  renderPay();
 }
 
 /* --- стены --- */
@@ -3154,15 +3410,22 @@ function renderDiagonals() {
     host.innerHTML = '<div class="empty">Диагонали появятся, когда контур замкнут и в нём хотя бы 4 угла.</div>';
     return;
   }
-  var d = GEO.diagonals(S.points).slice(0, 12);
+  /* в списке те же диагонали, что на чертеже — логичные, а не все подряд */
+  /* по одной диагонали на кусок полотна — то, что реально меряют для раскроя */
+  var d = GEO.controlDiagonals(S.points);
+  var many = d.length > 1 && d[0].piece !== d[d.length - 1].piece;
   var html = d.map(function (x) {
-    return '<div class="item"><span class="lab">' + GEO.letter(x.i) + ' – ' + GEO.letter(x.j) +
+    var name = x.i >= 0 ? GEO.letter(x.i) + ' – ' + GEO.letter(x.j) : 'кусок ' + (x.piece + 1);
+    var sub = many ? '<small>кусок ' + (x.piece + 1) + '</small>' : '';
+    return '<div class="item"><span class="lab">' + name + sub +
       '</span><span class="val">' + num(x.len) + ' м</span>' +
-      '<button class="ceilact" data-dg="' + x.i + '_' + x.j + '" aria-label="Ввести замер">✎</button></div>';
+      (x.i >= 0
+        ? '<button class="ceilact" data-dg="' + x.i + '_' + x.j + '" aria-label="Ввести замер">✎</button>'
+        : '') + '</div>';
   }).join('');
 
-  /* для четырёхугольника главное — насколько диагонали разошлись */
-  if (S.points.length === 4) {
+  /* расхождение считаем только у пары диагоналей одного куска */
+  if (S.points.length === 4 && d.length === 2 && d[0].piece === d[1].piece) {
     var d1 = GEO.dist(S.points[0], S.points[2]), d2 = GEO.dist(S.points[1], S.points[3]);
     var diff = Math.abs(d1 - d2);
     var rel = diff / Math.max(d1, d2) * 100;
@@ -3255,8 +3518,11 @@ function renderCalc(t) {
   var ex = extrasTotal();
   var html = e.rows.length
     ? e.rows.map(function (r) {
-        return '<div class="total"><span>' + r.k + '<br><small style="color:var(--dim)">' + r.q +
-          '</small></span><b>' + money(r.s) + '</b></div>';
+        return '<div class="total"><span>' + r.k + '<br><small style="color:' +
+          (r.noPrice ? 'var(--red)' : 'var(--dim)') + '">' + r.q +
+          (r.noPrice ? ' · цена не задана' : '') +
+          '</small></span><b' + (r.noPrice ? ' style="color:var(--red)"' : '') + '>' +
+          money(r.s) + '</b></div>';
       }).join('')
     : '<div class="empty">Смета появится, когда будет замкнутый контур.</div>';
 
@@ -3278,6 +3544,16 @@ function renderCalc(t) {
       return '<div class="total"><span>' + esc(r.k) +
         '<br><small style="color:var(--dim)">' + r.q + '</small></span><b>' + money(r.s) + '</b></div>';
     }).join('');
+  }
+
+  var zero = e.rows.filter(function (r) { return r.noPrice; });
+  var zbox = $('#zeroPrice');
+  if (zbox) {
+    zbox.classList.toggle('off', !zero.length);
+    if (zero.length) {
+      zbox.textContent = 'Без цены: ' + zero.map(function (r) { return r.k.toLowerCase(); }).join(', ') +
+        '. Эта работа уйдёт клиенту бесплатно — впиши цену в прайсе ниже.';
+    }
   }
 
   var total = e.sum + ex.sum;
@@ -3316,6 +3592,299 @@ function renderPrices() {
       prices[p[0]] = Number(e.target.value) || 0;
       Store.set(K_PRICES, prices);
       renderCalc(objectTotals());
+    };
+  });
+}
+
+/* ============================================================
+   ОПЛАТА БРИГАДЕ
+   Три способа, потому что объекты разные: где-то платим по позициям,
+   где-то процентом, где-то фиксом за квадрат.
+   ============================================================ */
+var wages = Object.assign({}, DEFAULT_WAGES);
+
+/* Что причитается бригаде — в долларах, с расшифровкой по позициям. */
+function wagesTotal(t, clientSum) {
+  t = t || objectTotals();
+  var pay = S.pay || { mode: 'items', percent: 40, sqm: 5 };
+  var rows = [], sum = 0;
+
+  function add(k, qty, unit, price) {
+    if (!(qty > 0)) return;
+    var s = qty * (Number(price) || 0);
+    rows.push({
+      k: k, qty: qty, unit: unit, price: price, s: s,
+      q: (unit === 'шт' ? qty : num(qty)) + ' ' + unit
+    });
+    sum += s;
+  }
+
+  if (pay.mode === 'percent') {
+    var pc = Number(pay.percent) || 0;
+    sum = (Number(clientSum) || 0) * pc / 100;
+    rows.push({
+      k: 'Работа по объекту', qty: pc, unit: '%', price: 0, s: sum,
+      q: pc + '% от суммы заказа'
+    });
+    return { sum: sum, rows: rows, mode: pay.mode };
+  }
+
+  if (pay.mode === 'sqm') {
+    var per = Number(pay.sqm) || 0;
+    add('Монтаж потолка', t.billed, 'м²', per);
+  } else {
+    add('Монтаж полотна', t.billed, 'м²', wages.canvas);
+    add('Багет обычный', t.prof.normal, 'пог.м', wages.normal);
+    add('Багет парящий', t.prof.float, 'пог.м', wages.float);
+    add('Багет теневой', t.prof.shadow, 'пог.м', wages.shadow);
+    add('Гардина / ниша', t.prof.curtain, 'пог.м', wages.curtain);
+    add('Споты', t.spots, 'шт', wages.spot);
+    add('Люстры', t.lamps, 'шт', wages.lamp);
+    add('Световая линия', t.lineM, 'пог.м', wages.lineM);
+    add('Трековая шина', t.trackM, 'пог.м', wages.trackM);
+  }
+
+  /* доп. работы бригаде платятся всегда по своим расценкам */
+  (S.extras || []).forEach(function (x) {
+    var def = extraById(x.id);
+    if (!def) return;
+    add(def.name, Number(x.qty) || 0, EXTRA_KINDS[def.kind].unit, def.wage || 0);
+  });
+
+  return { sum: sum, rows: rows, mode: pay.mode };
+}
+
+/* Сколько остаётся после выплаты бригаде. Материал сюда не входит:
+   он сидит внутри клиентской цены полотна, отдельно мы его не считаем. */
+function marginTotal(t) {
+  t = t || objectTotals();
+  var client = estimate(t).sum + extrasTotal().sum;
+  var crew = wagesTotal(t, client).sum;
+  return { client: client, crew: crew, left: client - crew,
+           pc: client > 0 ? (client - crew) / client * 100 : 0 };
+}
+
+var K_WAGES = 'cm:wages';
+var naryadMoney = true;   // печатать ли расценки в наряде
+
+/* ============================================================
+   НАРЯД БРИГАДЕ
+   Отдельный документ: объёмы, виды примыканий, чертежи.
+   Клиентских цен здесь нет ни в одном режиме — бригаде видеть
+   их незачем, а всплывёт это ровно один раз и навсегда.
+   ============================================================ */
+async function naryadData() {
+  var t = objectTotals();
+  var mg = marginTotal(t);
+  var w = wagesTotal(t, mg.client);
+  var plans = S.ceilings.map(function (c, i) {
+    if (!c.closed || !c.points.length) return null;
+    var tc = ceilingTotals(c);
+    return {
+      name: c.name || ('Потолок ' + (i + 1)),
+      url: ceilingPlanURL(i),
+      area: num(tc.billed), mode: areaModeName(tc.areaMode),
+      baget: num(tc.baget), spots: tc.spots, lamps: tc.lamps
+    };
+  }).filter(function (p) { return p && p.url; });
+
+  var profs = (function () {
+    var acc = {};
+    S.ceilings.forEach(function (c) {
+      var bt = GEO.profileTotals(c.points, c.walls || [], c.cutouts || []).byType || {};
+      Object.keys(bt).forEach(function (k) { acc[k] = (acc[k] || 0) + bt[k]; });
+    });
+    return Object.keys(acc).map(function (k) {
+      var pr = PROFILES[k];
+      return {
+        name: k.indexOf('custom:') === 0 ? k.slice(7) : (pr ? pr.name : k),
+        gap: pr && pr.gap ? pr.gap : '',
+        m: acc[k]
+      };
+    }).filter(function (r) { return r.m > 0.01; })
+      .sort(function (a, b) { return b.m - a.m; });
+  })();
+
+  return {
+    object: firm.client || 'Объект без названия',
+    date: new Date().toLocaleDateString('ru-RU'),
+    rows: w.rows, sum: w.sum, mode: w.mode,
+    payLabel: PAY_MODES[w.mode] || '',
+    withMoney: naryadMoney,
+    plans: plans, profs: profs,
+    area: num(t.billed), baget: num(t.baget),
+    spots: t.spots, lamps: t.lamps,
+    lineM: num(t.lineM), trackM: num(t.trackM),
+    height: firm.height || ''
+  };
+}
+
+function naryadHTML(d) {
+  d = Object.assign({ rows: [], plans: [], profs: [] }, d);
+  var money2 = function (v) { return money(v); };
+
+  var work = d.withMoney
+    ? '<h3>Работы и расценки</h3><table>' +
+      '<tr><th>Наименование</th><th class="c w-num">Кол-во</th>' +
+      '<th class="c w-unit">Ед.</th><th class="r w-price">Расценка</th><th class="r w-sum">Сумма</th></tr>' +
+      d.rows.map(function (r) {
+        return '<tr><td>' + esc(r.k) + '</td><td class="c">' +
+          (r.unit === 'шт' || r.unit === '%' ? r.qty : num(r.qty)) + '</td>' +
+          '<td class="c">' + r.unit + '</td><td class="r">' +
+          (r.price ? money2(r.price) : '—') + '</td>' +
+          '<td class="r b">' + money2(r.s) + '</td></tr>';
+      }).join('') + '</table>' +
+      '<div class="total"><span class="lab">К ВЫПЛАТЕ БРИГАДЕ</span>' +
+      '<span class="val">' + money2(d.sum) + '</span></div>' +
+      '<div style="text-align:right;color:#666;font-size:11.5px;margin-top:5px">' +
+      esc(d.payLabel) + '</div>'
+    : '<h3>Объём работ</h3><table>' +
+      '<tr><th>Наименование</th><th class="c w-num">Кол-во</th><th class="c w-unit">Ед.</th></tr>' +
+      d.rows.map(function (r) {
+        return '<tr><td>' + esc(r.k) + '</td><td class="c b">' +
+          (r.unit === 'шт' || r.unit === '%' ? r.qty : num(r.qty)) + '</td>' +
+          '<td class="c">' + r.unit + '</td></tr>';
+      }).join('') + '</table>';
+
+  var profs = d.profs.length
+    ? '<h3>Примыкания — что везти</h3><table class="mini">' +
+      d.profs.map(function (p) {
+        return '<tr><td>' + esc(p.name) +
+          (p.gap ? '<br><small style="color:#777">' + esc(p.gap) + '</small>' : '') +
+          '</td><td class="r b">' + num(p.m) + ' пог.м</td></tr>';
+      }).join('') + '</table>'
+    : '';
+
+  var plans = d.plans.length
+    ? '<div class="page"><h2>Чертежи</h2>' +
+      d.plans.map(function (p) {
+        return '<div class="plan"><h3>' + esc(p.name) + '</h3>' +
+          '<img src="' + p.url + '" alt="">' +
+          '<div class="plancap">' + p.area + ' м² (' + p.mode + ') · багет ' + p.baget +
+          ' пог.м · спотов ' + p.spots + ' · люстр ' + p.lamps + '</div></div>';
+      }).join('') + '</div>'
+    : '';
+
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8">' +
+    '<title>Наряд бригаде</title><style>' +
+    '@page{size:A4;margin:14mm}' +
+    'body{font:13px/1.45 ' + FONT + ';color:#111;margin:0;padding:18px}' +
+    '.head{background:#1B2028;color:#fff;border-radius:10px;padding:15px 18px;' +
+    'display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #FF9F1C}' +
+    '.head h1{margin:0;font-size:20px}.head .sub{opacity:.7;font-size:12px;margin-top:3px}' +
+    '.head .no{text-align:right;font-weight:800;color:#FF9F1C}' +
+    'h2{font-size:16px;margin:18px 0 10px}h3{font-size:13.5px;margin:16px 0 7px;color:#333}' +
+    'table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}' +
+    'td,th{overflow:hidden;text-overflow:ellipsis}' +
+    'td.r,th.r{white-space:nowrap;padding-left:10px}' +
+    'th.w-num{width:62px}th.w-unit{width:52px}th.w-price{width:96px}th.w-sum{width:104px}' +
+    'th{background:#22272E;color:#fff;padding:7px 8px;text-align:left;font-weight:700}' +
+    'td{padding:7px 8px;border-bottom:1px solid #E4E7EB}' +
+    '.c{text-align:center}.r{text-align:right}.b{font-weight:700}' +
+    '.mini td{border-bottom:1px solid #EEF0F3}' +
+    '.summary{background:#F4F6F8;border-radius:9px;padding:11px 14px;margin:12px 0;font-size:12.5px}' +
+    '.summary span{display:inline-block;margin-right:18px}' +
+    '.total{margin-top:14px;background:#FFF6E5;border:2px solid #FF9F1C;border-radius:10px;' +
+    'padding:12px 14px;display:flex;justify-content:space-between;align-items:center}' +
+    '.total .lab{font-weight:700;font-size:14px}.total .val{font-size:22px;font-weight:800}' +
+    '.plan{margin:0 0 14px}.plan img{width:100%;border:1px solid #E5E7EB;border-radius:8px}' +
+    '.plancap{font-size:11.5px;color:#666;margin:5px 0 16px;text-align:center}' +
+    '.sign{margin-top:26px;display:flex;justify-content:space-between;font-size:12px;color:#555}' +
+    '.sign div{border-top:1px solid #999;padding-top:6px;width:44%}' +
+    '@media print{.page{page-break-after:always}.page:last-child{page-break-after:auto}}' +
+    '</style></head><body>' +
+    '<div class="page">' +
+    '<div class="head"><div><h1>Наряд бригаде</h1>' +
+    '<div class="sub">' + esc(d.object) + '</div></div>' +
+    '<div class="no">' + d.date + '</div></div>' +
+    '<div class="summary"><span><b>' + d.area + '</b> м²</span>' +
+    '<span>багет <b>' + d.baget + '</b> пог.м</span>' +
+    '<span>спотов <b>' + d.spots + '</b></span>' +
+    '<span>люстр <b>' + d.lamps + '</b></span>' +
+    (Number(d.lineM) > 0 ? '<span>линия <b>' + d.lineM + '</b> м</span>' : '') +
+    (Number(d.trackM) > 0 ? '<span>трек <b>' + d.trackM + '</b> м</span>' : '') +
+    (d.height ? '<span>высота <b>' + esc(d.height) + '</b> м</span>' : '') +
+    '</div>' +
+    work + profs +
+    '<div class="sign"><div>Задание выдал</div><div>Принял бригадир</div></div>' +
+    '</div>' + plans +
+    '</body></html>';
+}
+
+async function printNaryad() {
+  var d = await naryadData();
+  var w = window.open('', '_blank');
+  if (!w) { toast('Браузер заблокировал окно — разреши всплывающие'); return; }
+  w.document.write(naryadHTML(d));
+  w.document.close();
+  setTimeout(function () { try { w.print(); } catch (e) {} }, 400);
+  closeM('mNaryad');
+}
+
+function renderPay() {
+  var pay = S.pay || (S.pay = { mode: 'items', percent: 40, sqm: 5 });
+  $$('[data-pay]').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.pay === pay.mode);
+  });
+  $('#fPercent').classList.toggle('off', pay.mode !== 'percent');
+  $('#fSqm').classList.toggle('off', pay.mode !== 'sqm');
+  $('#payPercent').value = pay.percent;
+  $('#paySqm').value = pay.sqm;
+
+  var t = objectTotals();
+  var mg = marginTotal(t);
+  var w = wagesTotal(t, mg.client);
+
+  $('#wageRows').innerHTML = w.rows.length
+    ? w.rows.map(function (r) {
+        return '<div class="item"><span class="lab">' + esc(r.k) +
+          '<small>' + r.q + (r.price ? ' × ' + priceLabel(r.price) : '') + '</small></span>' +
+          '<span class="val">' + money(r.s) + '</span></div>';
+      }).join('')
+    : '<div class="empty">Построй контур — посчитаем выплату.</div>';
+  $('#wageTotal').textContent = money(w.sum);
+
+  var box = $('#marginBox');
+  if (mg.client > 0) {
+    box.innerHTML = 'Остаётся после бригады<b>' + money(mg.left) + '</b>' +
+      '<small>' + Math.round(mg.pc) + '% от заказа · клиент ' + money(mg.client) +
+      ', бригада ' + money(mg.crew) + '<br>Материал сюда не входит — он внутри цены полотна.</small>';
+    box.classList.remove('off');
+  } else {
+    box.innerHTML = '';
+  }
+}
+
+function setPayMode(m) {
+  pushUndo();
+  S.pay.mode = m;
+  refreshAll();
+}
+
+function renderWageForm() {
+  $('#wageForm').innerHTML = PRICE_LABELS.map(function (p) {
+    return '<div class="field"><label for="wg_' + p[0] + '">' + p[1] + '</label>' +
+      '<input id="wg_' + p[0] + '" class="num" type="number" min="0" step="0.5" inputmode="decimal" value="' +
+      (wages[p[0]] != null ? wages[p[0]] : 0) + '"></div>';
+  }).join('');
+  PRICE_LABELS.forEach(function (p) {
+    $('#wg_' + p[0]).oninput = function (e) {
+      wages[p[0]] = Number(e.target.value) || 0;
+      Store.set(K_WAGES, wages);
+      renderPay();
+    };
+  });
+  $('#wageExtras').innerHTML = extrasCatalog.map(function (x, i) {
+    return '<div class="field"><label for="wx_' + i + '">' + esc(x.name) +
+      ' <span style="color:var(--dim)">(' + EXTRA_KINDS[x.kind].unit + ')</span></label>' +
+      '<input id="wx_' + i + '" class="num" type="number" min="0" step="0.5" inputmode="decimal" value="' +
+      (x.wage || 0) + '"></div>';
+  }).join('');
+  extrasCatalog.forEach(function (x, i) {
+    $('#wx_' + i).oninput = function (e) {
+      x.wage = Number(e.target.value) || 0;
+      Store.set(K_EXTRAS, extrasCatalog);
+      renderPay();
     };
   });
 }
@@ -3575,6 +4144,7 @@ function collect() {
     ceilings: S.ceilings,
     extras: S.extras || [],
     rulers: S.rulers || [],
+    pay: S.pay || null,
     rooms: S.ceilings.length,
     saved: new Date().toISOString(),
     area: +num(t.net), baget: +num(t.baget),
@@ -3642,6 +4212,7 @@ function loadMeasure(r) {
   S.ci = 0;
   S.extras = Array.isArray(r.extras) ? r.extras : [];
   S.rulers = Array.isArray(r.rulers) ? r.rulers : [];
+  S.pay = r.pay || { mode: 'items', percent: 40, sqm: 5 };
   S.rulerFrom = null;
   S.entry = { on: false, idx: -1 };
   clearSel(); S.pending = null;
@@ -3737,6 +4308,43 @@ function exportJSON() {
   download((S.name || 'zamer').replace(/[^\wа-яА-Я\-]+/g, '_') + '.json',
     new Blob([JSON.stringify(collect(), null, 2)], { type: 'application/json' }));
   toast('Файл выгружен');
+}
+
+/**
+ * Чертёж одного потолка картинкой для документа сметы.
+ * Клиент и бригада должны видеть, за какой именно потолок платят.
+ */
+function ceilingPlanURL(ci, W, H) {
+  W = W || 1000; H = H || 700;
+  var was = S.ci;
+  S.ci = ci;
+  var url = '';
+  try {
+    var pts = S.points;
+    if (!pts || pts.length < 2) return '';
+    var b = GEO.bbox(pts);
+    var pad = 88;
+    var z = Math.min((W - pad * 2) / Math.max(b.w, 0.5), (H - pad * 2) / Math.max(b.h, 0.5));
+    var v = { zoom: z, ox: b.x + b.w / 2 - (W / 2) / z, oy: b.y + b.h / 2 - (H / 2) / z };
+    var c2 = document.createElement('canvas');
+    c2.width = W; c2.height = H;
+    var g2 = c2.getContext('2d');
+
+    /* печатают на белом — рисуем светлой палитрой и только этот потолок */
+    var palWas = THEME.pal, themeWas = THEME.now;
+    THEME.pal = CANVAS_PAL.light; THEME.now = 'light';
+    try {
+      render(g2, W, H, v, { scaleBar: false, others: false });
+    } finally {
+      THEME.pal = palWas; THEME.now = themeWas;
+    }
+    url = c2.toDataURL('image/png');
+  } catch (e) {
+    url = '';
+  } finally {
+    S.ci = was;
+  }
+  return url;
 }
 
 function exportPNG() {
@@ -3978,6 +4586,33 @@ $('#arOk').onclick = function () {
   applyAreaMode(m);
 };
 
+$$('[data-pay]').forEach(function (b) {
+  b.onclick = function () { setPayMode(b.dataset.pay); };
+});
+$('#payPercent').oninput = function (e) {
+  S.pay.percent = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+  renderPay();
+};
+$('#paySqm').oninput = function (e) {
+  S.pay.sqm = Number(e.target.value) || 0;
+  renderPay();
+};
+$('#aWagePrices').onclick = function () { renderWageForm(); openM('mWages'); };
+$('#aNaryad').onclick = function () {
+  if (!allPoints().length) { toast('Сначала построй контур'); return; }
+  openM('mNaryad');
+};
+$('#nrPrint').onclick = printNaryad;
+$('#nrPng').onclick = exportNaryadPNG;
+$('#nrMoney').onclick = function () {
+  naryadMoney = true;
+  $('#nrMoney').classList.add('on'); $('#nrPlain').classList.remove('on');
+};
+$('#nrPlain').onclick = function () {
+  naryadMoney = false;
+  $('#nrPlain').classList.add('on'); $('#nrMoney').classList.remove('on');
+};
+
 $('#aExtraAdd').onclick = openExtraModal;
 $('#aExtraEdit').onclick = openExtraEdit;
 $('#exPick').onchange = extraInfoSync;
@@ -4048,6 +4683,13 @@ $('#fitOk').onclick = function () {
 
 $$('#eyeRow .eye').forEach(function (b) {
   b.onclick = function () { toggleEye(b.dataset.eye); };
+});
+$$('#eyeBar .eyebtn').forEach(function (b) {
+  b.onclick = function (e) {
+    e.stopPropagation();
+    toggleEye(b.dataset.eye);
+    toast((EYE[b.dataset.eye] ? 'Показаны: ' : 'Скрыты: ') + b.title.toLowerCase());
+  };
 });
 $('#aShowAll').onclick = showEverything;
 $('#dgOk').onclick = applyDiagInput;
@@ -4348,6 +4990,9 @@ function renderEyes() {
   $$('#eyeRow .eye').forEach(function (b) {
     b.classList.toggle('on', !!EYE[b.dataset.eye]);
   });
+  $$('#eyeBar .eyebtn').forEach(function (b) {
+    b.classList.toggle('on', !!EYE[b.dataset.eye]);
+  });
 }
 
 function toggleEye(k) {
@@ -4481,6 +5126,19 @@ async function invoiceData() {
   var o = objectTotals();
   var e = estimate(o);
   var ex = extrasTotal();
+  /* по чертежу на каждый потолок — отдельным листом перед сметой */
+  var plans = S.ceilings.map(function (c, i) {
+    if (!c.closed || !c.points.length) return null;
+    var tc = ceilingTotals(c);
+    return {
+      name: c.name || ('Потолок ' + (i + 1)),
+      url: ceilingPlanURL(i),
+      area: num(tc.billed),
+      mode: areaModeName(tc.areaMode),
+      baget: num(tc.baget),
+      spots: tc.spots, lamps: tc.lamps
+    };
+  }).filter(function (p) { return p && p.url; });
   var no = (await Store.get(K_INVNO)) || 0;
   var d = new Date();
   var till = new Date(d.getTime() + (Number(firm.valid) || 7) * 86400000);
@@ -4495,6 +5153,7 @@ async function invoiceData() {
     object: S.name || 'Объект без названия',
     height: S.height,
     rows: e.rows,
+    plans: plans,
     extras: ex.rows,
     sum: e.sum + ex.sum,
     baseSum: e.sum,
@@ -4503,6 +5162,7 @@ async function invoiceData() {
     rate: MONEY.rate,
     inUsd: e.sum + ex.sum,
     net: o.net,
+    billed: o.billed,
     baget: o.baget,
     rooms: o.rooms.filter(function (r) { return r.t.net > 0; }),
     prepay: Number(firm.prepay) || 0,
@@ -4567,10 +5227,16 @@ function invoiceHTML(d) {
     'text-transform:uppercase;letter-spacing:.05em;color:#666}' +
     '.meta{background:#F6F7F9;border-radius:8px;padding:10px 12px;margin-bottom:16px}' +
     '.meta div{margin:2px 0}.meta span{color:#666;display:inline-block;min-width:118px}' +
-    'table{width:100%;border-collapse:collapse;font-size:12.5px}' +
+    'table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}' +
+    'td,th{overflow:hidden;text-overflow:ellipsis}' +
+    'td.r,th.r{white-space:nowrap;padding-left:10px}' +
+    'th.w-num{width:52px}th.w-unit{width:46px}th.w-price{width:96px}th.w-sum{width:104px}' +
     'th{background:#22272E;color:#fff;padding:7px 8px;text-align:left;font-weight:700}' +
     'td{padding:7px 8px;border-bottom:1px solid #E4E7EB}' +
     '.c{text-align:center}.r{text-align:right}.b{font-weight:700}' +
+    '@media print{.page{page-break-after:always}.page:last-child{page-break-after:auto}}' +
+    '.plan{margin:0 0 14px}.plan img{width:100%;border:1px solid #E5E7EB;border-radius:8px}' +
+    '.plancap{font-size:11.5px;color:#666;margin:5px 0 16px;text-align:center}' +
     '.mini td{border-bottom:1px solid #EEF0F3}' +
     '.total{margin-top:14px;background:#FFF6E5;border:2px solid #FF9F1C;border-radius:10px;' +
     'padding:12px 14px;display:flex;justify-content:space-between;align-items:center}' +
@@ -4580,6 +5246,24 @@ function invoiceHTML(d) {
     '.sign div{border-top:1px solid #999;padding-top:6px;width:44%}' +
     '@media print{body{padding:0}.noprint{display:none}}' +
     '</style></head><body>' +
+    /* ЛИСТ 1 — чертежи: по нему работает бригада и его смотрит клиент */
+    ((d.plans && d.plans.length)
+      ? '<div class="page">' +
+        '<div class="top"><div><div class="firm">' + esc(d.firm) + '</div>' +
+        (d.phone ? '<div class="phone">' + esc(d.phone) + '</div>' : '') + '</div>' +
+        '<div class="no"><b>Смета №' + d.no + '</b><div>от ' + d.date + '</div></div></div>' +
+        '<h1>Чертежи потолков</h1>' +
+        d.plans.map(function (p) {
+          return '<div class="plan"><h3>' + esc(p.name) + '</h3>' +
+            '<img src="' + p.url + '" alt="">' +
+            '<div class="plancap">' + p.area + ' м² (' + p.mode + ') · багет ' + p.baget + ' пог.м' +
+            (p.spots ? ' · спотов ' + p.spots : '') +
+            (p.lamps ? ' · люстр ' + p.lamps : '') + '</div></div>';
+        }).join('') +
+        '</div>'
+      : '') +
+    /* ЛИСТ 2 — смета и расчёты */
+    '<div class="page">' +
     '<div class="top"><div><div class="firm">' + esc(d.firm) + '</div>' +
     (d.phone ? '<div class="phone">' + esc(d.phone) + '</div>' : '') + '</div>' +
     '<div class="no"><b>Смета №' + d.no + '</b><div>от ' + d.date + '</div></div></div>' +
@@ -4588,17 +5272,19 @@ function invoiceHTML(d) {
     (d.client ? '<div><span>Клиент:</span>' + esc(d.client) + '</div>' : '') +
     (d.addr ? '<div><span>Адрес:</span>' + esc(d.addr) + '</div>' : '') +
     '<div><span>Объект:</span>' + esc(d.object) + '</div>' +
-    '<div><span>Площадь:</span>' + num(d.net) + ' м²' +
+    '<div><span>Площадь в расчёте:</span>' + num(d.billed != null ? d.billed : d.net) + ' м²' +
       (d.rooms.length > 1 ? ' в ' + d.rooms.length + ' помещениях' : '') + '</div>' +
     '<div><span>Периметр багета:</span>' + num(d.baget) + ' пог.м</div>' +
     '<div><span>Высота потолка:</span>' + num(d.height) + ' м</div>' +
     '</div>' +
-    '<table><tr><th class="c">№</th><th>Наименование</th><th class="c">Кол-во</th>' +
-    '<th class="c">Ед.</th><th class="r">Цена</th><th class="r">Сумма</th></tr>' +
+    '<table><tr><th class="c" style="width:28px">№</th><th>Наименование</th>' +
+    '<th class="c w-num">Кол-во</th>' +
+    '<th class="c w-unit">Ед.</th><th class="r w-price">Цена</th><th class="r w-sum">Сумма</th></tr>' +
     rows + '</table>' +
     (d.extras && d.extras.length
       ? '<h3>Дополнительные работы</h3><table><tr><th>Наименование</th>' +
-        '<th class="c">Кол-во</th><th class="c">Ед.</th><th class="r">Цена</th><th class="r">Сумма</th></tr>' +
+        '<th class="c w-num">Кол-во</th><th class="c w-unit">Ед.</th>' +
+        '<th class="r w-price">Цена</th><th class="r w-sum">Сумма</th></tr>' +
         d.extras.map(function (r) {
           return '<tr><td>' + esc(r.k) + '</td><td class="c">' + r.qty + '</td>' +
             '<td class="c">' + r.unit + '</td><td class="r">' + money(r.price) + '</td>' +
@@ -4620,6 +5306,7 @@ function invoiceHTML(d) {
     '<li>Стоимость может измениться, если после замера меняется конфигурация потолка.</li>' +
     '</ul>' +
     '<div class="sign"><div>Исполнитель</div><div>Заказчик</div></div>' +
+    '</div>' +
     '</body></html>';
 }
 
@@ -4781,6 +5468,101 @@ async function exportInvoicePNG() {
     bumpInvoiceNo(d.no);
     download('smeta-' + d.no + '.png', blob);
     toast('Смета №' + d.no + ' сохранена картинкой');
+  }, 'image/png');
+}
+
+/* Наряд картинкой — чтобы кинуть бригаде в телеграм одним файлом. */
+async function exportNaryadPNG() {
+  if (!allPoints().length) { toast('Сначала построй контур'); return; }
+  var d = await naryadData();
+
+  var W = 1080, pad = 56;
+  var H = 300 + d.rows.length * 46 + (d.withMoney ? 110 : 0) +
+    (d.profs.length ? 90 + d.profs.length * 40 : 0) + 120;
+
+  var cv2 = document.createElement('canvas');
+  cv2.width = W; cv2.height = H;
+  var g = cv2.getContext('2d');
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+
+  /* шапка */
+  g.fillStyle = '#1B2028'; g.fillRect(0, 0, W, 118);
+  g.fillStyle = '#FF9F1C'; g.fillRect(0, 114, W, 4);
+  g.fillStyle = '#FFFFFF'; g.font = '800 32px ' + FONT;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillText('Наряд бригаде', pad, 52);
+  g.font = '400 17px ' + FONT; g.fillStyle = 'rgba(255,255,255,.72)';
+  g.fillText(d.object, pad, 82);
+  g.textAlign = 'right'; g.fillStyle = '#FF9F1C'; g.font = '700 19px ' + MONO;
+  g.fillText(d.date, W - pad, 52);
+
+  var y = 158;
+
+  /* сводка объёмов */
+  g.fillStyle = '#F4F6F8'; roundRect(g, pad, y, W - pad * 2, 62, 10); g.fill();
+  g.textAlign = 'left'; g.fillStyle = '#333'; g.font = '400 18px ' + FONT;
+  var bits = [d.area + ' м²', 'багет ' + d.baget + ' пог.м',
+    'спотов ' + d.spots, 'люстр ' + d.lamps];
+  if (Number(d.lineM) > 0) bits.push('линия ' + d.lineM + ' м');
+  if (Number(d.trackM) > 0) bits.push('трек ' + d.trackM + ' м');
+  if (d.height) bits.push('высота ' + d.height + ' м');
+  g.fillText(bits.join('   ·   '), pad + 20, y + 38);
+  y += 92;
+
+  /* работы */
+  g.fillStyle = '#6B7683'; g.font = '700 17px ' + FONT;
+  g.fillText(d.withMoney ? 'РАБОТЫ И РАСЦЕНКИ' : 'ОБЪЁМ РАБОТ', pad, y);
+  y += 20;
+  d.rows.forEach(function (r) {
+    g.fillStyle = '#111418'; g.font = '600 20px ' + FONT; g.textAlign = 'left';
+    g.fillText(r.k, pad, y + 26);
+    g.fillStyle = '#6B7683'; g.font = '400 16px ' + MONO;
+    g.fillText(r.q, pad, y + 46);
+    if (d.withMoney) {
+      g.fillStyle = '#111418'; g.font = '700 21px ' + MONO; g.textAlign = 'right';
+      g.fillText(money(r.s), W - pad, y + 32);
+    }
+    g.strokeStyle = '#E8EBEF'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(pad, y + 58); g.lineTo(W - pad, y + 58); g.stroke();
+    y += 58;
+  });
+
+  if (d.withMoney) {
+    y += 20;
+    g.fillStyle = '#FFF6E5'; roundRect(g, pad, y, W - pad * 2, 74, 12); g.fill();
+    g.strokeStyle = '#FF9F1C'; g.lineWidth = 3;
+    roundRect(g, pad, y, W - pad * 2, 74, 12); g.stroke();
+    g.fillStyle = '#7A4E00'; g.font = '700 21px ' + FONT; g.textAlign = 'left';
+    g.fillText('К ВЫПЛАТЕ', pad + 22, y + 40);
+    g.fillStyle = '#111418'; g.font = '800 32px ' + MONO; g.textAlign = 'right';
+    g.fillText(money(d.sum), W - pad - 22, y + 40);
+    y += 96;
+  }
+
+  /* примыкания с подсказкой по зазору */
+  if (d.profs.length) {
+    y += 16;
+    g.textAlign = 'left'; g.fillStyle = '#6B7683'; g.font = '700 17px ' + FONT;
+    g.fillText('ПРИМЫКАНИЯ — ЧТО ВЕЗТИ', pad, y);
+    y += 22;
+    d.profs.forEach(function (p) {
+      g.fillStyle = '#111418'; g.font = '600 19px ' + FONT; g.textAlign = 'left';
+      g.fillText(p.name, pad, y + 22);
+      if (p.gap) {
+        g.fillStyle = '#8A94A0'; g.font = '400 14px ' + FONT;
+        g.fillText(p.gap, pad, y + 40);
+      }
+      g.fillStyle = '#111418'; g.font = '700 19px ' + MONO; g.textAlign = 'right';
+      g.fillText(num(p.m) + ' пог.м', W - pad, y + 26);
+      y += 40;
+    });
+  }
+
+  cv2.toBlob(function (blob) {
+    if (!blob) { toast('Не удалось собрать наряд'); return; }
+    download('naryad-' + d.date.replace(/\./g, '-') + '.png', blob);
+    toast('Наряд сохранён картинкой');
+    closeM('mNaryad');
   }, 'image/png');
 }
 
@@ -5179,6 +5961,9 @@ if (window.matchMedia) {
 
   var ex = await Store.get(K_EXTRAS);
   if (Array.isArray(ex) && ex.length) extrasCatalog = ex;
+
+  var wg = await Store.get(K_WAGES);
+  if (wg) wages = Object.assign({}, DEFAULT_WAGES, wg);
 
   var cp = await Store.get(K_CUSTOM);
   if (Array.isArray(cp)) customProfiles = cp;
