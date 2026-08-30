@@ -144,7 +144,11 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
   padding:9px 10px 11px;
 }
 .walkbar.hide{display:none}
-.walkhead{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.walkhead{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.walkof{display:none}
+.readout.off{display:none}
+.walkhead{flex-wrap:nowrap}
+.walkpair{white-space:nowrap}
 .walkpair{
   font-family:var(--mono);font-size:20px;font-weight:800;letter-spacing:.02em;
   color:var(--amberText);flex:0 0 auto;
@@ -156,6 +160,67 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
   display:grid;place-items:center;font-size:15px;flex:0 0 auto;color:var(--dim);
 }
 .walkrow{display:flex;gap:7px;align-items:stretch}
+.walkrow.hide{display:none}
+/* дисплей замера — часть заголовка, отдельная строка не нужна */
+.num.display{flex:1 1 auto;min-width:0;text-align:right;font-size:26px;
+  font-weight:800;background:transparent;border:none;color:var(--amberText);
+  padding:0 4px;font-variant-numeric:tabular-nums}
+/* лента сторон: видно все замеры разом, можно ткнуть любую */
+.sidestrip{display:flex;gap:5px;overflow-x:auto;margin-top:7px;padding-bottom:2px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.sidestrip::-webkit-scrollbar{display:none}
+.sidecard{flex:0 0 auto;min-width:62px;padding:5px 8px;border-radius:9px;
+  background:var(--chip);border:1px solid var(--line);text-align:center;cursor:pointer}
+.sidecard.on{border-color:var(--amber);background:#2A1F10}
+.sidecard.on .sn{color:var(--amber)}
+.sidecard .sn{display:block;font-weight:800;font-size:11px}
+.sidecard .sv{display:block;font-size:12px;font-variant-numeric:tabular-nums;color:var(--txt)}
+.sidecard.empty .sv{color:var(--dim)}
+.buildbtn{width:100%;margin-top:9px;padding:12px;border-radius:12px;font-weight:800;
+  font-size:15px;border:1px solid var(--line);background:var(--chip);color:var(--dim)}
+.buildbtn{font-size:11px;padding:6px;font-weight:600;margin-top:6px}
+.buildbtn.ready{background:transparent;border-color:var(--line);color:var(--dim)}
+/* своя клавиатура: системная закрывает пол-экрана и прыгает */
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+.padkey{background:var(--chip);border:1px solid var(--line);border-radius:10px;
+  padding:7px 0;font-size:17px;font-weight:700;color:var(--txt);
+  -webkit-tap-highlight-color:transparent}
+.padkey:active{background:var(--line)}
+.padkey.dim{font-size:13px;color:var(--dim);font-weight:600}
+.padkey.go{background:var(--amber);border-color:var(--amber);color:#12181F;font-size:21px}
+/* групповое обозначение стен: отметил лишние — задал профиль разом */
+/* угол при построении: видно сразу и правится на месте */
+/* одной строкой, чтобы не накрывать линейку масштаба */
+.anglebar{position:absolute;right:8px;bottom:10px;z-index:6;
+  display:flex;align-items:center;gap:5px;flex-wrap:nowrap;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:6px 8px;box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.anglebar.hide{display:none}
+.anglebar .alab{font-size:13px;font-weight:800;color:var(--dim)}
+.anglebar .aval{font-size:15px;font-variant-numeric:tabular-nums;color:var(--amber);
+  min-width:42px;text-align:right}
+.anglebar .chip{padding:6px 9px;font-size:13px;min-width:0}
+.markinfo{font-size:12px;color:var(--dim);flex:1 1 auto}
+.markactions{display:flex;gap:7px;margin-top:9px;align-items:center}
+.markactions .btn{flex:0 0 auto;padding:10px 13px}
+/* пометка стены — всегда на месте, отдельный режим не нужен */
+.wall-row{position:relative}
+.wall-row .tick{position:absolute;left:9px;top:50%;transform:translateY(-50%);
+  width:26px;height:26px;border-radius:7px;border:1.5px solid var(--line);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;color:var(--dim);background:var(--bg);z-index:2}
+.wall-row.picked .tick{background:var(--amber);border-color:var(--amber);color:#12181F}
+.wall-row.picked{border-color:var(--amber)}
+.wall-row .lab{padding-left:34px}
+#roErr.good{color:#4ADE80}
+#roErr.bad{color:var(--red)}
+/* переключатель сантиметров и метров: угадывать по числу нельзя —
+   «20» это и уступ в 20 см, и стена в 20 м, поэтому спрашиваем явно */
+.btn.unit{flex:0 0 auto;min-width:52px;padding:0 12px;font-weight:800;
+  background:var(--chip);border-color:var(--line);color:var(--amber)}
+.btn.unit.big{min-width:64px;font-size:17px}
+.unitrow{display:flex;gap:8px;align-items:stretch}
+.unitrow .bignum{flex:1 1 auto;min-width:0}
 .walkrow input{
   flex:1;min-width:0;font-family:var(--mono);font-size:24px;font-weight:700;
   text-align:center;padding:11px 8px;
@@ -170,6 +235,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
 
 /* ---------- ЧЕРТЁЖ ---------- */
 .stage{position:relative;flex:1 1 auto;min-height:0;background:var(--paper);overflow:hidden}
+/* пока вводишь размеры, потолок держим на 45% экрана: без него
+   не видно, какую стену меряешь */
+body.entering .stage{flex:0 0 45vh}
+body.entering .walkbar{flex:0 0 auto;overflow-y:auto}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 
 /* приглашение на пустом чертеже */
@@ -400,11 +469,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .warnbox.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.45);color:#FCA5A5}
 .eyebar{position:absolute;right:7px;top:7px;
   display:flex;flex-direction:column;gap:4px;z-index:6}
-.eyebtn{width:46px;height:28px;border-radius:8px;border:1px solid var(--line);
-  background:var(--card);color:var(--dim);font-size:10px;font-weight:700;line-height:1;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;
-  opacity:.5;box-shadow:0 2px 8px rgba(0,0,0,.28)}
-.eyebtn.on{opacity:1;color:var(--txt);border-color:var(--amber)}
+/* кнопки видимости не должны спорить с чертежом: мелкие и приглушённые */
+.eyebtn{width:38px;height:24px;border-radius:7px;border:1px solid transparent;
+  background:transparent;color:var(--dim);font-size:9.5px;font-weight:700;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.42}
+.eyebtn.on{opacity:.85;color:var(--txt)}
+.eyebtn:active{background:var(--chip)}
 .eyes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .eye{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);
   border-radius:8px;padding:6px 9px;color:var(--dim);font-size:11.5px;font-weight:600;cursor:pointer}
@@ -442,23 +512,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
     <div class="coachbar hide" id="coach"></div>
 
-    <div class="walkbar hide" id="walk">
-      <div class="walkhead">
-        <span class="walkpair" id="walkPair">A–B</span>
-        <span class="walkof" id="walkOf"></span>
-        <button class="walkclose" id="walkStop" aria-label="Закончить обход">✕</button>
-      </div>
-      <div class="walkrow">
-        <input id="walkVal" class="num" type="number" step="0.01" min="0.05"
-               inputmode="decimal" placeholder="0.00" aria-label="Длина стены в метрах">
-        <button class="btn" id="walkSkip">Пропустить</button>
-        <button class="btn amber" id="walkNext">Дальше</button>
-      </div>
-      <div class="walkdots" id="walkDots"></div>
-    </div>
 
     <section class="stage">
       <canvas id="cv"></canvas>
+      <div class="anglebar hide" id="angleBar">
+        <span class="alab"><b id="angleWho">B</b></span>
+        <b class="aval" id="angleVal">—</b>
+        <button class="chip" data-ang="90">90</button>
+        <button class="chip" data-ang="135">135</button>
+        <button class="chip" data-ang="270">270</button>
+        <button class="chip" id="angleOwn">…</button>
+      </div>
   <div class="eyebar" id="eyeBar">
     <button class="eyebtn on" data-eye="dims" title="Размеры">Разм</button>
     <button class="eyebtn on" data-eye="diag" title="Диагонали">Диаг</button>
@@ -474,11 +538,47 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       </div>
     </section>
 
+    <div class="walkbar hide" id="walk">
+      <div class="walkhead">
+        <span class="walkpair" id="walkPair">A–B</span>
+        <input id="walkVal" class="num display" type="text" inputmode="none" readonly
+               placeholder="0" aria-label="Длина стены">
+        <span class="walkof" id="walkOf"></span>
+        <button class="walkclose" id="walkStop" aria-label="Закончить обход">✕</button>
+      </div>
+      <div class="walkrow hide">
+        <button class="btn unit" id="walkUnit">м</button>
+        <button class="btn" id="walkSkip">Пропустить</button>
+        <button class="btn amber" id="walkNext">Дальше</button>
+      </div>
+      <div class="sidestrip" id="sideStrip"></div>
+      <div class="pad" id="pad">
+        <button class="padkey" data-k="1">1</button>
+        <button class="padkey" data-k="2">2</button>
+        <button class="padkey" data-k="3">3</button>
+        <button class="padkey dim" data-k="back">⌫</button>
+        <button class="padkey" data-k="4">4</button>
+        <button class="padkey" data-k="5">5</button>
+        <button class="padkey" data-k="6">6</button>
+        <button class="padkey go" data-k="next">→</button>
+        <button class="padkey" data-k="7">7</button>
+        <button class="padkey" data-k="8">8</button>
+        <button class="padkey" data-k="9">9</button>
+        <button class="padkey dim" data-k="dot">.</button>
+        <button class="padkey dim" data-k="unit">см</button>
+        <button class="padkey" data-k="0">0</button>
+        <button class="padkey dim" data-k="skip">далее</button>
+        <button class="padkey dim" data-k="angle">угол</button>
+      </div>
+      <button class="buildbtn" id="buildBtn">Построить чертёж</button>
+    </div>
+
     <div class="readout">
       <div><span id="roAreaLab">Площадь</span><b class="num" id="roArea">0.00</b></div>
       <div><span>Багет</span><b class="num" id="roPeri">0.00</b></div>
       <div><span>Углы</span><b class="num" id="roPts">0</b></div>
       <div><span>Свет</span><b class="num" id="roLight">0</b></div>
+      <div id="roErrBox" class="off"><span>Погр.</span><b class="num" id="roErr">—</b></div>
     </div>
 
   </div>
@@ -513,7 +613,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <button class="btn sm danger" id="aClear">Очистить</button>
           </div>
           <div class="row wrap" style="margin-top:10px">
-            <button class="chip" id="tgSnap">Прямые углы: вкл</button>
+            <button class="chip" id="tgSnap">Вести стены по осям: выкл</button>
             <button class="chip" id="tgGrid">Шаг 5 см: вкл</button>
           </div>
           <div class="eyes" id="eyeRow">
@@ -576,7 +676,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
         <div class="block">
           <div class="eyebrow">Стены и профиль</div>
           <div class="list" id="wallList"></div>
-          <div class="hintline">Нажми на стену в списке или на чертеже. Длину можно ввести точно — контур перестроится.</div>
+          <div class="markactions off" id="markActions">
+            <span class="markinfo" id="markInfo"></span>
+            <button class="btn" id="markAll">Все</button>
+            <button class="btn" id="markNone">Снять</button>
+            <button class="btn amber" id="markApply">Профиль</button>
+          </div>
+          <div class="hintline">Нажми на стену — размер и профиль. Пометь галочкой несколько — задашь им профиль разом.</div>
         </div>
         <div class="block">
           <div class="eyebrow">Погонаж по типам</div>
@@ -922,12 +1028,26 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
 </div>
 
+<div class="veil off" id="mMarkProf">
+  <div class="modal">
+    <h2 id="markProfTitle">Профиль для стен</h2>
+    <p class="sub">Выбранный профиль встанет на все отмеченные стены.</p>
+    <div id="markProf"></div>
+    <div class="grid2" style="margin-top:10px">
+      <button class="btn ghost" data-close="mMarkProf">Отмена</button>
+    </div>
+  </div>
+</div>
+
 <div class="veil off" id="mLen">
   <div class="modal">
     <h2 id="lenTitle">Длина стены</h2>
     <p class="sub" id="lenSub"></p>
-    <div class="field"><label for="lenVal">Длина, м</label>
-      <input id="lenVal" class="bignum num" type="number" step="0.01" min="0.05" inputmode="decimal"></div>
+    <div class="field"><label for="lenVal" id="lenUnitLabel">Длина, м</label>
+      <div class="unitrow">
+        <input id="lenVal" class="bignum num" type="text" inputmode="decimal">
+        <button class="btn unit big" id="lenUnit" title="Переключить сантиметры и метры">м</button>
+      </div></div>
     <div class="field"><label>Профиль на этой стене</label>
       <div id="lenProf"></div>
       <div class="hintline" id="lenGap"></div></div>
@@ -1414,6 +1534,134 @@ var GEO = (function () {
     return { points: out, gap: dist(was, last) };
   }
 
+  /**
+   * Выпрямление наброска: стену, отклонённую от оси меньше чем на maxDeg,
+   * прижимаем к горизонтали или вертикали. Допуск по УГЛУ, а не по
+   * расстоянию — набросок пальцем на длинной стене уезжает на полметра,
+   * оставаясь при этом почти прямым.
+   * Стена, наклонённая сильнее, считается настоящим скосом и не трогается.
+   */
+  function straighten(pts, maxDeg) {
+    maxDeg = maxDeg == null ? 22 : maxDeg;
+    var n = pts.length;
+    var out = pts.map(function (p) { return { x: p.x, y: p.y }; });
+    if (n < 3) return { points: out, changed: 0, skewed: 0 };
+
+    /* ось каждой стены: 'h', 'v' или null (настоящий скос) */
+    var axis = [], skewed = 0;
+    for (var i = 0; i < n; i++) {
+      var a = pts[i], b = pts[(i + 1) % n];
+      var dx = b.x - a.x, dy = b.y - a.y;
+      if (!dx && !dy) { axis.push(null); continue; }
+      var deg = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI);
+      if (deg > 90) deg = 180 - deg;          // 0 = горизонталь, 90 = вертикаль
+      if (deg <= maxDeg) axis.push('h');
+      else if (deg >= 90 - maxDeg) axis.push('v');
+      else { axis.push(null); skewed++; }
+    }
+
+    /* ведём цепочку от первой вершины: каждая следующая садится на ось */
+    for (var k = 0; k < n - 1; k++) {
+      if (axis[k] === 'h') out[k + 1].y = out[k].y;
+      else if (axis[k] === 'v') out[k + 1].x = out[k].x;
+    }
+
+    /* замыкающая стена: подгоняем последнюю вершину, чтобы контур сошёлся */
+    var lastAx = axis[n - 1], penAx = axis[n - 2];
+    var last = out[n - 1], first = out[0], pen = out[n - 2];
+    if (lastAx === 'h' && penAx === 'v') { last.y = first.y; last.x = pen.x; }
+    else if (lastAx === 'v' && penAx === 'h') { last.x = first.x; last.y = pen.y; }
+    else if (lastAx === 'h') last.y = first.y;
+    else if (lastAx === 'v') last.x = first.x;
+
+    var changed = 0;
+    for (var m = 0; m < n; m++) {
+      if (Math.abs(out[m].x - pts[m].x) > 1e-6 ||
+          Math.abs(out[m].y - pts[m].y) > 1e-6) changed++;
+    }
+    return { points: out, changed: changed, skewed: skewed };
+  }
+
+  /**
+   * СБОРКА ЧЕРТЕЖА ПО ЗАМЕРАМ.
+   *
+   * Набросок задаёт только форму: сколько углов и куда поворачивает
+   * каждая стена. Длины берутся из замеров. Чертёж собирается заново
+   * от первой вершины, а не подгоняется по частям — поэтому ошибка
+   * одной стены не разъезжается на соседние.
+   *
+   * lens[i] — замер стены i в метрах (null, если не введена).
+   * Стена без замера сохраняет длину из наброска.
+   *
+   * Возвращает:
+   *   points  — собранный контур
+   *   gap     — на сколько метров не сошёлся контур (невязка)
+   *   errPct  — та же невязка в процентах от периметра
+   *   ok      — сошёлся ли в пределах 1 см
+   */
+  function rebuild(pts, lens, maxDeg) {
+    maxDeg = maxDeg == null ? 22 : maxDeg;
+    var n = pts.length;
+    if (n < 3) return { points: pts.slice(), gap: 0, errPct: 0, ok: true };
+
+    /* направление каждой стены из наброска; почти прямые садятся на ось */
+    var dirs = [];
+    for (var i = 0; i < n; i++) {
+      var a = pts[i], b = pts[(i + 1) % n];
+      var ang = Math.atan2(b.y - a.y, b.x - a.x);
+      var deg = ang * 180 / Math.PI;
+      var snapped = Math.round(deg / 90) * 90;         // ближайшая ось
+      var diff = Math.abs(deg - snapped);
+      if (diff > 180) diff = 360 - diff;
+      dirs.push(diff <= maxDeg ? snapped * Math.PI / 180 : ang);
+    }
+
+    /* откладываем длины по этим направлениям от первой вершины */
+    var out = [{ x: pts[0].x, y: pts[0].y }];
+    var per = 0;
+    for (var k = 0; k < n - 1; k++) {
+      var L = (lens && lens[k] > 0) ? lens[k] : dist(pts[k], pts[(k + 1) % n]);
+      per += L;
+      out.push({ x: out[k].x + Math.cos(dirs[k]) * L,
+                 y: out[k].y + Math.sin(dirs[k]) * L });
+    }
+    var lastL = (lens && lens[n - 1] > 0) ? lens[n - 1] : dist(pts[n - 1], pts[0]);
+    per += lastL;
+
+    /* куда пришла бы последняя стена, и куда должна была прийти */
+    var end = { x: out[n - 1].x + Math.cos(dirs[n - 1]) * lastL,
+                y: out[n - 1].y + Math.sin(dirs[n - 1]) * lastL };
+    var gap = dist(end, out[0]);
+
+    return {
+      points: out,
+      gap: gap,
+      errPct: per > 0 ? (gap / per) * 100 : 0,
+      ok: gap <= 0.01
+    };
+  }
+
+  /**
+   * Развернуть точку j вокруг вершины i так, чтобы угол при i стал want.
+   * Длина стены i–j сохраняется — меняется только направление.
+   * Нужно при построении: угол виден сразу и правится на месте.
+   */
+  function setAngleAt(pts, i, want) {
+    var n = pts.length;
+    if (n < 3 || !(want > 0) || want >= 360) return null;
+    var out = pts.map(function (p) { return { x: p.x, y: p.y }; });
+    var prev = (i - 1 + n) % n, next = (i + 1) % n;
+    var b = out[i], a = out[prev], c = out[next];
+    var L = dist(b, c);
+    if (L < 1e-6) return null;
+    var A = Math.atan2(a.y - b.y, a.x - b.x);
+    /* какая сторона внутренняя — определяет обход контура, как и в angleAt */
+    var sign = signedArea(pts) > 0 ? -1 : 1;
+    var target = A + sign * want * Math.PI / 180;
+    out[next] = { x: b.x + Math.cos(target) * L, y: b.y + Math.sin(target) * L };
+    return { points: out };
+  }
+
   /** Все диагонали между несмежными вершинами. */
   /* Лежит ли отрезок между углами i и j внутри фигуры.
      Такую диагональ замерщик реально протянет рулеткой, не упираясь в стену. */
@@ -1585,7 +1833,7 @@ var GEO = (function () {
      профиля — видов полтора десятка, цена у них общая.
      byType — подробная разбивка, она уходит в смету и сводку. */
   function profileTotals(pts, walls, cutouts) {
-    var t = { normal: 0, float: 0, shadow: 0, curtain: 0 };
+    var t = { normal: 0, float: 0, shadow: 0, curtain: 0, divider: 0 };
     var byType = {};
     if (pts && pts.length > 2) {
       for (var i = 0; i < pts.length; i++) {
@@ -1618,7 +1866,9 @@ var GEO = (function () {
     controlDiagonals: controlDiagonals, diagInside: diagInside,
     rectPieces: rectPieces, segDist: segDist,
     contains: contains, selfIntersects: selfIntersects, snapDir: snapDir, snapGrid: snapGrid,
-    applyWallLength: applyWallLength, orthogonalize: orthogonalize, diagonals: diagonals,
+    applyWallLength: applyWallLength, orthogonalize: orthogonalize, straighten: straighten,
+    rebuild: rebuild, angleAt: angleAt, setAngleAt: setAngleAt,
+    diagonals: diagonals,
     letter: letter, profileTotals: profileTotals, cutoutArea: cutoutArea,
     bulgeOf: bulgeOf, arcInfo: arcInfo, segmentArea: segmentArea,
     bulgeFrom3: bulgeFrom3, arcPoints: arcPoints, flatten: flatten
@@ -1640,14 +1890,18 @@ var GEO = (function () {
    ============================================================ */
 var PROFILES = {
   /* --- по стене --- */
-  normal:   { name: 'Обычный',            short: 'Обычн.',   group: 'wall', price: 'normal',
+  normal:   { name: 'ПВХ багет простой',  short: 'ПВХ',      group: 'wall', price: 'normal',
               color: '#5B6673', dark: '#9AA7B5', gap: 'без зазора, гарпун + заглушка' },
   shadow:   { name: 'Теневой ПВХ',        short: 'Теневой',  group: 'wall', price: 'shadow',
               color: '#2B3440', dark: '#7E8CA0', gap: 'зазор 5–6 мм' },
   shadowAl: { name: 'Теневой алюминий',   short: 'Тен. алюм.', group: 'wall', price: 'shadow',
               color: '#11161D', dark: '#5E6C80', gap: 'зазор 5–6 мм, чёрный профиль' },
-  eurokraab:{ name: 'Еврокраб',           short: 'Еврокраб', group: 'wall', price: 'shadow',
+  /* «Еврокраб» и «теневой краб» — одно и то же, держим одной кнопкой.
+     Старые замеры с ключом eurokraab открываются как были. */
+  eurokraab:{ name: 'Теневой краб',        short: 'Тен. краб', group: 'wall', price: 'shadow',
               color: '#000000', dark: '#4A5666', gap: 'зазор 6 мм, алюминий', bold: true },
+  normalAl: { name: 'Алюминиевый простой', short: 'Алюм.',    group: 'wall', price: 'normal',
+              color: '#8794A3', dark: '#C3CDD9', gap: 'без зазора, алюминиевый багет' },
   float:    { name: 'Парящий',            short: 'Паря­щий',  group: 'wall', price: 'float',
               color: '#FF9F1C', dark: '#FFB861', gap: 'ниша ~30 мм под ленту' },
   floatBig: { name: 'Парящий большой',    short: 'Паря­щий+', group: 'wall', price: 'float',
@@ -1660,10 +1914,18 @@ var PROFILES = {
               color: '#F97316', dark: '#FFA45C', gap: 'стык с гипсокартоном' },
 
   /* --- гардины и ниши --- */
-  pk14:     { name: 'Гардина ПК-14',      short: 'ПК-14',    group: 'curtain', price: 'curtain',
+  pk14:     { name: 'ПК-14 однорядная',   short: 'ПК-14',    group: 'curtain', price: 'curtain',
               color: '#12B5A5', dark: '#2FD4C2', gap: 'скрытая, ниша ~4,5 см' },
-  pk15:     { name: 'Гардина ПК-15',      short: 'ПК-15',    group: 'curtain', price: 'curtain',
+  pk14_2:   { name: 'ПК-14 двухрядная',   short: 'ПК-14/2',  group: 'curtain', price: 'curtain',
+              color: '#12B5A5', dark: '#2FD4C2', gap: 'скрытая, два ряда' },
+  pk14_3:   { name: 'ПК-14 трёхрядная',   short: 'ПК-14/3',  group: 'curtain', price: 'curtain',
+              color: '#12B5A5', dark: '#2FD4C2', gap: 'скрытая, три ряда' },
+  pk15:     { name: 'ПК-15 однорядная',   short: 'ПК-15',    group: 'curtain', price: 'curtain',
               color: '#0E9C8E', dark: '#4EE0D0', gap: 'со ступенькой, опуск 7–8 см' },
+  pk15_2:   { name: 'ПК-15 двухрядная',   short: 'ПК-15/2',  group: 'curtain', price: 'curtain',
+              color: '#0E9C8E', dark: '#4EE0D0', gap: 'со ступенькой, два ряда' },
+  pk15_3:   { name: 'ПК-15 трёхрядная',   short: 'ПК-15/3',  group: 'curtain', price: 'curtain',
+              color: '#0E9C8E', dark: '#4EE0D0', gap: 'со ступенькой, три ряда' },
   pk12:     { name: 'Гардина ПК-12',      short: 'ПК-12',    group: 'curtain', price: 'curtain',
               color: '#0A8478', dark: '#6EEADC', gap: 'трёхрядная, опуск 7–8 см' },
   nicheCut: { name: 'Ниша-обрыв',         short: 'Ниша обр.', group: 'curtain', price: 'curtain',
@@ -1672,6 +1934,17 @@ var PROFILES = {
               color: '#0369A1', dark: '#5AB8E8', gap: 'полотно уходит внутрь стенкой' },
   cornice:  { name: 'Накладной карниз',   short: 'Карниз',   group: 'curtain', price: 'curtain',
               color: '#15803D', dark: '#7CD992', gap: 'поверх потолка, 5–7 см' },
+
+  /* --- разделители полотна ---
+     Швы Зик не считает: полотно делится разделителем. */
+  divShadow:{ name: 'Теневой разделитель', short: 'Раздел. тен.', group: 'divider', price: 'divider',
+              color: '#334155', dark: '#94A3B8', gap: 'теневой стык двух полотен' },
+  divIns:   { name: 'Со вставкой',         short: 'Раздел. вст.', group: 'divider', price: 'divider',
+              color: '#475569', dark: '#A8B6C6', gap: 'обычный разделитель со вставкой' },
+  divInsAl: { name: 'Со вставкой алюм.',   short: 'Раздел. алюм.', group: 'divider', price: 'divider',
+              color: '#1E293B', dark: '#7D8CA0', gap: 'алюминиевый, со вставкой' },
+  divSlot:  { name: 'Слот-система',        short: 'Слот',     group: 'divider', price: 'divider',
+              color: '#0F172A', dark: '#6B7A90', gap: 'слот-система как разделение' },
 
   /* --- своё --- */
   custom:   { name: 'Свой вариант',       short: 'Своё',     group: 'other', price: 'normal',
@@ -1684,13 +1957,18 @@ var PRICE_GROUPS = {
   normal:  'Багет обычный',
   float:   'Багет парящий',
   shadow:  'Багет теневой',
-  curtain: 'Гардина / ниша'
+  curtain: 'Гардина / ниша',
+  divider: 'Разделитель'
 };
 
 /* Порядок кнопок в модалке — самое ходовое сверху. */
 var PROFILE_ORDER = {
-  wall: ['normal', 'shadow', 'shadowAl', 'eurokraab', 'float', 'floatBig', 'round', 'clip', 'level'],
-  curtain: ['pk14', 'pk15', 'pk12', 'nicheCut', 'nicheFold', 'cornice'],
+  /* пять ходовых — их видно сразу, остальное ниже */
+  wall: ['float', 'eurokraab', 'shadow', 'normal', 'normalAl'],
+  divider: ['divShadow', 'divIns', 'divInsAl', 'divSlot'],
+  curtain: ['pk14', 'pk14_2', 'pk14_3', 'pk15', 'pk15_2', 'pk15_3', 'pk12',
+            'nicheCut', 'nicheFold', 'cornice'],
+  rare: ['shadowAl', 'floatBig', 'round', 'clip', 'level'],
   other: ['custom']
 };
 
@@ -1768,6 +2046,29 @@ var DEFAULT_MONEY = {
 };
 var MONEY = Object.assign({}, DEFAULT_MONEY);
 
+/* Единица ввода размеров: 'm' — метры (4.20), 'cm' — сантиметры (420).
+   По числу не угадать («20» — это уступ 20 см или стена 20 м?),
+   поэтому единица выбирается кнопкой и запоминается. */
+var UNITS = { mode: 'm' };
+var UNIT_KEY = 'cm:units';
+
+function unitLabel() { return UNITS.mode === 'cm' ? 'см' : 'м'; }
+
+/** строка из поля -> метры; null, если не число */
+function unitToM(raw) {
+  var s = String(raw == null ? '' : raw).trim().replace(',', '.');
+  if (!s) return null;
+  var v = Number(s);
+  if (!isFinite(v) || v <= 0) return null;
+  return UNITS.mode === 'cm' ? v / 100 : v;
+}
+
+/** метры -> строка для поля в текущих единицах */
+function unitFromM(m) {
+  if (!(m > 0)) return '';
+  return UNITS.mode === 'cm' ? String(Math.round(m * 100)) : m.toFixed(2);
+}
+
 /* Цены в долларах за единицу. */
 var DEFAULT_PRICES = {
   canvas:   14,    // $ за м² полотна с работой
@@ -1775,6 +2076,7 @@ var DEFAULT_PRICES = {
   float:    6,
   shadow:   5,
   curtain:  3.5,
+  divider:  0,     // вписывается вручную в прайсе
   spot:     2.8,   // $ за точку
   lamp:     4,
   lineM:    9.5,   // $ за пог.м световой линии
@@ -1793,6 +2095,7 @@ var DEFAULT_WAGES = {
   float:    2.5,
   shadow:   2,
   curtain:  1.5,
+  divider:  0,     // вписывается вручную в расценках бригады
   spot:     1,     // $ за точку
   lamp:     1.5,
   lineM:    3.5,
@@ -1843,7 +2146,10 @@ function newCeiling(name) {
     name: name || 'Потолок',
     points: [],        // метры
     closed: false,
-    walls: [],         // {type, measured}
+    /* собран ли чертёж по замерам: пока false — на холсте набросок,
+       его длины и диагонали ничего не значат */
+    built: false,
+    walls: [],         // {type, len, measured}
     lights: [],        // {kind,x,y[,x2,y2]}
     cutouts: [],       // {x,y,w,h} — левый верхний угол в метрах
     /* Площадь для сметы. Полотно кроится прямоугольником, обрезки идут
@@ -1872,8 +2178,11 @@ var S = {
   rulers: [],         // произвольные замеры: [{x1,y1,x2,y2}]
   rulerFrom: null,    // первая точка текущего замера
   tool: 'select',
-  ortho: true,
-  grid: 0.05,
+  /* Холст — чистый лист: точка встаёт туда, куда ткнул пальцем.
+     Прижим к осям и к сетке мешал рисовать; вместо него контур
+     выпрямляется целиком в момент замыкания. */
+  ortho: false,
+  grid: 0,
   sel: { wall: -1, vertex: -1, light: -1, cut: -1 },
   lightKind: 'spot',
   pending: null,     // незавершённая световая линия
@@ -1889,7 +2198,7 @@ function cur() {
   return S.ceilings[S.ci];
 }
 
-['points', 'closed', 'walls', 'lights', 'cutouts'].forEach(function (key) {
+['points', 'closed', 'built', 'walls', 'lights', 'cutouts'].forEach(function (key) {
   Object.defineProperty(S, key, {
     get: function () { return cur()[key]; },
     set: function (v) { cur()[key] = v; },
@@ -2140,9 +2449,19 @@ function fitView(pad) {
   var named = S.walls && S.walls.some(function (w) {
     return w && w.type && w.type !== 'normal';
   });
-  var wide = named ? 74 : 52;
-  var padX = pad == null ? Math.max(wide, Math.min(118, CW * 0.16)) : pad;
-  var padY = pad == null ? Math.max(named ? 44 : 34, Math.min(70, CH * 0.09)) : pad;
+  /* поля равны примерно половине плашки с размером — больше не нужно,
+     иначе чертёж съёживается и на объекте в него не всмотришься */
+  var wide = named ? 58 : 44;
+  var padX = pad == null ? Math.max(wide, Math.min(82, CW * 0.11)) : pad;
+  /* Плашки с размерами висят снаружи контура и имеют постоянный размер
+     в пикселях — поля под них тоже должны считаться в пикселях, а не долей
+     высоты. На низком холсте (сверху панель обхода) нижняя метка иначе
+     срезается краем. */
+  var padY = pad == null
+    ? Math.max(52, Math.min(80, CH * 0.12))
+    : pad;
+  /* но не съедаем больше трети холста — иначе фигура схлопнется */
+  if (pad == null) padY = Math.min(padY, CH * 0.18);
   var pts = S.points.slice();
   S.cutouts.forEach(function (c) {
     pts.push({ x: c.x, y: c.y }, { x: c.x + c.w, y: c.y + c.h });
@@ -2154,10 +2473,16 @@ function fitView(pad) {
     render(); return;
   }
   var b = GEO.bbox(pts);
-  var zx = (CW - padX * 2) / Math.max(b.w, 0.5);
+  /* справа сверху висит столбик кнопок видимости — прячет буквы углов,
+     поэтому чертёж центрируем чуть левее занятой полосы */
+  var eyeW = 0;
+  var bar = document.getElementById('eyeBar');
+  if (bar && bar.offsetWidth) eyeW = bar.offsetWidth + 14;
+
+  var zx = (CW - padX * 2 - eyeW) / Math.max(b.w, 0.5);
   var zy = (CH - padY * 2) / Math.max(b.h, 0.5);
   view.zoom = Math.max(12, Math.min(400, Math.min(zx, zy)));
-  view.ox = b.x + b.w / 2 - (CW / 2) / view.zoom;
+  view.ox = b.x + b.w / 2 - ((CW - eyeW) / 2) / view.zoom;
   view.oy = b.y + b.h / 2 - (CH / 2) / view.zoom;
   render();
 }
@@ -2188,12 +2513,8 @@ function render(g, W, H, v, opt) {
   g.fillStyle = opt.bg || pal().bg;
   g.fillRect(0, 0, W, H);
 
-  /* --- сетка: тонкая 10 см, жирная 1 м --- */
-  if (opt.grid !== false) {
-    var m0 = { x: v.ox, y: v.oy }, m1 = toWorldAt(W, H, v);
-    drawGrid(g, m0, m1, 0.1, pal().grid1, Z, v, 0.6);
-    drawGrid(g, m0, m1, 1.0, pal().grid2, Z, v, 1);
-  }
+  /* Сетки нет: холст — чистый лист, чтобы ничто не тянуло глаз и палец.
+     Масштаб понятен по линейке внизу. */
 
   /* --- соседние потолки: бледно, чтобы видеть квартиру целиком --- */
   if (opt.others !== false && (typeof EYE === 'undefined' || EYE.others)) {
@@ -2264,7 +2585,7 @@ function render(g, W, H, v, opt) {
       var selected = i === S.sel.wall;
       var walking = S.entry.on;
       var isCurrent = walking && i === S.entry.idx;
-      var notYet = walking && !wall.measured && !isCurrent;
+      var notYet = !(wall.len > 0) && !isCurrent;
 
       /* подсветка стены, которую вводим прямо сейчас */
       if (isCurrent) {
@@ -2288,7 +2609,18 @@ function render(g, W, H, v, opt) {
       g.stroke();
       g.setLineDash([]);
     }
-    /* подписи длин — тапаются */
+    /* подписи длин — тапаются.
+       На коротких стенах плашка шире самой стены и налезает на соседнюю,
+       поэтому раскладываем с проверкой: занятое место обходим. */
+    var placedLabels = [];
+    function labelFree(x, y, w, h) {
+      for (var q = 0; q < placedLabels.length; q++) {
+        var r = placedLabels[q];
+        if (Math.abs(x - r.x) * 2 < (w + r.w) + 6 &&
+            Math.abs(y - r.y) * 2 < (h + r.h) + 6) return false;
+      }
+      return true;
+    }
     for (var j = 0; j < cnt; j++) {
       var a2 = pts[j], b2 = pts[(j + 1) % n];
       /* у дуги плашку вешаем на её середину, а не на середину хорды */
@@ -2304,19 +2636,23 @@ function render(g, W, H, v, opt) {
       if (L * Z < 26) continue;
       var w2 = S.walls[j] || {};
       var isCur2 = S.entry.on && j === S.entry.idx;
-      /* пока стену не замерили, показываем букву пары, а не выдуманную длину */
-      var label = (S.entry.on && !w2.measured && !isCur2)
-        ? GEO.letter(j) + '–' + GEO.letter((j + 1) % n) + ' ?'
-        : num(L) + ' м';
+      /* Пока стену не замерили — показываем букву пары, а не выдуманную длину.
+         Нарисованное пальцем не должно выглядеть как снятый размер: на объекте
+         по такой цифре режут полотно. Действует всегда, не только в обходе. */
+      /* Пока чертёж не собран, на стене показываем ЗАМЕР, а не длину
+         наброска: набросок кривой, его цифры ничего не значат. */
+      var unmeasured = !(w2.len > 0) && !isCur2;
+      var label;
+      if (unmeasured) label = GEO.letter(j) + '–' + GEO.letter((j + 1) % n) + ' ?';
+      else if (w2.len > 0) label = unitFromM(w2.len) + ' ' + unitLabel();
+      else label = unitFromM(L) + ' ' + unitLabel();
       /* Второй строкой — какой на стене профиль. Обычный не подписываем:
          он идёт по умолчанию, а чертёж не должен рябить. */
       var wType = w2.type || 'normal';
       var pdef = PROFILES[wType] || PROFILES.normal;
       var sub = '';
-      if (!(S.entry.on && !w2.measured && !isCur2)) {
-        if (wType === 'custom') sub = (w2.custom || 'своё');
-        else if (wType !== 'normal') sub = pdef.short || pdef.name;
-      }
+      if (wType === 'custom') sub = (w2.custom || 'своё');
+      else if (wType !== 'normal') sub = pdef.short || pdef.name;
       if (sub.length > 14) sub = sub.slice(0, 13) + '…';
 
       g.font = '700 12px ' + MONO;
@@ -2331,23 +2667,45 @@ function render(g, W, H, v, opt) {
       /* при включённой линейке вдоль боковых стен идёт размерная цепочка —
          уводим плашку дальше, иначе цифры лягут друг на друга */
       var off = sub ? 22 : 17;
-      var bx = mx + nx * off, by = my + ny * off;
-      if (isCur2)                          g.fillStyle = pal().current;
-      else if (S.entry.on && !w2.measured) g.fillStyle = pal().unmeasured;
-      else if (j === S.sel.wall)           g.fillStyle = pal().sel;
-      else                                 g.fillStyle = pal().labelBg;
-      roundRect(g, bx - tw / 2, by - bh / 2, tw, bh, 7); g.fill();
+      /* Цифра лежит НА линии стены, как на строительном чертеже:
+         овал по центру стены, текст развёрнут вдоль неё. Так чертёж
+         читается сразу, без плашек по бокам. */
+      var bx = mx, by = my;
+      var tries = [0, bh + 6, -(bh + 6), 2 * (bh + 6), -2 * (bh + 6)];
+      for (var q2 = 0; q2 < tries.length; q2++) {
+        var cx2 = mx + nx * tries[q2], cy2 = my + ny * tries[q2];
+        if (labelFree(cx2, cy2, tw, bh)) { bx = cx2; by = cy2; break; }
+      }
+      placedLabels.push({ x: bx, y: by, w: tw, h: bh });
 
-      var hot = isCur2 || j === S.sel.wall || (S.entry.on && !w2.measured);
+      /* текст всегда читается слева направо: вертикальную стену
+         подписываем с поворотом, вверх ногами не пишем */
+      var rot = ang;
+      if (rot > Math.PI / 2) rot -= Math.PI;
+      if (rot < -Math.PI / 2) rot += Math.PI;
+
+      g.save();
+      g.translate(bx, by);
+      g.rotate(rot);
+
+      if (isCur2)                        g.fillStyle = pal().current;
+      else if (unmeasured)               g.fillStyle = pal().unmeasured;
+      else if (j === S.sel.wall)         g.fillStyle = pal().sel;
+      else                               g.fillStyle = pal().labelBg;
+      roundRect(g, -tw / 2, -bh / 2, tw, bh, bh / 2); g.fill();
+
+      var hot = isCur2 || j === S.sel.wall || unmeasured;
+      g.strokeStyle = hot ? 'transparent' : pal().labelEdge || 'transparent';
       g.fillStyle = hot ? '#FFFFFF' : pal().labelText;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '700 12px ' + MONO;
-      g.fillText(label, bx, by + (sub ? -5 : 1));
+      g.fillText(label, 0, sub ? -5 : 1);
       if (sub) {
         g.font = '700 10px ' + FONT;
         g.fillStyle = hot ? '#FFFFFFCC' : profColor(wType);
-        g.fillText(sub, bx, by + 9);
+        g.fillText(sub, 0, 9);
       }
+      g.restore();
     }
   }
 
@@ -2481,15 +2839,28 @@ function render(g, W, H, v, opt) {
   /* --- диагонали: контроль прямоугольности ---
      У прямоугольной комнаты диагонали равны. Расходятся — стены косые,
      и полотно по прямым размерам не сядет. Показываем сразу, автоматом. */
-  if (S.closed && S.points.length >= 4 && showDiag) {
+  /* Диагонали строятся из длин стен. Пока стороны не замерены, они бы
+     показывали цифры, взятые из наброска пальцем — на объекте по такой
+     диагонали проверяют прямоугольность, так что лучше не показывать. */
+  /* Диагонали строятся между точками, положение которых уже известно
+     по замерам. Появляются по ходу ввода, как только есть что мерить. */
+  /* сколько точек уже стоят по замерам: подряд замеренные стены от начала */
+  var known = 0;
+  while (known < (S.walls || []).length && S.walls[known] && S.walls[known].len > 0) known++;
+  var knownPts = known >= (S.walls || []).length ? S.points.length : known + 1;
+
+  if (S.closed && S.points.length >= 4 && showDiag && known >= 2) {
     /* диагонали кусков раскроя: концы бывают и не в углах фигуры */
     var dg = GEO.controlDiagonals(S.points).map(function (d) {
       return {
         A: d.i >= 0 ? S.points[d.i] : d.a,
         B: d.j >= 0 ? S.points[d.j] : d.b,
-        len: d.len, piece: d.piece
+        len: d.len, piece: d.piece,
+        /* диагональ имеет смысл только между точками, которые уже
+           стоят по замерам; до остальных ещё не дошли */
+        ready: (d.i < 0 || d.i < knownPts) && (d.j < 0 || d.j < knownPts)
       };
-    });
+    }).filter(function (d) { return d.ready; });
     /* сравнивать длины можно только у двух диагоналей ОДНОГО куска полотна:
        у разных кусков они и должны отличаться, это не перекос */
     var pair = dg.length === 2 && dg[0].piece === dg[1].piece;
@@ -2812,21 +3183,39 @@ function clearSel() { S.sel = { wall: -1, vertex: -1, light: -1, cut: -1 }; }
    ============================================================ */
 function addPoint(sp) {
   var w = toWorld(sp);
-  var prev = S.points[S.points.length - 1];
+  var n = S.points.length;
+  var prev = S.points[n - 1];
 
-  // замыкание по первой точке
-  if (S.points.length >= 3) {
+  /* Замыкание: тап рядом с первой точкой закрывает контур.
+     Зона крупная — пальцем в мелкую точку не попасть. */
+  if (n >= 3) {
     var s0 = toScreen(S.points[0]);
-    if (Math.hypot(s0.x - sp.x, s0.y - sp.y) < 30) { closeShape(); return; }
+    if (Math.hypot(s0.x - sp.x, s0.y - sp.y) < 44) { closeShape(); return; }
   }
-  if (prev) w = GEO.snapDir(prev, w, S.ortho);
-  if (S.grid) w = GEO.snapGrid(w, S.grid);
+
+  /* Стена идёт строго по горизонтали или вертикали — куда ближе.
+     Так контур получается прямоугольным сразу, а не выправляется потом.
+     Скошенную стену задают углом в панели снизу. */
+  if (prev) {
+    var dx = w.x - prev.x, dy = w.y - prev.y;
+    if (Math.abs(dx) >= Math.abs(dy)) w = { x: w.x, y: prev.y };
+    else w = { x: prev.x, y: w.y };
+
+    /* точка легла на предыдущую — стены нулевой длины не бывает */
+    if (GEO.dist(prev, w) < 0.04) {
+      toast('Слишком близко к прошлому углу');
+      return;
+    }
+    /* попали в первую точку после выравнивания — значит контур замкнулся */
+    if (n >= 3 && GEO.dist(S.points[0], w) < 0.15) { closeShape(); return; }
+  }
 
   pushUndo();
   S.points.push(w);
   syncWalls();
   refreshAll();
 }
+
 
 function closeShape() {
   if (S.points.length < 3) { toast('Нужно минимум 3 угла'); return; }
@@ -2835,19 +3224,33 @@ function closeShape() {
   setTool('select');
   syncWalls();
   if (GEO.selfIntersects(S.points)) toast('Контур пересекает сам себя — площадь посчитана неверно');
+  /* Набросок рисуется от руки, криво. Перед вводом размеров выпрямляем
+     контур: почти прямые стены садятся на оси, настоящие скосы остаются. */
+  var st = GEO.straighten(S.points);
+  if (st.changed) {
+    S.points = st.points;
+    syncWalls();
+    toast(st.skewed ? 'Контур выпрямлен, скошенные стены оставлены'
+                    : 'Контур выпрямлен по прямым углам');
+  }
   refreshAll();
   fitView();
+  /* Нарисованные пальцем длины — не замер, а набросок. Сразу уводим
+     на ввод сторон подряд: A–B, B–C и дальше, без выбора стен вручную. */
+  if (typeof walkStart === 'function') setTimeout(walkStart, 60);
 }
 
 function makeRect(w, h) {
   if (!(w > 0) || !(h > 0)) { toast('Введи размеры больше нуля'); return; }
   pushUndo();
   S.points = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+  /* размеры заданы прямо здесь — стены сразу с замерами, чертёж собран */
   S.walls = [
-    { type: 'normal', measured: true }, { type: 'normal', measured: true },
-    { type: 'normal', measured: true }, { type: 'normal', measured: true }
+    { type: 'normal', measured: true, len: w }, { type: 'normal', measured: true, len: h },
+    { type: 'normal', measured: true, len: w }, { type: 'normal', measured: true, len: h }
   ];
   S.closed = true;
+  S.built = true;
   S.lights = []; S.cutouts = []; S.pending = null;
   clearSel();
   /* если на объекте уже есть потолки — отодвигаем новый вбок, чтобы не налез */
@@ -2906,6 +3309,9 @@ cv.addEventListener('pointerdown', function (e) {
   downAt = sp; moved = false;
   startHold(sp);
 
+  /* Во время построения точки НЕ таскаются: касание рядом с готовой
+     вершиной начинало перетаскивание, и тап у первой точки уводил в
+     сдвиг вместо замыкания контура. Правка углов — в режиме «Правка». */
   if (S.tool === 'draw') return;         // точка ставится на отпускании
   if (S.tool === 'light') return;
   if (S.tool === 'cut') return;
@@ -2921,7 +3327,12 @@ cv.addEventListener('pointerdown', function (e) {
   }
 
   var v = hitVertex(sp);
-  if (v >= 0) { cancelHold(); pushUndo(); drag = { kind: 'vertex', i: v }; clearSel(); S.sel.vertex = v; render(); return; }
+  if (v >= 0) {
+    cancelHold(); pushUndo();
+    /* угол потащили руками — собранный чертёж больше не отвечает замерам */
+    if (typeof markDirty === 'function') markDirty();
+    drag = { kind: 'vertex', i: v }; clearSel(); S.sel.vertex = v; render(); return;
+  }
 
   var l = hitLight(sp);
   if (l >= 0) { cancelHold(); pushUndo(); drag = { kind: 'light', i: l, from: toWorld(sp) }; clearSel(); S.sel.light = l; render(); return; }
@@ -3041,7 +3452,11 @@ function tapSelect(sp) {
 /* --- pinch-zoom двумя пальцами --- */
 cv.addEventListener('touchstart', function (e) {
   if (e.touches.length === 2) {
+    /* Второй палец отменяет всё, что начал первый: иначе отпускание
+       после зума засчитывается как тап и роняет лишнюю точку. */
     drag = null; panFrom = null;
+    downAt = null; moved = true;
+    cancelHold();
     var r = cv.getBoundingClientRect();
     var a = e.touches[0], b = e.touches[1];
     pinch = {
@@ -3064,6 +3479,11 @@ cv.addEventListener('touchmove', function (e) {
 
 cv.addEventListener('touchend', function (e) {
   if (e.touches.length < 2) pinch = null;
+  /* пальцы убраны — начинаем с чистого листа, иначе следующее
+     касание считается продолжением жеста и теряется */
+  if (e.touches.length === 0) {
+    downAt = null; moved = false; panFrom = null;
+  }
 }, { passive: true });
 
 cv.addEventListener('wheel', function (e) {
@@ -3076,8 +3496,18 @@ cv.addEventListener('wheel', function (e) {
    СВЕТ И ВЫРЕЗЫ
    ============================================================ */
 function placeLight(sp) {
+  /* Светильник вне потолка попадёт в смету и в наряд, а вешать его
+     некуда — поэтому ставим только внутрь замкнутого контура. */
+  if (!S.closed || S.points.length < 3) {
+    toast('Сначала замкни контур потолка');
+    return;
+  }
   var w = toWorld(sp);
   if (S.grid) w = GEO.snapGrid(w, S.grid);
+  if (!GEO.contains(S.points, w)) {
+    toast('Ставь светильник внутри потолка');
+    return;
+  }
   if (S.lightKind === 'line' || S.lightKind === 'track') {
     if (!S.pending) {
       S.pending = w;
@@ -3098,7 +3528,15 @@ function placeLight(sp) {
 }
 
 function placeCutAt(sp) {
+  if (!S.closed || S.points.length < 3) {
+    toast('Сначала замкни контур потолка');
+    return;
+  }
   var w = toWorld(sp);
+  if (!GEO.contains(S.points, w)) {
+    toast('Вырез ставится внутри потолка');
+    return;
+  }
   pendingCutPos = w;
   openM('mCut');
 }
@@ -3163,14 +3601,30 @@ function hitCornerHandle(sp) {
 
 /* Рулетка: первый тап ставит начало, второй закрывает замер.
    Меряем что угодно — до трубы, между колоннами, до края ниши. */
+/* Ближайший угол потолка к касанию, если он в пределах пальца.
+   Меряют обычно от угла до угла, а попадать в точку точно неудобно. */
+function snapToCorner(sp) {
+  var best = -1, bestD = 26;              // пикселей
+  for (var i = 0; i < S.points.length; i++) {
+    var s = toScreen(S.points[i]);
+    var d = Math.hypot(s.x - sp.x, s.y - sp.y);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
 function rulerTap(sp) {
   var w = toWorld(sp);
+  var ci = snapToCorner(sp);
+  var snapped = ci >= 0;
+  if (snapped) w = { x: S.points[ci].x, y: S.points[ci].y };
   if (S.grid) {
     w.x = Math.round(w.x / S.grid) * S.grid;
     w.y = Math.round(w.y / S.grid) * S.grid;
   }
   if (!S.rulerFrom) {
     S.rulerFrom = w;
+    if (snapped) toast('Зацепил за угол ' + GEO.letter(ci));
     render();
     return;
   }
@@ -3236,7 +3690,7 @@ function ceilingTotals(c) {
   if (mode === 'rect') billed = Math.max(0, mr.area - cuts);
   else if (mode === 'manual') billed = Math.max(0, Number(c.manualArea) || 0);
   var prof = GEO.profileTotals(c.points, c.walls || [], c.cutouts || []);
-  var baget = prof.normal + prof.float + prof.shadow + prof.curtain;
+  var baget = prof.normal + prof.float + prof.shadow + prof.curtain + prof.divider;
   var lights = c.lights || [];
   var spots = lights.filter(function (l) { return l.kind === 'spot'; }).length;
   var lamps = lights.filter(function (l) { return l.kind === 'lamp'; }).length;
@@ -3262,7 +3716,7 @@ function objectTotals() {
     gross: 0, cuts: 0, net: 0, billed: 0, baget: 0, spots: 0, lamps: 0,
     lineM: 0, trackM: 0, bad: false,
     askArea: false,
-    prof: { normal: 0, float: 0, shadow: 0, curtain: 0 },
+    prof: { normal: 0, float: 0, shadow: 0, curtain: 0, divider: 0 },
     rooms: []
   };
   S.ceilings.forEach(function (c, i) {
@@ -3273,7 +3727,7 @@ function objectTotals() {
     acc.baget += t.baget; acc.spots += t.spots; acc.lamps += t.lamps;
     acc.lineM += t.lineM; acc.trackM += t.trackM;
     acc.bad = acc.bad || t.bad;
-    ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) { acc.prof[k] += t.prof[k]; });
+    ['normal', 'float', 'shadow', 'curtain', 'divider'].forEach(function (k) { acc.prof[k] += t.prof[k]; });
     acc.rooms.push({ i: i, name: c.name || ('Потолок ' + (i + 1)), t: t });
   });
   return acc;
@@ -3294,7 +3748,7 @@ function estimate(t) {
     });
   }
   if (t.billed > 0) add('Полотно и монтаж', t.billed, 'м²', prices.canvas);
-  ['normal', 'float', 'shadow', 'curtain'].forEach(function (p) {
+  ['normal', 'float', 'shadow', 'curtain', 'divider'].forEach(function (p) {
     if (t.prof[p] > 0.01) add(PRICE_GROUPS[p], t.prof[p], 'пог.м', prices[p]);
   });
   if (t.spots) add('Споты', t.spots, 'шт', prices.spot);
@@ -3324,16 +3778,32 @@ function refreshPanels() {
   var t = totals();
 
   /* в шапке показываем ту площадь, которая уйдёт в смету, — чтобы не путаться */
-  $('#roArea').textContent = num(t.billed);
+  /* Пока замерены не все стороны, площадь считать не из чего:
+     показываем прочерк, а не цифру от наброска. */
+  var full = (typeof allMeasured !== 'function') || !S.closed || allMeasured();
+  $('#roArea').textContent = full ? num(t.billed) : '—';
   var lab = $('#roAreaLab');
   if (lab) {
     lab.textContent = t.areaMode === 'rect' ? 'Площадь (габарит)'
       : t.areaMode === 'manual' ? 'Площадь (вручную)' : 'Площадь';
   }
   $('#roArea').classList.toggle('warn', t.bad);
-  $('#roPeri').textContent = num(t.baget);
+  $('#roPeri').textContent = full ? num(t.baget) : '—';
   $('#roPts').textContent = S.points.length;
   $('#roLight').textContent = S.lights.length;
+
+  /* Погрешность — сошёлся ли контур по введённым размерам.
+     Показываем только когда есть что проверять. */
+  var eb = $('#roErrBox'), ev = $('#roErr');
+  if (eb && ev) {
+    var fe = (typeof fitError === 'function') ? fitError() : null;
+    eb.classList.toggle('off', !fe);
+    if (fe) {
+      ev.textContent = fe.pct < 0.05 ? '0.0%' : fe.pct.toFixed(1) + '%';
+      ev.classList.toggle('good', fe.ok);
+      ev.classList.toggle('bad', !fe.ok);
+    }
+  }
 
   $('#objName').firstChild.nodeValue = S.name || 'Новый замер';
   /* В шапке — активный потолок, а при нескольких ещё и итог по объекту */
@@ -3351,7 +3821,8 @@ function refreshPanels() {
   $('#planHint').innerHTML = t.bad
     ? '<span style="color:var(--red)">Контур пересекает сам себя. Поправь углы — иначе площадь неверная.</span>'
     : (S.closed ? 'Контур замкнут. Нажми на стену, чтобы задать точную длину.'
-                : 'Прямые углы держат стены строго под 90°. Выключи, если комната кривая.');
+                : 'Пока выключено — рисуй как удобно, точка встаёт куда ткнул. ' +
+                  'Контур выпрямится сам, когда замкнёшь.');
 
   renderWalls(t);
   renderDiagonals();
@@ -3366,6 +3837,8 @@ function refreshPanels() {
 
 /* --- стены --- */
 function renderWalls(t) {
+  markSync();
+  if (typeof angleSync === 'function') angleSync();
   var host = $('#wallList');
   var n = S.points.length;
   var cnt = S.closed ? n : n - 1;
@@ -3375,15 +3848,26 @@ function renderWalls(t) {
     for (var i = 0; i < cnt; i++) {
       var w = S.walls[i] || {};
       var type = w.type || 'normal';
-      html += '<button class="item wall-row' + (i === S.sel.wall ? ' sel' : '') + '" data-wall="' + i + '">' +
+      var picked = MARK.set.indexOf(i) >= 0;
+      html += '<div class="item wall-row' + (i === S.sel.wall ? ' sel' : '') +
+        (picked ? ' picked' : '') + '" data-wall="' + i + '">' +
+        '<span class="tick" data-tick="' + i + '">✓</span>' +
         '<span class="lab">Стена ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n) +
         '<small><span class="swatch" style="background:' + profColor(type) + '"></span>' +
         esc(profName(w)) + '</small></span>' +
-        '<span class="val">' + num(GEO.wallLength(S.points, i)) + ' м</span></button>';
+        '<span class="val">' + (w.len > 0 ? unitFromM(w.len) + ' ' + unitLabel() : '—') +
+        '</span></div>';
     }
     host.innerHTML = html;
     host.querySelectorAll('[data-wall]').forEach(function (b) {
       b.onclick = function () { openLenModal(+b.dataset.wall); };
+    });
+    /* галочка живёт своей жизнью и не открывает окно стены */
+    host.querySelectorAll('[data-tick]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        markToggle(+b.dataset.tick);
+      };
     });
   }
 
@@ -3576,6 +4060,7 @@ var PRICE_LABELS = [
   ['float', 'Багет парящий, за пог.м'],
   ['shadow', 'Багет теневой, за пог.м'],
   ['curtain', 'Гардина / ниша, за пог.м'],
+  ['divider', 'Разделитель, за пог.м'],
   ['spot', 'Спот, за штуку'],
   ['lamp', 'Люстра, за штуку'],
   ['lineM', 'Световая линия, за пог.м'],
@@ -3638,6 +4123,7 @@ function wagesTotal(t, clientSum) {
     add('Багет парящий', t.prof.float, 'пог.м', wages.float);
     add('Багет теневой', t.prof.shadow, 'пог.м', wages.shadow);
     add('Гардина / ниша', t.prof.curtain, 'пог.м', wages.curtain);
+    add('Разделитель', t.prof.divider, 'пог.м', wages.divider);
     add('Споты', t.spots, 'шт', wages.spot);
     add('Люстры', t.lamps, 'шт', wages.lamp);
     add('Световая линия', t.lineM, 'пог.м', wages.lineM);
@@ -4024,98 +4510,67 @@ function openExtraEdit() {
    МОДАЛКА ДЛИНЫ СТЕНЫ
    ============================================================ */
 var lenIdx = -1;
-function openLenModal(i) {
+function openLenModal(i, keepVal) {
   var n = S.points.length;
   if (i < 0 || i >= n) return;
   lenIdx = i;
   clearSel(); S.sel.wall = i; render(); refreshPanels();
   $('#lenTitle').textContent = 'Стена ' + GEO.letter(i) + '–' + GEO.letter((i + 1) % n);
-  $('#lenSub').textContent = 'Сейчас ' + num(GEO.wallLength(S.points, i)) +
-    ' м. Введи размер с рулетки — контур перестроится.';
-  $('#lenVal').value = num(GEO.wallLength(S.points, i));
+  $('#lenSub').textContent = 'Сейчас ' + unitFromM(GEO.wallLength(S.points, i)) +
+    ' ' + unitLabel() + '. Введи размер с рулетки — контур перестроится.';
+  /* keepVal — набранное вручную. Окно перерисовывается при выборе профиля,
+     и без этого введённый размер затирался длиной с чертежа. */
+  $('#lenVal').value = (keepVal != null && keepVal !== '')
+    ? keepVal
+    : unitFromM(GEO.wallLength(S.points, i));
+  var ul = $('#lenUnitLabel'); if (ul) ul.textContent = 'Длина, ' + unitLabel();
+  var ub = $('#lenUnit'); if (ub) ub.textContent = unitLabel();
 
   syncWalls();
   var w = S.walls[i] || {};
   var curType = w.type || 'normal';
 
-  function chips(keys) {
-    return keys.map(function (k) {
-      var p = PROFILES[k];
-      var on = k === curType;
-      var c = profColor(k);
-      var label = (k === 'custom' && w.custom && on) ? w.custom : p.name;
-      return '<button class="chip' + (on ? ' on' : '') + '" data-prof="' + k + '"' +
-        (on ? ' style="background:' + c + ';border-color:' + c + ';color:#fff"' : '') +
-        '><span class="swatch" style="background:' + c +
-        (p.dashed ? ';outline:1px dashed ' + c + ';outline-offset:1px' : '') + '"></span>' +
-        esc(label) + '</button>';
-    }).join('');
-  }
-
-  $('#lenProf').innerHTML =
-    '<div class="profgroup">' + chips(PROFILE_ORDER.wall) + '</div>' +
-    '<div class="proflabel">Гардины и ниши</div>' +
-    '<div class="profgroup">' + chips(PROFILE_ORDER.curtain) + '</div>' +
-    '<div class="proflabel">Своё</div>' +
-    '<div class="profgroup">' + chips(PROFILE_ORDER.other) +
-      customProfiles.map(function (name) {
-        var on = curType === 'custom' && w.custom === name;
-        var c = profColor('custom');
-        return '<button class="chip' + (on ? ' on' : '') + '" data-custom="' + esc(name) + '"' +
-          (on ? ' style="background:' + c + ';border-color:' + c + ';color:#fff"' : '') +
-          '><span class="swatch" style="background:' + c + '"></span>' + esc(name) + '</button>';
-      }).join('') +
-    '</div>';
-
-  var p = PROFILES[curType] || PROFILES.normal;
-  $('#lenGap').textContent = (curType === 'custom' && w.custom)
-    ? w.custom + ' — свой вариант'
-    : p.name + ' — ' + p.gap;
-
   function setProf(type, custom) {
+    var typed = $('#lenVal').value;   // не терять набранное
     pushUndo();
     syncWalls();
+    /* Профиль — дополнение, а не условие. Если размер уже набран,
+       фиксируем его сразу, в каком бы порядке ни нажимали. */
+    var typedM = unitToM(typed);
+    if (typedM != null && typedM > 0) {
+      S.walls[lenIdx].len = typedM;
+      S.walls[lenIdx].measured = true;
+      S.walls[lenIdx].skipped = false;
+    }
     S.walls[lenIdx].type = type;
     if (custom) S.walls[lenIdx].custom = custom;
     else delete S.walls[lenIdx].custom;
     refreshAll();
-    openLenModal(lenIdx);
+    if (allMeasured() && S.built) buildFromLens(true);
+    openLenModal(lenIdx, typed);
   }
 
-  $('#lenProf').querySelectorAll('[data-prof]').forEach(function (b) {
-    b.onclick = function () {
-      var k = b.dataset.prof;
-      if (k !== 'custom') { setProf(k); return; }
-      /* Своё название спрашиваем и запоминаем — в следующий раз
-         оно уже будет кнопкой рядом. */
-      var v = window.prompt('Как называется примыкание?', w.custom || '');
-      if (v === null) return;
-      v = v.trim().slice(0, 30);
-      if (!v) return;
-      if (customProfiles.indexOf(v) < 0) {
-        customProfiles.push(v);
-        if (customProfiles.length > 12) customProfiles.shift();
-        Store.set(K_CUSTOM, customProfiles);
-      }
-      setProf('custom', v);
-    };
-  });
-  $('#lenProf').querySelectorAll('[data-custom]').forEach(function (b) {
-    b.onclick = function () { setProf('custom', b.dataset.custom); };
-  });
+  buildProfChips($('#lenProf'), curType, w.custom, setProf);
+
+  var gapHint = $('#lenGap');
+  if (gapHint) {
+    var pd = PROFILES[curType] || {};
+    gapHint.textContent = pd.gap || '';
+  }
 
   openM('mLen');
 }
 
 function applyLen() {
-  var v = Number($('#lenVal').value);
-  if (!(v > 0)) { toast('Длина должна быть больше нуля'); return; }
+  var v = unitToM($('#lenVal').value);
+  if (v == null || !(v > 0)) { toast('Длина должна быть больше нуля'); return; }
   pushUndo();
-  var r = GEO.applyWallLength(S.points, lenIdx, v);
-  S.points = r.points;
+  syncWalls();
+  S.walls[lenIdx].len = v;
+  S.walls[lenIdx].measured = true;
+  S.walls[lenIdx].skipped = false;
   closeM('mLen');
-  refreshAll();
-  if (r.mode === 'chain') toast('Стена наклонная — сдвинулся хвост контура. Проверь остальные размеры.');
+  buildFromLens(true);
   fitView();
 }
 
@@ -4213,6 +4668,19 @@ function loadMeasure(r) {
   S.extras = Array.isArray(r.extras) ? r.extras : [];
   S.rulers = Array.isArray(r.rulers) ? r.rulers : [];
   S.pay = r.pay || { mode: 'items', percent: 40, sqm: 5 };
+  /* замеры, сделанные до появления обхода, считаем подтверждёнными:
+     их размеры уже вводили руками, переспрашивать незачем */
+  S.ceilings.forEach(function (c) {
+    if (c.built === undefined) c.built = !!(c.closed && c.points && c.points.length > 2);
+    (c.walls || []).forEach(function (w, i) {
+      if (w.measured === undefined) w.measured = true;
+      /* у замеров, сделанных до появления сборки, размер лежит в самом
+         чертеже — переносим его на стену, иначе они покажут «?» */
+      if (w.len === undefined && c.points && c.points.length > 2) {
+        w.len = GEO.wallLength(c.points, i);
+      }
+    });
+  });
   S.rulerFrom = null;
   S.entry = { on: false, idx: -1 };
   clearSel(); S.pending = null;
@@ -4239,7 +4707,7 @@ function summaryText() {
   L.push('Площадь: ' + num(o.net) + ' м²');
   if (o.cuts > 0) L.push('  (вырезы: −' + num(o.cuts) + ' м²)');
   L.push('Багет всего: ' + num(o.baget) + ' пог.м');
-  ['normal', 'float', 'shadow', 'curtain'].forEach(function (k) {
+  ['normal', 'float', 'shadow', 'curtain', 'divider'].forEach(function (k) {
     if (o.prof[k] > 0.005) L.push('  ' + PRICE_GROUPS[k] + ': ' + num(o.prof[k]) + ' пог.м');
   });
   if (o.spots) L.push('Споты: ' + o.spots + ' шт');
@@ -4520,7 +4988,7 @@ $('#aOrtho').onclick = function () {
 
 $('#tgSnap').onclick = function () {
   S.ortho = !S.ortho;
-  this.textContent = 'Прямые углы: ' + (S.ortho ? 'вкл' : 'выкл');
+  this.textContent = 'Вести стены по осям: ' + (S.ortho ? 'вкл' : 'выкл');
   this.classList.toggle('on', S.ortho);
 };
 $('#tgGrid').onclick = function () {
@@ -4557,8 +5025,133 @@ $('#fAddr').oninput = function (e) { S.addr = e.target.value; };
 $('#fH').oninput = function (e) { S.height = Number(e.target.value) || 2.7; refreshPanels(); };
 
 $('#walkNext').onclick = walkApply;
+
+/* Единицы: выбрал один раз — держим для всех замеров. */
+async function loadUnits() {
+  var u = await Store.get(UNIT_KEY);
+  if (u && (u.mode === 'cm' || u.mode === 'm')) UNITS.mode = u.mode;
+  syncUnitButtons();
+}
+function toggleUnits() {
+  /* набранное не теряем — пересчитываем в новые единицы */
+  var el = document.activeElement;
+  var wv = $('#walkVal'), lv = $('#lenVal');
+  var wm = unitToM(wv ? wv.value : ''), lm = unitToM(lv ? lv.value : '');
+  UNITS.mode = UNITS.mode === 'cm' ? 'm' : 'cm';
+  Store.set(UNIT_KEY, { mode: UNITS.mode });
+  walkSync();                       // перерисует панель и очистит поле
+  if (wv) wv.value = wm != null ? unitFromM(wm) : '';
+  if (lv) lv.value = lm != null ? unitFromM(lm) : '';
+  syncUnitButtons();
+  if (el && el.focus) el.focus();
+  toast(UNITS.mode === 'cm' ? 'Вводим в сантиметрах: 420' : 'Вводим в метрах: 4.20');
+}
+function syncUnitButtons() {
+  var a = $('#walkUnit'); if (a) a.textContent = unitLabel();
+  var pu = document.querySelector('#pad [data-k="unit"]');
+  if (pu) pu.textContent = UNITS.mode === 'cm' ? 'см→м' : 'м→см';
+  var b = $('#lenUnit'); if (b) b.textContent = unitLabel();
+  var l = $('#lenUnitLabel'); if (l) l.textContent = 'Длина, ' + unitLabel();
+  var w = $('#walkVal');
+  if (w) w.placeholder = UNITS.mode === 'cm' ? '000' : '0.00';
+}
+$('#walkUnit').onclick = toggleUnits;
+$('#lenUnit').onclick = toggleUnits;
 $('#walkSkip').onclick = walkSkip;
 $('#walkStop').onclick = walkStop;
+/* ============================================================
+   УГОЛ ПРИ ПОСТРОЕНИИ
+   Пока ведёшь контур, последний угол виден и правится сразу —
+   не нужно достраивать фигуру, чтобы понять, что промахнулся.
+   ============================================================ */
+function angleVertex() {
+  var n = S.points.length;
+  if (S.closed) return S.sel.vertex >= 0 ? S.sel.vertex : -1;
+  return n >= 3 ? n - 2 : -1;    // угол при предпоследней точке
+}
+
+function angleSync() {
+  var bar = $('#angleBar');
+  if (!bar) return;
+  var i = angleVertex();
+  var show = (S.tool === 'draw' || (S.closed && S.sel.vertex >= 0)) && i >= 0;
+  bar.classList.toggle('hide', !show);
+  if (!show) return;
+  var a = GEO.angleAt(S.points, i);
+  $('#angleWho').textContent = GEO.letter(i);
+  $('#angleVal').textContent = a == null ? '—' : Math.round(a) + '°';
+}
+
+function setAngle(want) {
+  var i = angleVertex();
+  if (i < 0) { toast('Сначала поставь хотя бы три точки'); return; }
+  var r = GEO.setAngleAt(S.points, i, want);
+  if (!r) { toast('Такой угол задать нельзя'); return; }
+  pushUndo();
+  S.points = r.points;
+  if (typeof markDirty === 'function') markDirty();
+  syncWalls();
+  refreshAll();
+  angleSync();
+  render();
+}
+
+$('#angleBar').querySelectorAll('[data-ang]').forEach(function (b) {
+  b.onclick = function () { setAngle(+b.dataset.ang); };
+});
+$('#angleOwn').onclick = function () {
+  var i = angleVertex();
+  var cur = i >= 0 ? Math.round(GEO.angleAt(S.points, i)) : 90;
+  var v = window.prompt('Угол в градусах', String(cur));
+  if (v === null) return;
+  v = Number(String(v).trim().replace(',', '.'));
+  if (!(v > 0) || v >= 360) { toast('Угол должен быть от 1 до 359'); return; }
+  setAngle(v);
+};
+
+/* Своя клавиатура: пишет прямо в поле замера, системную не зовём. */
+function padPress(k) {
+  var inp = $('#walkVal');
+  if (!inp) return;
+  var v = inp.value || '';
+  if (k === 'back') { inp.value = v.slice(0, -1); return; }
+  if (k === 'dot') {
+    if (UNITS.mode === 'cm') { toast('В сантиметрах дробей не нужно'); return; }
+    if (v.indexOf('.') < 0) inp.value = (v || '0') + '.';
+    return;
+  }
+  if (k === 'unit') { toggleUnits(); return; }
+  if (k === 'next') { walkApply(); return; }
+  if (k === 'skip') { walkSkip(); return; }
+  if (k === 'angle') {
+    if (typeof $('#angleOwn').onclick === 'function') $('#angleOwn').onclick();
+    return;
+  }
+  if (v.replace('.', '').length >= 6) return;      // длиннее не бывает
+  inp.value = v + k;
+}
+
+$('#pad').querySelectorAll('[data-k]').forEach(function (b) {
+  b.onclick = function (e) { e.preventDefault(); padPress(b.dataset.k); };
+});
+
+$('#markAll').onclick = function () {
+  var cnt = S.closed ? S.points.length : S.points.length - 1;
+  MARK.set = [];
+  for (var i = 0; i < cnt; i++) MARK.set.push(i);
+  refreshPanels(); render();
+};
+$('#markNone').onclick = function () { MARK.set = []; refreshPanels(); render(); };
+$('#markApply').onclick = markApplyProf;
+
+$('#buildBtn').onclick = function () {
+  if (!allMeasured()) {
+    var left = S.walls.length - measuredCount();
+    toast('Ещё не введено сторон: ' + left);
+    return;
+  }
+  buildFromLens(false);
+};
 $('#walkVal').addEventListener('keydown', function (e) {
   if (e.key === 'Enter') { e.preventDefault(); walkApply(); }
 });
@@ -5587,12 +6180,227 @@ async function printInvoice() {
 function walkStart() {
   if (S.points.length < 3) { toast('Сначала построй контур'); return; }
   S.entry.on = true;
+  /* новый проход — пропуски прошлого не мешают */
+  S.walls.forEach(function (w) { w.skipped = false; });
   S.entry.idx = firstUnmeasured();
   if (S.entry.idx < 0) S.entry.idx = 0;
   clearSel();
   setSheet('peek');
   walkSync();
   render();
+}
+
+/**
+ * Кнопки профилей одним списком. Используется и в окне стены,
+ * и при групповом обозначении — чтобы справочник был один.
+ * onPick(type, custom) вызывается по выбору.
+ */
+function buildProfChips(host, curType, curCustom, onPick) {
+  function chips(keys) {
+    return keys.map(function (k) {
+      var p = PROFILES[k];
+      var on = k === curType;
+      var c = profColor(k);
+      var label = (k === 'custom' && curCustom && on) ? curCustom : p.name;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-prof="' + k + '"' +
+        (on ? ' style="background:' + c + ';border-color:' + c + ';color:#fff"' : '') +
+        '><span class="swatch" style="background:' + c +
+        (p.dashed ? ';outline:1px dashed ' + c + ';outline-offset:1px' : '') + '"></span>' +
+        esc(label) + '</button>';
+    }).join('');
+  }
+  host.innerHTML =
+    '<div class="profgroup">' + chips(PROFILE_ORDER.wall) + '</div>' +
+    '<div class="proflabel">Разделители</div>' +
+    '<div class="profgroup">' + chips(PROFILE_ORDER.divider) + '</div>' +
+    '<div class="proflabel">Гардины и ниши</div>' +
+    '<div class="profgroup">' + chips(PROFILE_ORDER.curtain) + '</div>' +
+    '<div class="proflabel">Редкие</div>' +
+    '<div class="profgroup">' + chips(PROFILE_ORDER.rare) + '</div>' +
+    '<div class="proflabel">Своё</div>' +
+    '<div class="profgroup">' + chips(PROFILE_ORDER.other) +
+      customProfiles.map(function (v) {
+        return '<button class="chip" data-custom="' + esc(v) + '">' +
+          '<span class="swatch" style="background:' + profColor('custom') + '"></span>' +
+          esc(v) + '</button>';
+      }).join('') + '</div>';
+
+  host.querySelectorAll('[data-prof]').forEach(function (b) {
+    b.onclick = function () {
+      var k = b.dataset.prof;
+      if (k !== 'custom') { onPick(k); return; }
+      var v = window.prompt('Как называется примыкание?', curCustom || '');
+      if (v === null) return;
+      v = v.trim().slice(0, 30);
+      if (!v) return;
+      if (customProfiles.indexOf(v) < 0) {
+        customProfiles.push(v);
+        if (customProfiles.length > 12) customProfiles.shift();
+        Store.set(K_CUSTOM, customProfiles);
+      }
+      onPick('custom', v);
+    };
+  });
+  host.querySelectorAll('[data-custom]').forEach(function (b) {
+    b.onclick = function () { onPick('custom', b.dataset.custom); };
+  });
+}
+
+/* Окно выбора профиля для отмеченных стен. */
+function openProfPicker(onPick) {
+  var host = $('#markProf');
+  if (!host) return;
+  $('#markProfTitle').textContent = 'Профиль для стен: ' + MARK.set.length;
+  buildProfChips(host, null, null, function (type, custom) {
+    closeM('mMarkProf');
+    onPick(type, custom);
+  });
+  openM('mMarkProf');
+}
+
+/* ============================================================
+   ГРУППОВОЕ ОБОЗНАЧЕНИЕ СТЕН
+   Обычный случай: одна стена парящая, остальные теневые.
+   Отмечаем лишние и ставим им профиль одним нажатием.
+   ============================================================ */
+var MARK = { set: [] };
+
+function markToggle(i) {
+  var k = MARK.set.indexOf(i);
+  if (k >= 0) MARK.set.splice(k, 1);
+  else MARK.set.push(i);
+  refreshPanels();
+  render();
+}
+
+/* Кнопки появляются сами, как только что-то помечено. */
+function markSync() {
+  var info = $('#markInfo'), acts = $('#markActions');
+  if (!acts) return;
+  acts.classList.toggle('off', MARK.set.length === 0);
+  if (info) info.textContent = 'помечено: ' + MARK.set.length;
+}
+
+function markSet(on) {
+  if (!on) MARK.set = [];
+  refreshPanels();
+  render();
+}
+
+/* Задать отмеченным стенам один профиль. */
+function markApplyProf() {
+  if (!MARK.set.length) { toast('Сначала отметь стены'); return; }
+  openProfPicker(function (type, custom) {
+    pushUndo();
+    syncWalls();
+    MARK.set.forEach(function (i) {
+      if (!S.walls[i]) return;
+      S.walls[i].type = type;
+      if (custom) S.walls[i].custom = custom;
+      else delete S.walls[i].custom;
+    });
+    var many = MARK.set.length;
+    markSet(false);
+    refreshAll();
+    toast('Профиль задан стенам: ' + many);
+  });
+}
+
+/* Лента сторон: все замеры разом, любую можно ткнуть и поправить. */
+function renderSideStrip() {
+  var strip = $('#sideStrip');
+  if (!strip) return;
+  var n = S.points.length;
+  strip.innerHTML = S.walls.map(function (w, k) {
+    var nm = GEO.letter(k) + GEO.letter((k + 1) % n);
+    var val = w.len > 0 ? unitFromM(w.len) : '—';
+    return '<button class="sidecard' + (k === S.entry.idx ? ' on' : '') +
+      (w.len > 0 ? '' : ' empty') + '" data-side="' + k + '">' +
+      '<span class="sn">' + nm + '</span><span class="sv">' + val + '</span></button>';
+  }).join('');
+  strip.querySelectorAll('[data-side]').forEach(function (b) {
+    b.onclick = function () {
+      S.entry.idx = +b.dataset.side;
+      S.entry.on = true;
+      walkSync();
+      render();
+      var inp = $('#walkVal');
+      if (inp) inp.focus();
+    };
+  });
+  /* подвинуть ленту к текущей стороне; когда всё введено — к началу */
+  if (S.entry.idx < 0) strip.scrollLeft = 0;
+  else {
+    var cur = strip.querySelector('.sidecard.on');
+    if (cur && cur.scrollIntoView) {
+      cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+  }
+  syncBuildBtn();
+}
+
+/* Кнопка сборки загорается, когда все стороны введены. */
+/* Строка состояния вместо кнопки: чертёж собирается сам. */
+function syncBuildBtn() {
+  var b = $('#buildBtn');
+  if (!b) return;
+  var done = measuredCount(), all = S.walls.length;
+  var ready = all > 0 && done === all;
+  b.classList.toggle('ready', ready);
+  if (!ready) { b.classList.add('off'); return; }
+  var fe = fitError();
+  b.classList.toggle('off', !fe || fe.ok);
+  if (fe && !fe.ok) b.textContent = 'Контур не сошёлся на ' + Math.round(fe.gap * 100) + ' см';
+}
+
+/* Контур тронули руками — чертёж больше не считается собранным
+   по замерам, пока не пересоберут. */
+function markDirty() {
+  if (S.built) { S.built = false; syncBuildBtn(); }
+}
+
+/* все ли стены замерены */
+function allMeasured() {
+  return S.walls.length > 0 && S.walls.every(function (w) { return w.len > 0; });
+}
+
+/* сколько стен уже с замером */
+function measuredCount() {
+  return S.walls.filter(function (w) { return w.len > 0; }).length;
+}
+
+/* Погрешность: на сколько не сошёлся контур по введённым размерам. */
+function fitError() {
+  if (!allMeasured()) return null;
+  var lens = S.walls.map(function (w) { return w.len; });
+  var r = GEO.rebuild(S.points, lens);
+  return { gap: r.gap, pct: r.errPct, ok: r.ok };
+}
+
+/**
+ * Собрать чертёж по замерам. Направления берутся из наброска,
+ * длины — из введённых цифр.
+ */
+function buildFromLens(quiet) {
+  if (!S.points.length) return false;
+  var lens = S.walls.map(function (w) { return w.len; });
+  var r = GEO.rebuild(S.points, lens);
+  if (!r || !r.points || r.points.length < 3) {
+    toast('Не получилось собрать чертёж');
+    return false;
+  }
+  if (!quiet) pushUndo();
+  S.points = r.points;
+  S.built = allMeasured();
+  syncWalls();
+  refreshAll();
+  syncBuildBtn();     // надпись на кнопке меняется на «Пересобрать»
+  fitView();
+  if (!quiet) {
+    if (r.ok) toast('Чертёж собран, контур сошёлся');
+    else toast('Контур не сошёлся на ' + Math.round(r.gap * 100) + ' см — проверь размеры');
+  }
+  return true;
 }
 
 function walkStop() {
@@ -5619,11 +6427,29 @@ function walkSync() {
   var bar = $('#walk');
   if (!bar) return;
   bar.classList.toggle('hide', !S.entry.on);
+  /* пока идёт ввод, нижнее табло только отнимает место у чертежа */
+  var ro = document.querySelector('.readout');
+  if (ro) ro.classList.toggle('off', S.entry.on);
+  document.body.classList.toggle('entering', S.entry.on);
+  /* панель меняет высоту холста — пересчитываем вид, иначе чертёж
+     остаётся за краем и вводишь вслепую */
+  if (walkSync._h !== S.entry.on) {
+    walkSync._h = S.entry.on;
+    setTimeout(function () { resize(); fitView(); }, 40);
+  }
   if (!S.entry.on) return;
 
   var n = S.points.length;
   var i = S.entry.idx;
-  if (i < 0 || i >= n) { walkStop(); return; }
+  /* idx = -1 при включённой панели значит «все введены, жди сборки» */
+  if (i < 0 || i >= n) {
+    $('#walkPair').textContent = '✓';
+    $('#walkOf').innerHTML = 'Все стороны введены.<br>Проверь ленту, поправь любую сторону.';
+    var inp0 = $('#walkVal');
+    if (inp0) { inp0.value = ''; inp0.placeholder = ''; }
+    renderSideStrip();
+    return;
+  }
 
   $('#walkPair').textContent = walkPairLabel(i);
 
@@ -5631,16 +6457,13 @@ function walkSync() {
   var a = S.points[i], b = S.points[(i + 1) % n];
   var nowLen = GEO.dist(a, b);
   $('#walkOf').innerHTML = 'Стена <b>' + (i + 1) + '</b> из <b>' + n + '</b> · замерено ' +
-    done + '<br>сейчас на чертеже ' + num(nowLen) + ' м';
+    done + '<br>сейчас на чертеже ' + unitFromM(nowLen) + ' ' + unitLabel();
 
   var inp = $('#walkVal');
   inp.value = '';
-  inp.placeholder = num(nowLen);
+  inp.placeholder = unitFromM(nowLen);
 
-  $('#walkDots').innerHTML = S.walls.map(function (w, k) {
-    var cls = k === i ? 'now' : (w.measured ? 'done' : '');
-    return '<span class="walkdot ' + cls + '"></span>';
-  }).join('');
+  renderSideStrip();
 }
 
 /* Переход к следующей непройденной стене; когда все пройдены — выходим. */
@@ -5648,10 +6471,22 @@ function walkAdvance() {
   var n = S.walls.length;
   for (var k = 1; k <= n; k++) {
     var j = (S.entry.idx + k) % n;
-    if (!S.walls[j].measured) { S.entry.idx = j; walkSync(); render(); return; }
+    /* пропущенную в этом проходе второй раз не предлагаем — иначе обход
+       ходит по кругу и не заканчивается */
+    if (!S.walls[j].measured && !S.walls[j].skipped) {
+      S.entry.idx = j; walkSync(); render(); return;
+    }
   }
-  toast('Все стены замерены');
-  walkStop();
+  var left = S.walls.filter(function (w) { return !w.len; }).length;
+  if (left) { toast('Осталось без размера: ' + left); walkStop(); return; }
+  /* все размеры на руках — не закрываем панель, а зовём собрать чертёж */
+  S.entry.idx = -1;
+  walkSync();
+  renderSideStrip();
+  var fe = fitError();
+  toast(fe && !fe.ok
+    ? 'Контур не сошёлся на ' + Math.round(fe.gap * 100) + ' см — проверь размеры'
+    : 'Все стороны введены, контур сошёлся');
 }
 
 function walkApply() {
@@ -5659,25 +6494,34 @@ function walkApply() {
   var i = S.entry.idx;
   if (i < 0 || i >= n) return;
 
-  var raw = $('#walkVal').value.trim().replace(',', '.');
+  var raw = $('#walkVal').value.trim();
   if (!raw) { walkSkip(); return; }
-  var L = Number(raw);
-  if (!(L > 0.05)) { toast('Длина должна быть больше 5 см'); return; }
-  if (L > 60) { toast('Больше 60 метров — проверь запятую'); return; }
+  var L = unitToM(raw);
+  if (L == null || !(L > 0.05)) { toast('Длина должна быть больше 5 см'); return; }
+  if (L > 60) {
+    toast(UNITS.mode === 'cm' ? 'Больше 60 метров — units стоят на сантиметрах?'
+                              : 'Больше 60 метров — проверь запятую');
+    return;
+  }
 
   pushUndo();
-  var r = GEO.applyWallLength(S.points, i, L);
-  if (!r || r.mode === 'none') { toast('Не получилось задать длину'); return; }
-  S.points = r.points;
+  /* Замер записывается на стену, набросок остаётся как есть.
+     Чертёж собирается целиком, когда все стороны введены — так ошибка
+     одной стены не разъезжается по соседним. */
+  S.walls[i].len = L;
   S.walls[i].measured = true;
-  refreshAll();
-  if (r.mode === 'chain') toast('Стена наклонная — хвост контура сдвинулся');
+  S.walls[i].skipped = false;
+  /* Чертёж подтягивается сразу: замеренные стороны встают точно,
+     незамеренные тянутся следом как набросок. Ждать кнопки не нужно. */
+  buildFromLens(true);
   walkAdvance();
 }
 
 function walkSkip() {
   if (S.entry.idx < 0) return;
-  S.walls[S.entry.idx].measured = true;   // считаем, что длина с чертежа верна
+  S.walls[S.entry.idx].skipped = true;
+  /* Пропуск НЕ означает «размер верный». Стена остаётся с вопросом,
+     чтобы на объекте было видно: сюда не замеряли. */
   refreshAll();
   walkAdvance();
 }
@@ -5957,6 +6801,7 @@ if (window.matchMedia) {
     if (fixed !== p) Store.set(K_PRICES, prices);   // сохраняем уже в долларах
   }
   renderPrices();
+  await loadUnits();
   renderMoney();
 
   var ex = await Store.get(K_EXTRAS);
