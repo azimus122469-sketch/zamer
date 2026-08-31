@@ -166,24 +166,24 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
   font-weight:800;background:transparent;border:none;color:var(--amberText);
   padding:0 4px;font-variant-numeric:tabular-nums}
 /* лента сторон: видно все замеры разом, можно ткнуть любую */
-.sidestrip{display:flex;gap:5px;overflow-x:auto;margin-top:7px;padding-bottom:2px;
+.sidestrip{display:flex;gap:5px;overflow-x:auto;margin-top:6px;padding-bottom:1px;
   -webkit-overflow-scrolling:touch;scrollbar-width:none}
 .sidestrip::-webkit-scrollbar{display:none}
-.sidecard{flex:0 0 auto;min-width:62px;padding:5px 8px;border-radius:9px;
+.sidecard{flex:0 0 auto;min-width:64px;padding:6px 9px;border-radius:10px;
   background:var(--chip);border:1px solid var(--line);text-align:center;cursor:pointer}
 .sidecard.on{border-color:var(--amber);background:#2A1F10}
 .sidecard.on .sn{color:var(--amber)}
-.sidecard .sn{display:block;font-weight:800;font-size:11px}
-.sidecard .sv{display:block;font-size:12px;font-variant-numeric:tabular-nums;color:var(--txt)}
+.sidecard .sn{display:block;font-weight:800;font-size:10.5px;line-height:1.15}
+.sidecard .sv{display:block;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--txt)}
 .sidecard.empty .sv{color:var(--dim)}
 .buildbtn{width:100%;margin-top:9px;padding:12px;border-radius:12px;font-weight:800;
   font-size:15px;border:1px solid var(--line);background:var(--chip);color:var(--dim)}
 .buildbtn{font-size:11px;padding:6px;font-weight:600;margin-top:6px}
 .buildbtn.ready{background:transparent;border-color:var(--line);color:var(--dim)}
 /* своя клавиатура: системная закрывает пол-экрана и прыгает */
-.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
-.padkey{background:var(--chip);border:1px solid var(--line);border-radius:10px;
-  padding:7px 0;font-size:17px;font-weight:700;color:var(--txt);
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}
+.padkey{background:var(--chip);border:1px solid var(--line);border-radius:12px;
+  padding:13px 0;font-size:20px;font-weight:700;color:var(--txt);
   -webkit-tap-highlight-color:transparent}
 .padkey:active{background:var(--line)}
 .padkey.dim{font-size:13px;color:var(--dim);font-weight:600}
@@ -237,8 +237,15 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);out
 .stage{position:relative;flex:1 1 auto;min-height:0;background:var(--paper);overflow:hidden}
 /* пока вводишь размеры, потолок держим на 45% экрана: без него
    не видно, какую стену меряешь */
-body.entering .stage{flex:0 0 45vh}
-body.entering .walkbar{flex:0 0 auto;overflow-y:auto}
+/* Пока идёт замер — на экране только потолок и цифры.
+   Инструменты, вкладки и табло сейчас не нужны и отнимают место. */
+body.entering .toolbar,
+body.entering .tabs,
+body.entering .eyebar,
+body.entering .anglebar,
+body.entering .coachbar{display:none}
+body.entering .stage{flex:0 0 46vh}
+body.entering .walkbar{flex:1 1 auto;overflow-y:auto}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 
 /* приглашение на пустом чертеже */
