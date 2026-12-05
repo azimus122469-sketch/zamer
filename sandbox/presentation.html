@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Замер — презентация варианта 2</title>
+<style>
+/* Витрина как в Google Play: телефоны в ряд, в каждом — живой экран app2.html (?screen=…) */
+*{box-sizing:border-box}
+body{margin:0;background:#F4F5F7;color:#1B1F26;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.head{max-width:1200px;margin:0 auto;padding:28px 24px 8px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:26px}
+.head p{margin:6px 0 0;color:#5A6573;font-size:14px;max-width:640px;line-height:1.45}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a{height:40px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600;font-size:14px;border:1px solid #D5DAE1;color:#1B1F26;background:#fff}
+.links a.acc{background:#F28C4E;border-color:#F28C4E;color:#fff}
+.wrap{position:relative;max-width:1200px;margin:0 auto}
+.strip{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 24px 28px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+figure{margin:0;flex:none;scroll-snap-align:start;text-align:center}
+.phone{width:262px;height:548px;border-radius:30px;background:#0D0F13;padding:10px;box-shadow:0 14px 34px rgba(20,24,31,.22);position:relative}
+.phone::before{content:'';position:absolute;top:16px;left:50%;width:70px;height:5px;margin-left:-35px;border-radius:3px;background:#2A2F37;z-index:2}
+.scr{width:242px;height:528px;border-radius:22px;overflow:hidden;background:#1B1F26}
+.scr iframe{width:375px;height:818px;border:0;transform:scale(.6454);transform-origin:0 0;display:block}
+figcaption{margin-top:12px;font-weight:700;font-size:14px}
+figcaption small{display:block;font-weight:400;color:#5A6573;font-size:12.5px;margin-top:3px;max-width:262px;line-height:1.4}
+.nav{position:absolute;top:240px;width:64px;height:64px;border-radius:50%;border:0;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:28px;color:#3A4250;cursor:pointer;z-index:3}
+.nav.l{left:-8px}.nav.r{right:-8px}
+.note{max-width:1200px;margin:0 auto;padding:0 24px 40px;color:#5A6573;font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="head">
+  <div>
+    <h1>Замер — вариант 2</h1>
+    <p>Тот же чертёж, стороны, свет и смета, что в песочнице, только оболочка как у EasyCeiling: заказы с миниатюрами потолков, три вкладки заказа, нижняя навигация, просмотр PDF перед отправкой. Экраны ниже — живые, на демо-заказе.</p>
+  </div>
+  <div class="links"><a href="app.html">Вариант 1 — песочница</a><a class="acc" href="app2.html">Вариант 2 — открыть</a></div>
+</div>
+<div class="wrap">
+  <button class="nav l" aria-label="Назад" onclick="document.getElementById('strip').scrollBy({left:-570,behavior:'smooth'})">‹</button>
+  <div class="strip" id="strip"></div>
+  <button class="nav r" aria-label="Вперёд" onclick="document.getElementById('strip').scrollBy({left:570,behavior:'smooth'})">›</button>
+</div>
+<p class="note">Если телефоны пустые — в этом браузере нет заказов: открой «Вариант 2», создай заказ и построй хотя бы один потолок, потом обнови страницу. Витрина ничего не сохраняет и не меняет.</p>
+<script>
+var SCREENS = [
+  ['home', 'Заказы', 'Профиль, поиск, карточки заказов с миниатюрами потолков и суммой'],
+  ['info', 'О заказе', 'Клиент, телефон и маршрут в одно касание, примечание к заказу'],
+  ['ceil', 'Потолки', 'Карусель потолков: копия, удаление, фото на раскрой, «из отхода», «в смету»'],
+  ['build', 'Чертёж', 'Построение как в песочнице: замеры, рулетка, погрешность'],
+  ['prof', 'Стороны', 'Полоска стен AB, BC… — тап открывает профиль и гардину'],
+  ['light', 'Свет', 'Точечные, люстры, бра, линии — линии смыкаются в контур'],
+  ['calc', 'Смета', 'Итог в сумах и $, общая скидка, детализация по потолкам'],
+  ['pdf', 'PDF сметы', 'Просмотр перед отправкой, печать и «Поделиться»']
+];
+document.getElementById('strip').innerHTML = SCREENS.map(function (s) {
+  return '<figure><div class="phone"><div class="scr"><iframe title="' + s[1] + '" src="app2.html?screen=' + s[0] + '"></iframe></div></div>' +
+    '<figcaption>' + s[1] + '<small>' + s[2] + '</small></figcaption></figure>';
+}).join('');
+</script>
+</body>
+</html>
