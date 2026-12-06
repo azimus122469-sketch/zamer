@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Замер — презентация варианта 2</title>
+<title>Замер — презентация</title>
 <style>
-/* Витрина как в Google Play: телефоны в ряд, в каждом — живой экран app2.html (?screen=…) */
+/* Витрина как в Google Play: телефоны в ряд, в каждом — живой экран app.html (?screen=…) */
 *{box-sizing:border-box}
 body{margin:0;background:#F4F5F7;color:#1B1F26;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .head{max-width:1200px;margin:0 auto;padding:28px 24px 8px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
@@ -32,17 +32,17 @@ figcaption small{display:block;font-weight:400;color:#5A6573;font-size:12.5px;ma
 <body>
 <div class="head">
   <div>
-    <h1>Замер — вариант 2</h1>
-    <p>Тот же чертёж, стороны, свет и смета, что в песочнице, только оболочка как у EasyCeiling: заказы с миниатюрами потолков, три вкладки заказа, нижняя навигация, просмотр PDF перед отправкой. Экраны ниже — живые, на демо-заказе.</p>
+    <h1>Замер</h1>
+    <p>Замер натяжного потолка на телефоне: заказы с миниатюрами потолков, построение по шагам (чертёж → стороны → свет → смета), рулетка, PDF сметы клиенту. Экраны ниже — живые, на демо-заказе.</p>
   </div>
-  <div class="links"><a href="app.html">Вариант 1 — песочница</a><a class="acc" href="app2.html">Вариант 2 — открыть</a></div>
+  <div class="links"><a class="acc" href="app.html">Открыть приложение</a></div>
 </div>
 <div class="wrap">
   <button class="nav l" aria-label="Назад" onclick="document.getElementById('strip').scrollBy({left:-570,behavior:'smooth'})">‹</button>
   <div class="strip" id="strip"></div>
   <button class="nav r" aria-label="Вперёд" onclick="document.getElementById('strip').scrollBy({left:570,behavior:'smooth'})">›</button>
 </div>
-<p class="note">Если телефоны пустые — в этом браузере нет заказов: открой «Вариант 2», создай заказ и построй хотя бы один потолок, потом обнови страницу. Витрина ничего не сохраняет и не меняет.</p>
+<p class="note">Если телефоны пустые — в этом браузере нет заказов: открой приложение, создай заказ и построй хотя бы один потолок, потом обнови страницу. Витрина ничего не сохраняет и не меняет.</p>
 <script>
 var SCREENS = [
   ['home', 'Заказы', 'Профиль, поиск, карточки заказов с миниатюрами потолков и суммой'],
@@ -55,7 +55,7 @@ var SCREENS = [
   ['pdf', 'PDF сметы', 'Просмотр перед отправкой, печать и «Поделиться»']
 ];
 document.getElementById('strip').innerHTML = SCREENS.map(function (s) {
-  return '<figure><div class="phone"><div class="scr"><iframe title="' + s[1] + '" src="app2.html?screen=' + s[0] + '"></iframe></div></div>' +
+  return '<figure><div class="phone"><div class="scr"><iframe title="' + s[1] + '" src="app.html?screen=' + s[0] + '"></iframe></div></div>' +
     '<figcaption>' + s[1] + '<small>' + s[2] + '</small></figcaption></figure>';
 }).join('');
 </script>
