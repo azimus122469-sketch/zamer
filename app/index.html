@@ -305,7 +305,7 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
   .pvw{overflow:visible;background:#fff;padding:0;display:block}
   .pvw img{max-width:none;box-shadow:none;page-break-after:always;display:block}
 }
-@media (min-width:700px){.scroll{max-width:720px;width:100%;margin:0 auto}.cc{width:calc(50% - 6px)}}
+@media (min-width:700px){.scroll{max-width:720px;width:100%;margin:0 auto}.cc{width:calc(50% - 6px);cursor:pointer}.cc.on:not(:only-child){border-color:var(--accent)}}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -919,6 +919,8 @@ PK_NAMES.forEach(function (nm) { if (SET.pkNames.indexOf(nm) < 0) SET.pkNames.pu
 SET.me = Object.assign({ name: '', phone: '', company: '', address: '', tg: '', ig: '' }, SET.me);
 function regCustom(c) { PROFILES[c.id] = { name: c.name, short: c.name, custom: true }; }
 SET.custom.forEach(regCustom);
+function disk() { try { var d = localStorage.getItem(K_DB); return d && d + localStorage.getItem(K_SET); } catch (e) { return null; } }
+var onDisk = disk();   // что лежало в памяти, когда мы её читали или писали в последний раз
 var DB = load(K_DB);
 if (!DB || !Array.isArray(DB.objs)) {
   DB = { objs: [], cur: null };
@@ -960,17 +962,28 @@ var BACKUP = {
 /* BACKUP-END */
 var OBJ = null, S = newCeiling('—');   // открытый объект и его текущий потолок
 var saveT = null;
-function save() {
-  clearTimeout(saveT);
-  saveT = setTimeout(function () {
-    try { localStorage.setItem(K_DB, JSON.stringify(DB)); localStorage.setItem(K_SET, JSON.stringify(SET)); }
-    catch (e) {
-      if (save.warned) return; save.warned = true;   // говорим один раз, а не на каждое касание
-      toast(e.name === 'SecurityError' ? 'В этом окне браузер не даёт сохранять — замер живёт до закрытия вкладки'
-                                       : 'Не удалось сохранить — память браузера заполнена');
-    }
-  }, 300);
+function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
+function saveNow() {
+  clearTimeout(saveT); saveT = null;
+  if (foreign()) return;
+  try { localStorage.setItem(K_DB, JSON.stringify(DB)); localStorage.setItem(K_SET, JSON.stringify(SET)); }
+  catch (e) {
+    if (!save.warned) toast(e.name === 'SecurityError' ? 'В этом окне браузер не даёт сохранять — замер живёт до закрытия вкладки'
+                                                       : 'Не удалось сохранить — память браузера заполнена');
+    save.warned = true;   // говорим один раз, а не на каждое касание
+  }
+  onDisk = disk();
 }
+/* заказы изменены в другом окне: берём их оттуда, а не затираем своими */
+function foreign() {
+  var d = disk(); if (!d || d === onDisk) return false;
+  if (RL.st === 'work' || RL.st === 'done') toast('Заказы изменены в другом окне. Сохрани фото и открой приложение заново');   // перезагрузка потеряла бы оплаченное фото
+  else location.reload();
+  return true;
+}
+window.addEventListener('focus', foreign);
+window.addEventListener('pagehide', function () { if (saveT) saveNow(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) { if (saveT) saveNow(); } else foreign(); });
 
 var view = { ox: -3, oy: -3, z: 60 };
 var undo = [];
@@ -1009,6 +1022,18 @@ function toast(t) {
   var el = document.getElementById('toast'); el.textContent = t; el.classList.add('show');
   clearTimeout(toast.h); toast.h = setTimeout(function () { el.classList.remove('show'); }, 2800);
 }
+/* Перерисовать панель после ввода: ждём конец нажатия, иначе оно пропадёт, и возвращаем курсор в поле, куда перешли */
+var pressed = false;
+['pointerdown', 'pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { pressed = n === 'pointerdown'; }, true); });
+function redraw(id, fn) {
+  setTimeout(function wait() {
+    if (pressed) return setTimeout(wait, 30);
+    var box = document.getElementById(id), a = document.activeElement; if (!OBJ || box.hidden || document.getElementById('order').hidden) return;
+    var at = box.contains(a) && /INPUT|TEXTAREA/.test(a.tagName) && [].filter.call(a.attributes, function (x) { return x.name.indexOf('data-') === 0; })[0];
+    fn();
+    if (at) { a = box.querySelector('[' + at.name + '="' + at.value + '"]'); if (a) a.focus(); }
+  }, 0);
+}
 function profOf(k) { var w = S.walls[k]; return w && PROFILES[w.type] ? PROFILES[w.type] : null; }
 function shortName(p) { return p.short.replace(/­/g, ''); }
 function isSeg(l) { return LIGHTS[l.kind] && LIGHTS[l.kind].seg && l.x2 != null; }
@@ -1016,7 +1041,7 @@ function rate() { return Number(OBJ && OBJ.rate) || Number(SET.rate) || 0; }
 function groups(s) { return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 function usd(v) { var r = Math.round((Number(v) || 0) * 100) / 100; return '$' + groups(r % 1 === 0 ? String(r) : r.toFixed(2)); }
 function uzs(v) { return groups(String(Math.round((Number(v) || 0) * rate()))) + ' сўм'; }
-function qtyText(q, unit) { return (unit === 'шт' ? String(Math.round(q)) : (Math.round(q * 100) / 100).toFixed(2)) + ' ' + unit; }
+function qtyText(q, unit) { return (unit === 'шт' ? String(Math.round(q * 100) / 100) : (Math.round(q * 100) / 100).toFixed(2)) + ' ' + unit; }
 
 /* Готов ли чертёж: замкнут, все стены замерены, стены не пересекаются.
    Только после этого открываются профили, свет и смета. */
@@ -2348,13 +2373,13 @@ document.getElementById('calc').addEventListener('input', function (e) {
 document.getElementById('calc').addEventListener('change', function (e) {
   if (e.target.dataset.disc) {
     var dv = num(e.target.value);
-    if (!(dv >= 0 && dv <= 100)) { toast('Скидка — от 0 до 100 %'); return renderCalc(); }
-    OBJ.est.disc = dv; save(); return renderCalc();
+    if (!(dv >= 0 && dv <= 100)) toast('Скидка — от 0 до 100 %'); else { OBJ.est.disc = dv; save(); }
+    return redraw('oCalcP', renderCalc);
   }
   if (!e.target.dataset.rate) return;
   var v = num(e.target.value);
-  if (!(v > 0 && isFinite(v))) { toast('Курс — число больше нуля'); return renderCalc(); }
-  OBJ.rate = v === Number(SET.rate) ? null : v; save(); renderCalc();
+  if (!(v > 0 && isFinite(v))) toast('Курс — число больше нуля'); else { OBJ.rate = v === Number(SET.rate) ? null : v; save(); }
+  redraw('oCalcP', renderCalc);
 });
 
 /* обход трубы: строка сметы со своим диаметром (22–100 мм в квартирах); на чертеж не ставится */
@@ -2508,12 +2533,13 @@ function saveFiles(files) {
   });
   toast(files.length > 1 ? 'Файлы сохранены: ' + files.length : 'Файл сохранён: ' + files[0].name);
 }
-function fileBase() { return (OBJ.client.name || OBJ.client.address || 'объект').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40); }
+function safeName(s) { return s.replace(/[\\/:*?"<>|]+/g, ' ').trim(); }
+function fileBase() { return safeName(OBJ.client.name || OBJ.client.address || 'объект').slice(0, 40); }
 function sharePhotos() {
   var ok = OBJ.ceilings.filter(function (c) { return ready(c); });
   if (!ok.length) { toast('Нет построенных потолков'); return; }
   Promise.all(ok.map(function (c, i) {
-    return blobOf(ceilingCanvas(c), 'image/png').then(function (b) { return new File([b], fileBase() + ' — ' + (i + 1) + ' ' + c.name + '.png', { type: 'image/png' }); });
+    return blobOf(ceilingCanvas(c), 'image/png').then(function (b) { return new File([b], fileBase() + ' — ' + (i + 1) + ' ' + safeName(c.name) + '.png', { type: 'image/png' }); });
   })).then(function (files) { return shareFiles(files, 'Раскрой: ' + fileBase()); });
 }
 
@@ -2529,9 +2555,9 @@ function estimatePages() {
   function need(h) { if (y + h > PH - 50) page(); }
   function rule(c) { ctx.strokeStyle = c || '#E3E7EC'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(PW - M, y); ctx.stroke(); }
   page();
-  txt(ctx, me.company || me.name || 'Натяжные потолки', M, y + 16, 18, { w: 700 });
+  txt(ctx, me.company || me.name || 'Натяжные потолки', M, y + 16, 18, { w: 700, max: 270 });
   var info = [me.company && me.name ? me.name : '', me.phone, me.tg ? 'Telegram ' + me.tg : '', me.ig ? 'Instagram ' + me.ig : '', me.address].filter(Boolean);
-  info.forEach(function (s, i) { txt(ctx, s, PW - M, y + 10 + i * 13, 10, { a: 'right', c: '#5A6573' }); });
+  info.forEach(function (s, i) { txt(ctx, s, PW - M, y + 10 + i * 13, 10, { a: 'right', c: '#5A6573', max: 230 }); });
   y += Math.max(30, info.length * 13 + 8); ctx.fillStyle = '#F08A4B'; ctx.fillRect(M, y, PW - M * 2, 2); y += 28;
   var dt = new Date(OBJ.created || Date.now());
   txt(ctx, 'Смета', M, y, 22, { w: 700 });
@@ -2548,13 +2574,13 @@ function estimatePages() {
     txt(ctx, 'к оплате ' + t.billed.toFixed(2) + ' м²', PW - M, y, 11, { a: 'right', mono: true });
   });
   y += 24; need(40);
-  var cx = [M, 330, 400, 470, PW - M];
+  var cx = [M, 330, 400, 458, PW - M];
   txt(ctx, 'Наименование', cx[0], y, 9, { c: '#5A6573' }); txt(ctx, 'Кол-во', cx[2] - 6, y, 9, { a: 'right', c: '#5A6573' });
   txt(ctx, 'Цена, $', cx[3] - 6, y, 9, { a: 'right', c: '#5A6573' }); txt(ctx, 'Сумма', cx[4], y, 9, { a: 'right', c: '#5A6573' });
   y += 6; rule('#C9D0D8');
   d.est.rows.forEach(function (r) {
     need(30); y += 17;
-    txt(ctx, r.name, cx[0], y, 11, { max: cx[1] - cx[0] + 20 });
+    txt(ctx, r.name, cx[0], y, 11, { max: cx[1] - cx[0] });
     txt(ctx, qtyText(r.qty, r.unit), cx[2] - 6, y, 10.5, { a: 'right', mono: true });
     txt(ctx, usd(r.price).slice(1), cx[3] - 6, y, 10.5, { a: 'right', mono: true });
     txt(ctx, uzs(r.s), cx[4], y, 10.5, { a: 'right', mono: true, w: 600 });
@@ -2730,7 +2756,7 @@ document.getElementById('oInfoP').addEventListener('input', function (e) {
   if (k) { OBJ.client[k] = e.target.value.trim(); document.getElementById('oTitle').textContent = OBJ.client.name || 'Заказ'; save(); }
   if (e.target.dataset.onote) { OBJ.note = e.target.value; save(); }
 });
-document.getElementById('oInfoP').addEventListener('change', function (e) { if (e.target.dataset.cl) renderInfo(); });
+document.getElementById('oInfoP').addEventListener('change', function (e) { if (e.target.dataset.cl) redraw('oInfoP', renderInfo); });
 document.getElementById('oInfoP').addEventListener('click', function (e) {
   if (!e.target.closest('[data-odel]')) return;
   if (!confirm('Удалить заказ «' + (OBJ.client.name || 'Без имени') + '» со всеми потолками? Вернуть будет нельзя.')) return;
@@ -2744,7 +2770,7 @@ function renderCeilTab() {
   if (!(CS >= 0 && CS < OBJ.ceilings.length)) CS = 0;
   document.getElementById('carBox').innerHTML = '<div class="car" id="car">' + OBJ.ceilings.map(function (c, i) {
     var t = c.closed && c.pts.length > 2 ? CALC.ceilingTotals(c) : null;
-    return '<div class="card cc"><div class="cn">' + (i + 1) + '. ' + esc(c.name) + (c.waste ? ' · из отхода' : '') + '</div><div class="ccb">' +
+    return '<div class="card cc" data-cc="' + i + '"><div class="cn">' + (i + 1) + '. ' + esc(c.name) + (c.waste ? ' · из отхода' : '') + '</div><div class="ccb">' +
       '<button class="pv" data-edit="' + i + '" aria-label="Открыть чертёж «' + esc(c.name) + '»">' + (c.pts.length > 1 ? ceilSvg(c, 260, 136) : 'Не начерчен — тап, чтобы начертить') + '</button>' +
       '<div class="cci"><button class="ib2" data-share="' + i + '" aria-label="Фото на раскрой"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>' +
       '<button class="ib2" data-dup="' + i + '" aria-label="Копия потолка"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>' +
@@ -2758,13 +2784,14 @@ function renderCeilTab() {
     clearTimeout(car.t);
     car.t = setTimeout(function () {
       var w = car.firstChild ? car.firstChild.offsetWidth + 12 : 1, k = Math.round(car.scrollLeft / w);
-      if (k !== CS && k >= 0 && k < OBJ.ceilings.length) { CS = k; renderCeilLow(); }
+      if (OBJ && w > car.clientWidth / 2 + 40 && k !== CS && k >= 0 && k < OBJ.ceilings.length) { CS = k; renderCeilLow(); }   // на широком экране выбирают нажатием
     }, 80);
   };
   renderCeilLow();
 }
 function renderCeilLow() {
   var c = OBJ.ceilings[CS];
+  document.querySelectorAll('#car .cc').forEach(function (x, i) { x.classList.toggle('on', i === CS); });
   document.getElementById('ceilLow').innerHTML = '<div class="dots">' + OBJ.ceilings.map(function (x, i) { return '<i class="' + (i === CS ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
     '<div class="card pad"><div class="ch"><span class="ic"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1\"/></svg></span><b>Информация о потолке</b></div>' +
     '<label class="fl"><small>Название потолка</small><input class="txt" data-cn="1" maxlength="40" value="' + esc(c.name) + '"></label></div>' +
@@ -2775,12 +2802,13 @@ function renderCeilLow() {
     '<textarea class="txt note" data-cnote="1" rows="2" maxlength="500" placeholder="Что важно по этому потолку">' + esc(c.note || '') + '</textarea></div>';
 }
 document.getElementById('oCeilP').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-edit],[data-share],[data-dup],[data-del]'); if (!b) return;
+  var b = e.target.closest('[data-edit],[data-share],[data-dup],[data-del]'), cc = e.target.closest('[data-cc]');
+  if (!b) { if (cc && +cc.dataset.cc !== CS) { CS = +cc.dataset.cc; renderCeilLow(); } return; }
   if (b.dataset.edit != null) { CS = +b.dataset.edit; return switchCeil(CS, 'build'); }
   if (b.dataset.share != null) {
     var c = OBJ.ceilings[+b.dataset.share];
     if (!ready(c)) { toast('«' + c.name + '» ещё не построен'); return; }
-    return blobOf(ceilingCanvas(c), 'image/png').then(function (bl) { return shareFiles([new File([bl], fileBase() + ' — ' + c.name + '.png', { type: 'image/png' })], 'Раскрой: ' + c.name); });
+    return blobOf(ceilingCanvas(c), 'image/png').then(function (bl) { return shareFiles([new File([bl], fileBase() + ' — ' + safeName(c.name) + '.png', { type: 'image/png' })], 'Раскрой: ' + c.name); });
   }
   if (b.dataset.dup != null) {
     var k = +b.dataset.dup, cp = JSON.parse(JSON.stringify(OBJ.ceilings[k])); cp.name = cp.name + ' (копия)';
@@ -2800,7 +2828,7 @@ document.getElementById('oCeilP').addEventListener('input', function (e) {
 });
 document.getElementById('oCeilP').addEventListener('change', function (e) {
   var c = OBJ.ceilings[CS]; if (!c) return;
-  if (e.target.dataset.cn) return renderCeilTab();
+  if (e.target.dataset.cn) return redraw('oCeilP', renderCeilTab);
   var k = e.target.dataset.sw; if (!k) return;
   if (k === 'inc') c.skip = !e.target.checked; else c.waste = e.target.checked;
   save(); renderCeilTab();
@@ -2993,7 +3021,7 @@ document.getElementById('bkFile').onchange = function () {
     var m = BACKUP.merge(t, DB, SET);
     if (!m) return toast('Это не копия «Замера»');
     if (!confirm('Новых заказов: ' + m.added + '. Заменится на версию из копии: ' + m.replaced + '. Цены и профиль тоже возьмутся из копии. Загрузить?')) return;
-    clearTimeout(saveT);   // иначе отложенная запись затрёт загруженное
+    clearTimeout(saveT); saveT = null;   // иначе отложенная запись затрёт загруженное
     var old = localStorage.getItem(K_DB);
     try { localStorage.setItem(K_DB, JSON.stringify(m.db)); localStorage.setItem(K_SET, JSON.stringify(m.set)); }
     catch (e) { if (old != null) localStorage.setItem(K_DB, old); return toast('Не удалось загрузить — память браузера заполнена'); }
@@ -3879,7 +3907,7 @@ function realGo() {
   V3D.shot().then(function (f) {
     if (!f) { toast('Кадр не получился, нажми ещё раз'); return; }
     if (RL.srcU) URL.revokeObjectURL(RL.srcU); if (RL.outU) URL.revokeObjectURL(RL.outU);
-    RL = { key: key, src: f.blob, size: f.size, srcU: URL.createObjectURL(f.blob), name: fileBase() + ' — ' + S.name + '.jpg', facts: realFacts() };
+    RL = { key: key, src: f.blob, size: f.size, srcU: URL.createObjectURL(f.blob), name: fileBase() + ' — ' + safeName(S.name) + '.jpg', facts: realFacts() };
     realSend(); realShow();
   });
 }
@@ -3942,6 +3970,19 @@ el('mReal').addEventListener('click', function (e) {
   if (k === 'save') toast('Выбери «Сохранить изображение»');
   shareFiles(f, 'Ваш потолок');
 });
+
+/* Кнопка «Назад» на Android: шаг назад внутри приложения, а не выход из него */
+function goBack() {   // false — уже некуда
+  var id = function (x) { return document.getElementById(x); }, v = [].slice.call(document.querySelectorAll('.veil:not(.off)')).pop();
+  var b = v ? id({ mGrid: 'gCancel', mObj: 'oCancel', mPipe: 'pCancel', mPrice: 'prDone', mMe: 'meDone' }[v.id]) || v
+    : !id('pdfv').hidden ? id('pvBack') : !id('work').hidden ? id(id('v3Full').classList.contains('on') ? 'v3Full' : 'bHome') : !id('order').hidden ? id('oBack') : null;
+  if (b) b.click();
+  return !!b;
+}
+if (/Android/.test(navigator.userAgent)) {
+  window.addEventListener('click', function () { if (!history.state) history.pushState(1, ''); });
+  window.addEventListener('popstate', function () { if (!history.state && goBack()) { if (!history.state) history.pushState(1, ''); } });
+}
 
 window.addEventListener('resize', resize);
 syncEye();
