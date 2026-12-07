@@ -3639,8 +3639,8 @@ var V3D = (function () {
     if (opt.fin !== 'mat') { gl.bindFramebuffer(gl.FRAMEBUFFER, target(w, h).f); pass(C, true); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); pass(C, false);
   }
-  /* Кадр для ИИ: ровно то, что видит камера; стороны кратны 16, около 1,2 мегапикселя */
-  function shotSize(w, h) { var k = Math.sqrt(1.2e6 / (w * h)); return [w, h].map(function (v) { return Math.round(v * k / 16) * 16; }); }
+  /* Кадр для ИИ: то, что видит камера; стороны кратны 16, около 1,2 мегапикселя. ИИ не берёт кадры 3:1 и длиннее, поэтому у очень широкого окна срезаем края */
+  function shotSize(w, h) { w = Math.min(w, h * 2.8); h = Math.min(h, w * 2.8); var k = Math.sqrt(1.2e6 / (w * h)); return [w, h].map(function (v) { return Math.round(v * k / 16) * 16; }); }
   function shot() {
     if (!gl || !scene || gl.isContextLost()) return Promise.resolve(null);
     var b = cvs.getBoundingClientRect(), z = shotSize(b.width, b.height);

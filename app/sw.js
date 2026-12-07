@@ -1,6 +1,6 @@
 // Собрано build.mjs, руками не править.
 // Сначала из памяти (на объекте связь плохая), новая версия подхватывается со следующего запуска.
-const CACHE = 'zapp-55ec22c482', FILES = ["./","manifest.json","icon-192.png","icon-512.png","icon-maskable.png"];
+const CACHE = 'zapp-adb48423e4', FILES = ["./","manifest.json","icon-192.png","icon-512.png","icon-maskable.png"];
 self.addEventListener('install', (e) => e.waitUntil(
   caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
