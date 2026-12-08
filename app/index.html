@@ -455,7 +455,7 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
     <div class="chips" id="lSizes" style="margin:0 0 10px"></div>
     <div class="grid3" id="lDim" style="margin:0 0 10px;align-items:end">
       <label id="lAL"><span id="lAT"></span><input id="lA" inputmode="decimal" autocomplete="off"></label>
-      <label id="lBL">Ширина, см<input id="lB" inputmode="decimal" autocomplete="off"></label>
+      <label id="lBL"><span id="lBT"></span><input id="lB" inputmode="decimal" autocomplete="off"></label>
       <button class="btn" id="lRot" style="height:48px">Повернуть</button>
     </div>
     <p id="lErr" class="np" role="status" hidden></p>
@@ -593,7 +593,7 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия 3a995ca58a</p>
+    <p>Версия a5b3aa2229</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -630,7 +630,10 @@ var LIGHTS = {
   bra:    { name: 'Бра',             short: 'Бра' },
   line:   { name: 'Световая линия',  short: 'Линия', seg: true },
   track:  { name: 'Трековая шина',   short: 'Трек', seg: true },
-  brk:    { name: 'Обрыв потолка',   short: 'Обрыв', seg: true },
+  /* edge — линия любой формы: от стены до стены или островком, см. ЛИНИИ в CALC */
+  lvl:    { name: 'Второй уровень',  short: 'Уровень', seg: true, edge: true },
+  div:    { name: 'Теневой разделитель', short: 'Разделитель', seg: true, edge: true },
+  brk:    { name: 'Обрыв ниши',      short: 'Обрыв ниши', seg: true, edge: true },
   fire:   { name: 'Датчик пожарный', short: 'Пожарный', point: true, code: 'П' },
   sensor: { name: 'Датчик движения', short: 'Движение', point: true, code: 'Д' },
   cam:    { name: 'Камера',          short: 'Камера', point: true, code: 'К' },
@@ -657,7 +660,7 @@ function boxCm(o) { var c = function (v) { return String(Math.round(v * 1000) / 
 function boxKey(o) { return 'box:' + o.kind + ':' + o.sh + (boxSized(o) ? ':' + boxCm(o) : ''); }
 function boxPrice(key) { var p = key.split(':'); return p[1] === 'diff' && p[2] === 'rect' ? 'diffRect' : p[1]; }
 function boxLabel(key) { var p = key.split(':'); return LIGHTS[p[1]].row + (p[1] === 'hatch' ? '' : ' ' + SHAPES[p[2]].toLowerCase()) + (p[3] ? ' ' + p[3] + ' см' : ''); }
-var LIGHT_ORDER = ['spot', 'lamp', 'bra', 'line', 'track', 'brk', 'ac', 'diff', 'hatch', 'fire', 'sensor', 'cam', 'vent', 'sound'];
+var LIGHT_ORDER = ['spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk', 'ac', 'diff', 'hatch', 'fire', 'sensor', 'cam', 'vent', 'sound'];
 
 /* Прайс по умолчанию, $. Своя цена на объекте правится прямо в смете. */
 var PRICE_ITEMS = [
@@ -673,7 +676,9 @@ var PRICE_ITEMS = [
   ['bra',         'Бра', 'шт', 3],
   ['line',        'Световая линия', 'м', 9.5],
   ['track',       'Трековая шина', 'м', 7],
-  ['brk',         'Обрыв потолка', 'м', 5],
+  ['lvl',         'Второй уровень', 'м', 0],
+  ['div',         'Теневой разделитель', 'м', 0],
+  ['brk',         'Обрыв ниши', 'м', 5],
   ['ac',          'Кондиционер потолочный', 'шт', 0],
   ['diff',        'Диффузор круглый или квадратный', 'шт', 0],
   ['diffRect',    'Диффузор прямоугольный', 'шт', 0],
@@ -833,13 +838,14 @@ var CALC = (function () {
     }
     return best;
   }
+  function hits(p1, p2, p3, p4) {
+    function cross(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+    var d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  }
+  function crossing(A, B) { return A.some(function (p, i) { return B.some(function (q, j) { return hits(p, A[(i + 1) % A.length], q, B[(j + 1) % B.length]); }); }); }
   function selfIntersects(pts) {
     var n = pts.length; if (n < 4) return false;
-    function cross(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
-    function hits(p1, p2, p3, p4) {
-      var d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
-      return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
-    }
     for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) {
       if ((i + 1) % n === j || (j + 1) % n === i) continue;
       if (hits(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return true;
@@ -917,6 +923,95 @@ var CALC = (function () {
     return out;
   }
   function pathLen(q) { for (var L = 0, i = 1; i < q.length; i++) L += Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y); return L; }
+  /* ЛИНИИ. Второй уровень, теневой разделитель, обрыв ниши: отрезки lights с общим g — одна линия любой формы.
+     Свойства лежат на каждом её отрезке: h — перепад, м; up — уровень выше основного; fl — взять другую сторону; r — скругление углов, м */
+  function chains(c) {
+    var by = {}, out = [], lights = c.lights || [];
+    lights.forEach(function (l, k) {
+      if (!(LIGHTS[l.kind] || {}).edge || l.x2 == null) return;
+      var id = l.g ? l.kind + l.g : '#' + k;
+      if (!by[id]) out.push(by[id] = { kind: l.kind, idx: [] });
+      by[id].idx.push(k);
+    });
+    out.forEach(function (ch) {
+      var N = [], deg = [], q = lights[ch.idx[0]], left = ch.idx.slice(), at;
+      function node(x, y) { for (var i = 0; i < N.length; i++) if (Math.hypot(N[i].x - x, N[i].y - y) < 1e-3) return i; N.push({ x: x, y: y }); deg.push(0); return N.length - 1; }
+      var E = {}; ch.idx.forEach(function (k) { var l = lights[k]; E[k] = [node(l.x, l.y), node(l.x2, l.y2)]; deg[E[k][0]]++; deg[E[k][1]]++; });
+      ch.h = q.h > 0 ? Math.min(1, Number(q.h)) : 0.1; ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.up = !!q.up; ch.fl = !!q.fl;
+      at = deg.indexOf(1); ch.closed = at < 0; if (at < 0) at = E[left[0]][0];
+      ch.pts = [N[at]]; ch.seg = []; ch.rev = [];
+      for (;;) {
+        var k = left.find(function (j) { return E[j][0] === at || E[j][1] === at; }); if (k == null) break;
+        left.splice(left.indexOf(k), 1); ch.rev.push(E[k][0] !== at); at = E[k][0] === at ? E[k][1] : E[k][0]; ch.seg.push(k); ch.pts.push(N[at]);
+      }
+      if (ch.closed) ch.pts.pop();
+      ch.bad = !!left.length || deg.some(function (d) { return d > 2; }) || ch.pts.length < (ch.closed ? 3 : 2);   // разветвилась — это уже не одна линия
+      ch.path = ch.bad ? null : roundPath(ch.pts, ch.closed, ch.r);
+      ch.len = ch.bad ? ch.idx.reduce(function (a, k) { return a + segLen(lights[k]); }, 0) : pathLen(ch.closed ? ch.path.concat(ch.path[0]) : ch.path);
+    });
+    return out;
+  }
+  function roundPath(p, closed, r) {
+    var n = p.length; if (!r || n < 3) return p.slice();
+    var o = outline({ pts: p, closed: true, rnd: p.map(function (x, i) { return closed || (i && i < n - 1) ? { r: r } : null; }) });
+    return closed ? o.pts : o.path.slice(0, n - 1).reduce(function (a, q) { return a.concat(a.length ? q.slice(1) : q); }, []);
+  }
+  function within(P, p) {
+    for (var r = false, i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > p.y) !== (P[j].y > p.y) && p.x < (P[j].x - P[i].x) * (p.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) r = !r;
+    return r;
+  }
+  function foot(P, p, open) {   // ближайшая точка контура: i — его отрезок, t — место на нём
+    for (var best = null, i = 0; i < P.length - (open ? 1 : 0); i++) {
+      var a = P[i], b = P[(i + 1) % P.length], dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      var x = a.x + dx * t, y = a.y + dy * t, d = Math.hypot(p.x - x, p.y - y);
+      if (!best || d < best.d) best = { i: i, t: t, d: d, p: { x: x, y: y } };
+    }
+    return best;
+  }
+  var WALL_EPS = 0.08;   // конец линии ближе 8 см к стене — значит, он у стены
+  function split(z, path) {   // разрезать кусок потолка линией; null — линия не идёт от края до края
+    var P = z.pts, n = P.length, m = path.length, a = foot(P, path[0]), b = foot(P, path[m - 1]), h = (m - 1) >> 1;
+    var mid = { x: (path[h].x + path[h + 1].x) / 2, y: (path[h].y + path[h + 1].y) / 2 };
+    if (a.d > WALL_EPS || b.d > WALL_EPS || !within(P, mid) || z.holes.some(function (o) { return within(o, mid); })) return null;
+    path[0] = a.p; path[m - 1] = b.p;
+    function part(f, g, back) {
+      var q = [f.p], w = [z.w[f.i]], i = f.i, all = f.i === g.i && g.t < f.t ? n : (g.i - f.i + n) % n;
+      for (; all > 0; all--) { i = (i + 1) % n; q.push(P[i]); w.push(z.w[i]); }
+      q.push(g.p); w.push(-1);
+      back.forEach(function (p) { q.push(p); w.push(-1); });
+      var o = { pts: [], w: [], holes: [], dy: z.dy, void: z.void, line: z.line };
+      q.forEach(function (p, j) { var x = q[(j + 1) % q.length]; if (Math.hypot(x.x - p.x, x.y - p.y) > 1e-6) { o.pts.push(p); o.w.push(w[j]); } });
+      return o;
+    }
+    var inn = path.slice(1, m - 1), A = part(a, b, inn.slice().reverse()), B = part(b, a, inn);
+    if ([A, B].some(function (o) { return area(o.pts) < 0.003 || selfIntersects(o.pts); }) || Math.abs(area(A.pts) + area(B.pts) - area(P)) > 1e-3) return null;   // части обязаны сложиться в целое
+    z.holes.forEach(function (o) { (within(A.pts, o[0]) ? A : B).holes.push(o); });
+    return [A, B];
+  }
+  /* Куски потолка: pts, w — чья стена отрезок (−1 — край по линии), holes — островки внутри, dy — выше (+) или ниже (−) основного,
+     void — полотна нет, виден базовый потолок, line — какой линией отрезан. lines — все линии, ok — линия что-то отделила. */
+  function zones(c) {
+    var L = chains(c), O = outline(c);
+    if (!(c.closed && O.pts.length > 2)) return { pieces: [], lines: L };
+    var Z = [{ pts: O.pts, w: O.w, holes: [], dy: 0, void: false, line: null }], cut = L.filter(function (l) { return !l.bad && l.kind !== 'div'; });
+    function mark(z, l) { z.dy += l.kind === 'lvl' && !l.up ? -l.h : l.h; z.void = z.void || l.kind === 'brk'; z.line = l; l.ok = true; return z; }
+    cut.forEach(function (l) {
+      if (!l.closed) Z.some(function (z, k) {
+        var s = split(z, l.path); if (!s) return false;
+        var small = area(s[0].pts) < area(s[1].pts) ? 0 : 1, me = l.fl ? 1 - small : small;   // отделяем меньшую часть
+        Z.splice(k, 1, s[1 - me], mark(s[me], l)); return true;
+      });
+    });
+    cut.filter(function (l) { return l.closed; }).sort(function (x, y) { return area(y.path) - area(x.path); }).forEach(function (l) {
+      var n = l.path.length, cx = 0, cy = 0; l.path.forEach(function (p) { cx += p.x / n; cy += p.y / n; });
+      if (selfIntersects(l.path)) return;
+      var inn = l.path.map(function (p) { return { x: p.x + (cx - p.x) * 0.02, y: p.y + (cy - p.y) * 0.02 }; });   // край у самой стены — не за стеной
+      var z = Z.find(function (o) { return ![o.pts].concat(o.holes).some(function (h) { return crossing(inn, h); }) && inn.every(function (q) { return within(o.pts, q) && !o.holes.some(function (h) { return within(h, q); }); }); });
+      if (!z) return;
+      z.holes.push(l.path); Z.push(mark({ pts: l.path, w: l.path.map(function () { return -1; }), holes: [], dy: z.dy, void: z.void, line: null, isl: true }, l));
+    });
+    return { pieces: Z, lines: L };
+  }
   /* c — потолок: {pts, closed, walls[k]={type}, lights[], pk[{w,from,len,off}], waste} */
   function ceilingTotals(c) {
     var O = outline(c), pts = O.pts, n = (c.pts || []).length, closed = c.closed && n > 2;
@@ -927,29 +1022,42 @@ var CALC = (function () {
       per += L;
       if (w && w.type && w.type !== 'normal') prof[w.type] = (prof[w.type] || 0) + L;
     }
-    var lights = c.lights || [], gear = {}, box = {}, spot = 0, lamp = 0, bra = 0, line = 0, track = 0, brk = 0;
+    var zn = zones(c), cloth = zn.pieces.filter(function (z) { return !z.void; });
+    if (cloth.length && cloth.length < zn.pieces.length) {   // за обрывом ниши полотна и багета нет
+      fact = per = 0; prof = {}; var all = [];
+      cloth.forEach(function (z) {
+        fact += area(z.pts) - z.holes.reduce(function (a, h) { return a + area(h); }, 0); all = all.concat(z.pts);
+        z.pts.forEach(function (p, j) {
+          var q = z.pts[(j + 1) % z.pts.length], L = Math.hypot(q.x - p.x, q.y - p.y), w = z.w[j] >= 0 && (c.walls || [])[z.w[j]];
+          if (z.w[j] >= 0) per += L;
+          if (w && w.type && w.type !== 'normal') prof[w.type] = (prof[w.type] || 0) + L;
+        });
+      });
+      mr = minRect(all);
+    }
+    var lights = c.lights || [], gear = {}, box = {}, spot = 0, lamp = 0, bra = 0, line = 0, track = 0, edge = { lvl: 0, div: 0, brk: 0 };
+    zn.lines.forEach(function (l) { edge[l.kind] += l.len; });
     lights.forEach(function (l) {
       var d = LIGHTS[l.kind]; if (!d) return;
       if (l.kind === 'spot') spot++; else if (l.kind === 'lamp') lamp++; else if (l.kind === 'bra') bra++;
       else if (l.kind === 'line' && l.x2 != null) line += segLen(l);
       else if (l.kind === 'track' && l.x2 != null) track += segLen(l);
-      else if (l.kind === 'brk' && l.x2 != null) brk += segLen(l);
       else if (d.point) gear[l.kind] = (gear[l.kind] || 0) + 1;
       else if (d.box) box[boxKey(l)] = (box[boxKey(l)] || 0) + 1;
     });
     var pk = 0, pkBy = {};   // гардины по видам: ПК-14, двухрядная… — вид пишет замерщик
     (c.pk || []).forEach(function (q) { var L = Number(q.len) || 0, nm = q.name || 'Гардина'; pk += L; pkBy[nm] = (pkBy[nm] || 0) + L; });
     return { fact: fact, rect: mr, billed: mr.area, waste: Math.max(0, mr.area - fact), per: per, prof: prof, pk: pk, pkBy: pkBy,
-             spot: spot, lamp: lamp, bra: bra, line: line, track: track, brk: brk, gear: gear, box: box, bad: closed && selfIntersects(pts) };
+             spot: spot, lamp: lamp, bra: bra, line: line, track: track, lvl: edge.lvl, div: edge.div, brk: edge.brk, gear: gear, box: box, bad: closed && selfIntersects(pts) };
   }
   function objectTotals(cs) {
-    var t = { canvas: 0, canvasWaste: 0, wasteFree: 0, fact: 0, per: 0, prof: {}, pk: 0, pkBy: {}, spot: 0, lamp: 0, bra: 0, line: 0, track: 0, brk: 0, gear: {}, box: {}, rooms: [] };
+    var t = { canvas: 0, canvasWaste: 0, wasteFree: 0, fact: 0, per: 0, prof: {}, pk: 0, pkBy: {}, spot: 0, lamp: 0, bra: 0, line: 0, track: 0, lvl: 0, div: 0, brk: 0, gear: {}, box: {}, rooms: [] };
     cs.forEach(function (c, i) {
       var r = ceilingTotals(c);
       if (c.waste) t.canvasWaste += r.billed; else { t.canvas += r.billed; t.wasteFree += r.waste; }
       t.fact += r.fact;
       Object.keys(r.prof).forEach(function (k) { t.prof[k] = (t.prof[k] || 0) + r.prof[k]; });
-      ['per', 'pk', 'spot', 'lamp', 'bra', 'line', 'track', 'brk'].forEach(function (k) { t[k] += r[k]; });
+      ['per', 'pk', 'spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk'].forEach(function (k) { t[k] += r[k]; });
       Object.keys(r.pkBy).forEach(function (k) { t.pkBy[k] = (t.pkBy[k] || 0) + r.pkBy[k]; });
       ['gear', 'box'].forEach(function (g) { Object.keys(r[g]).forEach(function (k) { t[g][k] = (t[g][k] || 0) + r[g][k]; }); });
       t.rooms.push({ i: i, name: c.name, waste: !!c.waste, t: r });
@@ -973,7 +1081,8 @@ var CALC = (function () {
     Object.keys(t.prof).forEach(function (k) { add(k, t.prof[k], 'м'); });
     Object.keys(t.pkBy || {}).forEach(function (nm) { add('pk:' + nm, t.pkBy[nm], 'м', 'pk14'); });
     add('spot', t.spot, 'шт'); add('lamp', t.lamp, 'шт'); add('bra', t.bra, 'шт');
-    add('line', t.line, 'м'); add('track', t.track, 'м'); add('brk', t.brk, 'м');
+    add('line', t.line, 'м'); add('track', t.track, 'м');
+    add('lvl', t.lvl, 'м'); add('div', t.div, 'м'); add('brk', t.brk, 'м');
     Object.keys(t.box).forEach(function (k) { add(k, t.box[k], 'шт', boxPrice(k)); });
     Object.keys(t.gear).forEach(function (k) { add('hole:' + k, t.gear[k], 'шт', 'hole'); });
     (ov.extra || []).forEach(function (x, i) {
@@ -983,7 +1092,7 @@ var CALC = (function () {
     var sum0 = rows.reduce(function (a, r) { return a + r.s; }, 0), disc = Math.min(100, Math.max(0, Number(ov.disc) || 0));
     return { rows: rows, sum0: sum0, disc: disc, discSum: sum0 * disc / 100, sum: sum0 - sum0 * disc / 100 };   // скидка на заказ, %
   }
-  return { area: area, minRect: minRect, selfIntersects: selfIntersects, outline: outline, corners: corners, roundMax: roundMax, pathLen: pathLen,
+  return { area: area, minRect: minRect, selfIntersects: selfIntersects, outline: outline, corners: corners, roundMax: roundMax, pathLen: pathLen, chains: chains, zones: zones, foot: foot, within: within, WALL_EPS: WALL_EPS,
            ceilingTotals: ceilingTotals, objectTotals: objectTotals, estimate: estimate };
 })();
 /* CALC-END */
@@ -1432,9 +1541,9 @@ function lightSvg(k) {
   else if (k === 'track') s = '<path d="M1 5h16M1 9h16" stroke="#C9D3DE" stroke-width="1.3"/>';
   else if (k === 'brk') s = '<path d="M2 7h14" stroke="' + gr + '" stroke-width="1.8" stroke-dasharray="3 2"/><path d="M2 2v10M16 2v10" stroke="' + gr + '" stroke-width="1.5"/>';
   else if (k === 'pk14') s = '<path d="M1 7h16" stroke="' + gr + '" stroke-width="2.4" stroke-dasharray="4 2"/>';
-  else if (k === 'levelLine') s = '<path d="M1 5h16M3 5v4M7 5v4M11 5v4M15 5v4" stroke="' + gr + '" stroke-width="1.3"/>';
+  else if (k === 'lvl') s = '<path d="M1 5h16M3 5v4M7 5v4M11 5v4M15 5v4" stroke="' + gr + '" stroke-width="1.3"/>';
   else if (k === 'divLine') s = '<path d="M2 7h14M2 3v8M16 3v8" stroke="' + gr + '" stroke-width="1.5"/>';
-  else if (k === 'divShadowLine') s = '<path d="M1 5h16M1 9h16" stroke="' + gr + '" stroke-width="1.2"/>';
+  else if (k === 'div') s = '<path d="M1 5h16M1 9h16" stroke="' + gr + '" stroke-width="1.2"/>';
   else s = '<path d="M1 7h16" stroke="#6E7B8B" stroke-width="4"/>';
   return '<svg aria-hidden="true" width="18" height="14" viewBox="0 0 18 14">' + s + '</svg>';
 }
@@ -1636,18 +1745,78 @@ function drawSegLight(l, sel) {
   if (l.kind === 'line') { g.lineCap = 'round'; ln(0, 4.5, C.light); }
   else if (l.kind === 'track') { ln(-2.5, 1.5, '#C9D3DE'); ln(2.5, 1.5, '#C9D3DE'); }
   else if (l.kind === 'pk14') ln(0, 3, C.gear, [8, 4]);
-  else if (l.kind === 'divShadowLine') { ln(-2, 1.2, C.gear); ln(2, 1.2, C.gear); }
   else if (l.kind === 'trackOn') ln(0, 5, '#6E7B8B');
-  else if (l.kind === 'brk') { ln(0, 2, C.gear, [7, 4]); g.strokeStyle = C.gear; g.lineWidth = 1.6; g.beginPath(); g.moveTo(A.x - nx * 6, A.y - ny * 6); g.lineTo(A.x + nx * 6, A.y + ny * 6); g.moveTo(B.x - nx * 6, B.y - ny * 6); g.lineTo(B.x + nx * 6, B.y + ny * 6); g.stroke(); }
+  else if (LIGHTS[l.kind].edge) strokeEdge(l.kind, [A, B], 1);
   else {
     ln(0, 2, C.gear);
     g.strokeStyle = C.gear; g.lineWidth = 1.3; g.beginPath();
-    if (l.kind === 'levelLine') for (var s = 4; s < L; s += 8) { g.moveTo(A.x + ux * s, A.y + uy * s); g.lineTo(A.x + ux * s + nx * 5, A.y + uy * s + ny * 5); }
-    else { g.moveTo(A.x - nx * 5, A.y - ny * 5); g.lineTo(A.x + nx * 5, A.y + ny * 5); g.moveTo(B.x - nx * 5, B.y - ny * 5); g.lineTo(B.x + nx * 5, B.y + ny * 5); }
+    g.moveTo(A.x - nx * 5, A.y - ny * 5); g.lineTo(A.x + nx * 5, A.y + ny * 5); g.moveTo(B.x - nx * 5, B.y - ny * 5); g.lineTo(B.x + nx * 5, B.y + ny * 5);
     g.stroke();
   }
-  var len = Math.hypot(l.x2 - l.x, l.y2 - l.y);
-  if (L > 30) dimBox((A.x + B.x) / 2 + nx * -14, (A.y + B.y) / 2 + ny * -14, Math.atan2(uy, ux), fmt(len), 11, C.gear, C.line);
+  segDim(l);
+}
+function segDim(l) {
+  var A = toS(l), B = toS({ x: l.x2, y: l.y2 }), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy);
+  if (L > 30) dimBox((A.x + B.x) / 2 + dy / L * 14, (A.y + B.y) / 2 - dx / L * 14, Math.atan2(dy, dx), fmt(Math.hypot(l.x2 - l.x, l.y2 - l.y)), 11, C.gear, C.line);
+}
+/* линия уровня, разделителя или обрыва: q — точки экрана, side — с какой стороны штрихи уровня */
+function strokeEdge(kind, q, side) {
+  function go(w, col, dash) { g.lineWidth = w; g.strokeStyle = col; g.setLineDash(dash || []); g.beginPath(); q.forEach(function (p, i) { i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }); g.stroke(); g.setLineDash([]); }
+  g.lineCap = 'butt'; g.lineJoin = 'round';
+  if (kind === 'div') { go(5.5, C.line); go(2.5, C.bg); return; }
+  go(2, C.gear, kind === 'brk' ? [7, 4] : null);
+  if (kind !== 'lvl') return;
+  g.lineWidth = 1.3; g.beginPath();
+  for (var i = 1, left = 4; i < q.length; i++) {
+    var a = q[i - 1], b = q[i], L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+    for (; left < L; left += 8) { g.moveTo(a.x + ux * left, a.y + uy * left); g.lineTo(a.x + ux * left - uy * 6 * side, a.y + uy * left + ux * 6 * side); }
+    left -= L;
+  }
+  g.stroke();
+}
+function roomiest(P) {   // куда внутри фигуры поставить подпись
+  var xs = P.map(function (p) { return p.x; }), ys = P.map(function (p) { return p.y; }), x0 = Math.min.apply(0, xs), y0 = Math.min.apply(0, ys), w = Math.max.apply(0, xs) - x0, h = Math.max.apply(0, ys) - y0, best = { x: x0 + w / 2, y: y0 + h / 2, d: -1 };
+  for (var i = 1; i < 12; i++) for (var j = 1; j < 12; j++) { var p = { x: x0 + w * i / 12, y: y0 + h * j / 12 }; if (CALC.within(P, p)) { p.d = CALC.foot(P, p).d - Math.hypot(i - 4, j - 4) * 1e-3; if (p.d > best.d) best = p; } }
+  return best;
+}
+function drawZones(selK) {
+  var Z = CALC.zones(S);
+  Z.pieces.forEach(function (z) {
+    if (!z.line) return;
+    var q = z.pts.map(toS), xs = q.map(function (p) { return p.x; }), ys = q.map(function (p) { return p.y; }), x1 = Math.min.apply(0, xs), x2 = Math.max.apply(0, xs), y1 = Math.min.apply(0, ys), y2 = Math.max.apply(0, ys);
+    g.save(); g.beginPath(); q.forEach(function (p, i) { i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }); g.closePath();
+    if (z.void) { g.clip(); g.globalAlpha = 0.45; g.strokeStyle = C.gear; g.lineWidth = 1; g.beginPath(); for (var d = x1 - (y2 - y1); d < x2; d += 9) { g.moveTo(d, y2); g.lineTo(d + y2 - y1, y1); } g.stroke(); }
+    else { g.globalAlpha = 0.16; g.fillStyle = C.gear; g.fill(); }
+    g.restore();
+  });
+  Z.lines.forEach(function (l) {
+    if (l.bad) { l.idx.forEach(function (k) { drawSegLight(S.lights[k], l.idx.indexOf(selK) >= 0); }); return; }
+    var p = (l.closed ? l.path.concat(l.path[0]) : l.path).map(toS), a = l.path[0], b = l.path[1], L = dist(a, b) || 1, z = Z.pieces.find(function (o) { return o.line === l; });
+    var side = z && !CALC.within(z.pts, { x: (a.x + b.x) / 2 - (b.y - a.y) / L * 0.01, y: (a.y + b.y) / 2 + (b.x - a.x) / L * 0.01 }) ? -1 : 1;
+    if (l.idx.indexOf(selK) >= 0) { g.lineWidth = 12; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = 'rgba(240,138,75,0.3)'; g.beginPath(); p.forEach(function (o, i) { i ? g.lineTo(o.x, o.y) : g.moveTo(o.x, o.y); }); g.stroke(); }
+    strokeEdge(l.kind, p, side);
+    l.seg.forEach(function (k) { segDim(S.lights[k]); });
+  });
+  Z.pieces.forEach(function (z) { if (z.line) zoneTag(z); });
+  if (EXPORT) Z.lines.forEach(function (l) { drawOffsets(edgeOffsets(l)); });   // монтажнику: где линия
+}
+function edgeOffsets(l) {   // до ближних стен: островок — по двум осям, прямая — поперёк; Г-образную и так задают её отрезки
+  if (l.bad || (!l.closed && l.seg.length > 1)) return [];
+  var a = l.pts[0], b = l.pts[1], L = dist(a, b) || 1, n = { x: -(b.y - a.y) / L, y: (b.x - a.x) / L }, p = { x: a.x + (b.x - a.x) * 0.2, y: a.y + (b.y - a.y) * 0.2 };
+  if (!l.closed) {
+    var t = ray(p, n), q = ray(p, { x: -n.x, y: -n.y }), m = Math.min(t, q), k = t <= q ? m : -m;
+    return isFinite(m) ? [{ a: p, b: { x: p.x + n.x * k, y: p.y + n.y * k }, len: m }] : [];
+  }
+  var f = frame(), by = {};
+  segOffsets(l.idx).forEach(function (o) { var ax = Math.abs((o.b.x - o.a.x) * f.u.x + (o.b.y - o.a.y) * f.u.y) > o.len / 2 ? 'u' : 'v'; if (!by[ax] || o.len < by[ax].len) by[ax] = o; });
+  return Object.keys(by).map(function (x) { return by[x]; });
+}
+function zoneTag(z) {
+  var s = toS(roomiest(z.pts)), t = z.void ? 'Без полотна' : (z.dy > 0 ? '+' : z.dy < 0 ? '−' : '') + Math.round(Math.abs(z.dy) * 100) + ' см';
+  g.font = '700 11px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  var q = z.pts.map(toS), xs = q.map(function (p) { return p.x; }), ys = q.map(function (p) { return p.y; }), w = Math.max.apply(0, xs) - Math.min.apply(0, xs), h = Math.max.apply(0, ys) - Math.min.apply(0, ys);
+  g.save(); g.translate(s.x, s.y); if (w < g.measureText(t).width && h > w) g.rotate(-Math.PI / 2);
+  g.strokeStyle = C.bg; g.lineWidth = 4; g.strokeText(t, 0, 0); g.fillStyle = C.gear; g.fillText(t, 0, 0); g.restore();
 }
 function drawOffsets(list) {
   list.forEach(function (o) {
@@ -1731,7 +1900,8 @@ function paint() {
   });
   if (stage === 'light' || EXPORT) {
     var sg = selL >= 0 && S.lights[selL] ? S.lights[selL].g : null;   // соединённая линия выделяется целиком
-    S.lights.forEach(function (l, k) { if (isSeg(l)) drawSegLight(l, k === selL || (sg && l.g === sg)); });
+    drawZones(selL);
+    S.lights.forEach(function (l, k) { if (isSeg(l) && !LIGHTS[l.kind].edge) drawSegLight(l, k === selL || (sg && l.g === sg)); });
     S.lights.forEach(function (l, k) { if (!isSeg(l)) drawPointLight(l, k === selL); });
     if (EXPORT) S.lights.forEach(function (l) { if (isBox(l)) drawOffsets(offsets(l)); });   // монтажнику: где резать
     if (segDraft) drawSegLight(segDraft, true);
@@ -1764,8 +1934,9 @@ function paint() {
 function stats() {
   if (!OBJ) return;
   var n = S.pts.length, per = 0;
-  for (var i = 0; i < segCount(); i++) per += sideLen(i);
-  document.getElementById('sArea').textContent = S.closed ? CALC.area(CALC.outline(S).pts).toFixed(2) + ' м²' : '—';
+  var tot = CALC.ceilingTotals(S);
+  if (S.closed) per = tot.per; else for (var i = 0; i < segCount(); i++) per += sideLen(i);
+  document.getElementById('sArea').textContent = S.closed ? tot.fact.toFixed(2) + ' м²' : '—';
   document.getElementById('sPer').textContent = n > 1 ? per.toFixed(2) : '—';
   document.getElementById('sN').textContent = n;
   var ml = measuredLinks(), e = document.getElementById('sErr');
@@ -2018,6 +2189,51 @@ function grpOf(k) {   // индексы всех отрезков одной с�
   var l = S.lights[k]; if (!l || !l.g) return [k];
   var r = []; S.lights.forEach(function (m, j) { if (m.g === l.g) r.push(j); }); return r;
 }
+/* ---------- линия уровня, разделителя, обрыва: к стенам и по форме ---------- */
+function wallSnap(s) {   // стена (или другая линия) под пальцем: точка на ней, от угла — шаг 5 см
+  var best = null, bd = 22, w = toW(s), L = [{ p: CALC.outline(S).pts }];
+  CALC.chains(S).forEach(function (c) { if (c.path && c.kind !== 'div') L.push({ p: c.path, open: !c.closed }); });
+  L.forEach(function (o) {
+    if (o.p.length < 2) return;
+    var f = CALC.foot(o.p, w, o.open), d = f.d * view.z; if (d >= bd) return;
+    var a = o.p[f.i], b = o.p[(f.i + 1) % o.p.length], len = dist(a, b), m = f.t * len;
+    if (SET.hints && len > 0.1) m = m < len / 2 ? Math.round(m / 0.05) * 0.05 : len - Math.round((len - m) / 0.05) * 0.05;
+    bd = d; best = { x: a.x + (b.x - a.x) * m / len, y: a.y + (b.y - a.y) * m / len };
+  });
+  return best;
+}
+function edgeEnd(a, s, e) {   // конец тянут к стене — доводим ровно до неё
+  var L = dist(a, e); if (L < 0.05) return e;
+  var d = { x: (e.x - a.x) / L, y: (e.y - a.y) / L }, t = 0.0005 + ray({ x: a.x + d.x * 0.0005, y: a.y + d.y * 0.0005 }, d);
+  if (isFinite(t)) { var hit = { x: a.x + d.x * t, y: a.y + d.y * t }, h = toS(hit); if (L > t || Math.hypot(h.x - s.x, h.y - s.y) < 26) return hit; }
+  return wallSnap(s) || e;
+}
+function chainOf(k) { return CALC.chains(S).find(function (c) { return c.idx.indexOf(k) >= 0; }); }
+function atWall(p) { return CALC.foot(CALC.outline(S).pts, p).d <= CALC.WALL_EPS; }
+function putChain(ch, pts) {
+  ch.seg.forEach(function (k, i) { var l = S.lights[k], a = pts[i], b = pts[(i + 1) % pts.length]; if (ch.rev[i]) { var t = a; a = b; b = t; } l.x = a.x; l.y = a.y; l.x2 = b.x; l.y2 = b.y; });
+}
+function dragChain(dx, dy) {   // линию тянут целиком: концы у стен по ним и скользят
+  var ch = grab.ch, n = ch.pts.length, O = CALC.outline(S).pts;
+  function mid(p) { return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; }
+  var base = ch.closed ? ch.pts[0] : n > 2 ? ch.pts[1] : mid(ch.pts), np = snapL({ x: base.x + dx, y: base.y + dy });
+  var q = ch.pts.map(function (p) { return { x: p.x + np.x - base.x, y: p.y + np.y - base.y }; });
+  if (!contains(O, np)) return;
+  [0, n - 1].forEach(function (e, j) {
+    if (ch.closed || !grab.wall[j]) return;
+    var f = n > 2 ? q[e ? n - 2 : 1] : np, L = dist(f, q[e]); if (!(L > 0) || !contains(O, f)) return;
+    var d = { x: (q[e].x - f.x) / L, y: (q[e].y - f.y) / L }, t = ray(f, d); if (isFinite(t)) q[e] = { x: f.x + d.x * t, y: f.y + d.y * t };
+  });
+  putChain(ch, q);
+}
+function chainLen(ch, k, v) {   // точная длина одного отрезка: остальные остаются как были
+  var i = ch.seg.indexOf(k), n = ch.pts.length, p = ch.pts.map(function (q) { return { x: q.x, y: q.y }; }), a = p[i], b = p[(i + 1) % n], L = dist(a, b) || 1, f = (v - L) / L, dx = (b.x - a.x) * f, dy = (b.y - a.y) * f, mv = [], sg = 1, j;
+  if (ch.closed) mv = n > 3 ? [(i + 1) % n, (i + 2) % n] : [(i + 1) % n];   // у прямоугольника двигается вся сторона
+  else if (i === n - 2 && i > 0 && atWall(b)) { sg = -1; for (j = 0; j <= i; j++) mv.push(j); }
+  else for (j = i + 1; j < n; j++) mv.push(j);
+  mv.forEach(function (m) { p[m] = { x: p[m].x + dx * sg, y: p[m].y + dy * sg }; });
+  putChain(ch, p);
+}
 function hitLight(s) {
   for (var k = S.lights.length - 1; k >= 0; k--) {   // сверху — точки, потом линии
     var l = S.lights[k]; if (isSeg(l)) continue;
@@ -2056,10 +2272,12 @@ cv.addEventListener('pointerdown', function (e) {
     var je = LIGHTS[lightKind].seg ? segEndAt(s, lightKind) : null;
     if (je) { segDraft = { kind: lightKind, x: je.p.x, y: je.p.y, x2: je.p.x, y2: je.p.y, from: je.k, to: -1 }; mode = 'lseg'; draw(); return; }
     var li = hitLight(s);
-    if (li >= 0) { push(); mode = 'lmove'; selL = li; var l = S.lights[li], w = toW(s); grab = { dx: l.x - w.x, dy: l.y - w.y }; draw(); return; }
-    var wp = toW(s);
-    if (S.closed && contains(CALC.outline(S).pts, wp)) {
-      if (LIGHTS[lightKind].seg) { var p0 = snapL(wp); segDraft = { kind: lightKind, x: p0.x, y: p0.y, x2: p0.x, y2: p0.y, from: -1, to: -1 }; mode = 'lseg'; draw(); return; }
+    if (li >= 0) { push(); mode = 'lmove'; selL = li; var l = S.lights[li], w = toW(s); grab = { dx: l.x - w.x, dy: l.y - w.y };
+      var gc = LIGHTS[l.kind].edge && chainOf(li); if (gc && !gc.bad) { grab.ch = gc; grab.w = w; grab.wall = [atWall(gc.pts[0]), atWall(gc.pts[gc.pts.length - 1])]; }
+      draw(); return; }
+    var wp = toW(s), ws = S.closed && LIGHTS[lightKind].edge ? wallSnap(s) : null;
+    if (ws || (S.closed && contains(CALC.outline(S).pts, wp))) {
+      if (LIGHTS[lightKind].seg) { var p0 = ws || snapL(wp); segDraft = { kind: lightKind, x: p0.x, y: p0.y, x2: p0.x, y2: p0.y, from: -1, to: -1 }; mode = 'lseg'; draw(); return; }
       tapAct = 'place';
     } else tapAct = 'deselect';
     mode = 'pan'; return;
@@ -2108,6 +2326,7 @@ cv.addEventListener('pointermove', function (e) {
   }
   if (mode === 'tape' && tape) { tape.b = tapeSnap(s, tape.a); draw(); return; }
   if (mode === 'lmove' && selL >= 0 && moved) {
+    if (grab.ch) { var wd = toW(s); dragChain(wd.x - grab.w.x, wd.y - grab.w.y); draw(); return; }
     var w = toW(s), l = S.lights[selL], np = snapL({ x: w.x + grab.dx, y: w.y + grab.dy }), dx = np.x - l.x, dy = np.y - l.y;
     grpOf(selL).forEach(function (j) { var m = S.lights[j]; m.x += dx; m.y += dy; if (m.x2 != null) { m.x2 += dx; m.y2 += dy; } });
     draw(); return;
@@ -2120,7 +2339,7 @@ cv.addEventListener('pointermove', function (e) {
   }
   if (mode === 'lseg' && segDraft) {
     var e2 = segEnd(segDraft, toW(s)), je2 = segEndAt(s, segDraft.kind, segDraft);
-    segDraft.to = je2 ? je2.k : -1; if (je2) e2 = je2.p;
+    segDraft.to = je2 ? je2.k : -1; if (je2) e2 = je2.p; else if (LIGHTS[segDraft.kind].edge) e2 = edgeEnd(segDraft, s, e2);
     segDraft.x2 = e2.x; segDraft.y2 = e2.y; draw(); return;
   }
   if (mode === 'place' && ghost) {
@@ -2167,9 +2386,11 @@ function end(e) {
         var gid = (ga && ga.g) || (gb && gb.g) || uid();
         [ga, gb].forEach(function (m) { if (!m) return; var old = m.g; S.lights.forEach(function (x) { if (x === m || (old && x.g === old)) x.g = gid; }); });
         nl.g = gid;
+        if (LIGHTS[nl.kind].edge) ['h', 'up', 'fl', 'r'].forEach(function (x) { S.lights.forEach(function (m) { if (m !== nl && m.g === gid && nl[x] == null && m[x] != null) nl[x] = m[x]; }); S.lights.forEach(function (m) { if (m.g === gid) m[x] = nl[x]; }); });
       }
       S.lights.push(nl); selL = S.lights.length - 1;
-      if (loop) toast('Линия замкнулась — это один контур');
+      if (CALC.zones(S).lines.some(function (c) { return c.ok && c.idx.indexOf(selL) >= 0; })) openLight(selL);   // фигура готова — сразу спросить высоту
+      else if (loop) toast('Линия замкнулась — это один контур');
     }
     else toast(LIGHTS[segDraft.kind].name + ' ставится линией: веди пальцем от начала до конца');
   }
@@ -2500,10 +2721,10 @@ function renderPal() {
 document.getElementById('pal').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
   lightKind = b.dataset.k; renderPal();
-  toast(LIGHTS[lightKind].name + (LIGHTS[lightKind].seg ? ': веди пальцем от начала до конца; начни с конца другой линии — углы сомкнутся' : ': тап по потолку — встанет'));
+  toast(LIGHTS[lightKind].name + (LIGHTS[lightKind].edge ? ': веди от стены до стены или замкни островком; начни с конца линии — выйдет Г или любая фигура' : LIGHTS[lightKind].seg ? ': веди пальцем от начала до конца; начни с конца другой линии — углы сомкнутся' : ': тап по потолку — встанет'));
 });
 /* врезка: форма и размер. Новая повторяет последнюю того же вида */
-var lastBox = {}, boxL = null, boxDirty = false;
+var lastBox = {}, boxL = null, boxDirty = false, edgeK = -1;   // edgeK — открыта линия уровня, разделителя, обрыва
 function keepBox(l) { lastBox[l.kind] = { sh: l.sh, l: l.l, w: l.w, rot: l.rot }; }
 function boxSet(o) {
   if (!boxDirty) { push(); boxDirty = true; }
@@ -2511,6 +2732,8 @@ function boxSet(o) {
 }
 function renderBox() {
   var l = boxL, id = function (x) { return document.getElementById(x); }, B = l && LIGHTS[l.kind].box, rect = l && l.sh === 'rect', sized = l && boxSized(l);
+  id('lRot').textContent = 'Повернуть'; id('lBT').textContent = 'Ширина, см'; id('lAL').hidden = false;
+  if (edgeK >= 0) return renderEdge();
   id('lShape').hidden = !l; id('lSizes').hidden = id('lDim').hidden = !sized; id('lErr').hidden = true;
   id('lClose').textContent = l ? 'Готово' : 'Закрыть';
   if (!l) return;
@@ -2521,16 +2744,40 @@ function renderBox() {
   var o = offsets(l).map(function (x) { return fmt(x.len) + ' м'; }).join(' и ');
   id('lSub').textContent = (o ? (l.sh === 'round' ? 'От стен до центра: ' : 'От стен до края: ') + o + '. ' : '') + 'Перетащить — пальцем по чертежу.';
 }
+function renderEdge() {
+  var id = function (x) { return document.getElementById(x); }, z = CALC.zones(S), ch = z.lines.find(function (c) { return c.idx.indexOf(edgeK) >= 0; }), lvl = ch.kind === 'lvl', div = ch.kind === 'div';
+  id('lShape').hidden = !lvl; id('lSizes').hidden = id('lErr').hidden = true; id('lDim').hidden = ch.bad; id('lClose').textContent = 'Готово';
+  if (lvl) id('lShape').innerHTML = [['', 'Ниже потолка'], ['1', 'Выше потолка']].map(function (q) { return '<button class="' + (ch.up === !!q[0] ? 'on' : '') + '" data-up="' + q[0] + '" aria-pressed="' + (ch.up === !!q[0]) + '">' + q[1] + '</button>'; }).join('');
+  id('lAL').hidden = div; id('lBL').hidden = ch.pts.length < 3; id('lRot').hidden = div || ch.closed || !ch.ok;
+  id('lAT').textContent = lvl ? 'Перепад, см' : 'До базового, см'; id('lBT').textContent = 'Радиус углов, см'; id('lRot').textContent = 'Другая сторона';
+  if (id('lAL').hidden && id('lBL').hidden && id('lRot').hidden) id('lDim').hidden = true;
+  [['lA', ch.h], ['lB', ch.r]].forEach(function (q) { if (document.activeElement !== id(q[0])) id(q[0]).value = String(Math.round(q[1] * 1000) / 10); });
+  var l = S.lights[edgeK], zone = z.pieces.find(function (p) { return p.line === ch; });
+  id('lIn').value = document.activeElement === id('lIn') ? id('lIn').value : fmt(dist({ x: l.x, y: l.y }, { x: l.x2, y: l.y2 })); id('lLenRow').hidden = ch.bad;
+  id('lSub').textContent = (ch.seg.length > 1 ? 'Вся линия ' + fmt(ch.len) + ' м. Ниже — длина этого отрезка. ' : 'Длина ' + fmt(ch.len) + ' м. ') +
+    (div ? 'Чёрная полоса 1 см.' : ch.bad ? 'Линия разветвилась. Удали её и проведи одной линией.' : zone ? (zone.void ? 'За ней полотна нет: ' : 'Уровень: ') + CALC.area(zone.pts).toFixed(2) + ' м².' : ch.closed ? 'Линия выходит за потолок, поправь её.' : 'Доведи оба конца до стены или замкни линию.');
+}
+function edgeSet(o) {
+  if (!boxDirty) { push(); boxDirty = true; }
+  grpOf(edgeK).forEach(function (k) { Object.assign(S.lights[k], o); }); renderEdge(); draw();
+}
 document.getElementById('lShape').addEventListener('click', function (e) {
+  var u = e.target.closest('[data-up]'); if (u && edgeK >= 0) return edgeSet({ up: !!u.dataset.up });
   var b = e.target.closest('[data-sh]'); if (b && boxL && b.dataset.sh !== boxL.sh) boxSet({ sh: b.dataset.sh, l: 0 });
 });
 document.getElementById('lSizes').addEventListener('click', function (e) {
   var b = e.target.closest('[data-l]'); if (b && boxL) { document.activeElement.blur(); boxSet({ l: b.dataset.l / 100, w: b.dataset.w / 100 }); }
 });
-document.getElementById('lRot').onclick = function () { if (boxL) boxSet({ rot: !boxL.rot }); };
+document.getElementById('lRot').onclick = function () { if (edgeK >= 0) edgeSet({ fl: !chainOf(edgeK).fl }); else if (boxL) boxSet({ rot: !boxL.rot }); };
 ['lA', 'lB'].forEach(function (x) {
   document.getElementById(x).addEventListener('input', function () {
     var a = num(document.getElementById('lA').value), b = boxL && boxL.sh === 'rect' ? num(document.getElementById('lB').value) : a, er = document.getElementById('lErr');
+    if (edgeK >= 0) {
+      var h = num(document.getElementById('lA').value), rd = num(document.getElementById('lB').value), ok = x === 'lA' ? h >= 1 && h <= 100 : rd >= 0 && rd <= 500;
+      er.textContent = x === 'lA' ? 'Высота — от 1 до 100 см' : 'Радиус — от 0 до 500 см'; er.hidden = ok;
+      if (ok) edgeSet(x === 'lA' ? { h: h / 100 } : { r: rd / 100 });
+      return;
+    }
     if (!boxL) return;
     if (!(a >= 2 && a <= 600 && b >= 2 && b <= 600)) { er.textContent = 'Размер — от 2 до 600 см'; er.hidden = false; return; }
     boxSet({ l: a / 100, w: b / 100 });
@@ -2539,7 +2786,7 @@ document.getElementById('lRot').onclick = function () { if (boxL) boxSet({ rot: 
 });
 function openLight(k, fresh) {
   var l = S.lights[k]; if (!l) return;
-  selL = k; boxL = isBox(l) ? l : null; boxDirty = !!fresh;
+  selL = k; boxL = isBox(l) ? l : null; boxDirty = !!fresh; edgeK = LIGHTS[l.kind].edge && isSeg(l) ? k : -1;
   document.getElementById('lT').textContent = LIGHTS[l.kind].name;
   var row = document.getElementById('lLenRow'), sub = document.getElementById('lSub');
   var gi = grpOf(k);
@@ -2562,20 +2809,21 @@ function openLight(k, fresh) {
   draw();
 }
 function closeLight() {
-  if (boxL && !document.getElementById('lErr').hidden) return;   // в поле неверный размер
+  if ((boxL || edgeK >= 0) && !document.getElementById('lErr').hidden) return;   // в поле неверный размер
   var a = document.activeElement; if (a && document.getElementById('mL').contains(a)) a.blur();
-  boxL = null; document.getElementById('mL').classList.add('off'); draw();
+  boxL = null; edgeK = -1; document.getElementById('mL').classList.add('off'); draw();
 }
 document.getElementById('lOk').onclick = function () {
   var l = S.lights[selL], v = num(document.getElementById('lIn').value);
   if (!l || !isSeg(l)) return;
   if (!(v >= 0.05 && v < 60)) { document.getElementById('lSub').textContent = 'Нужна длина от 0.05 до 60 м'; return; }
   var L = Math.hypot(l.x2 - l.x, l.y2 - l.y) || 1; push();
+  var ch = LIGHTS[l.kind].edge && chainOf(selL); if (ch && !ch.bad && ch.seg.length > 1) { chainLen(ch, selL, v); return closeLight(); }
   l.x2 = l.x + (l.x2 - l.x) / L * v; l.y2 = l.y + (l.y2 - l.y) / L * v; closeLight();
 };
 document.getElementById('lIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('lOk').click(); });
 document.getElementById('lDel').onclick = function () {
-  if (selL < 0) return; var gi = grpOf(selL); push(); boxL = null;
+  if (selL < 0) return; var gi = grpOf(selL); push(); boxL = null; document.getElementById('lErr').hidden = true;
   S.lights = S.lights.filter(function (m, j) { return gi.indexOf(j) < 0; }); selL = -1; closeLight();
 };
 document.getElementById('lClose').onclick = closeLight;
@@ -3487,6 +3735,7 @@ var V3D = (function () {
      С кривыми pts — ломаная: base — острые углы, wi[k] — чья стена отрезок k, bend[k] — он на кривой,
      trim[i] — сколько стена i теряет у начала и у конца, arc[i] — стена дугой. Гардина и дверь — на стенах BW. */
   function room(R) {
+    R.zn = R.zn || []; R.steps = R.steps || [];
     R.W = walls(R.pts); R.B = box2(R.pts); R.C = inner(R.pts, R.W);
     var s = area2(R.pts) > 0 ? 1 : -1, n = R.pts.length;
     R.corners = R.pts.map(function (p, i) { return turn(R.pts[(i + n - 1) % n], p, R.pts[(i + 1) % n]) * s; });   // > 0 — обычный угол
@@ -3500,6 +3749,8 @@ var V3D = (function () {
     });
     return R;
   }
+  /* R.zn — куски потолка из CALC.zones: где уровень выше или ниже, где полотна нет. Островки идут после того, в чём лежат */
+  function zoneAt(R, x, z) { for (var Z = R.zn || [], i = Z.length - 1; i >= 0; i--) if (inside(Z[i].pts, x, z)) return Z[i]; return { dy: 0 }; }
   function segL(l) { return Math.hypot(l.x2 - l.x, l.y2 - l.y); }
   function heads(l) { var n = Math.max(2, Math.round(segL(l) / 0.6)), o = []; for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; o.push({ x: l.x + (l.x2 - l.x) * t, z: l.y + (l.y2 - l.y) * t }); } return o; }
   function braAt(R, l) {   // бра висит на ближайшей стене
@@ -3516,8 +3767,10 @@ var V3D = (function () {
     var o = [], H = R.h, total = 0;
     R.lights.forEach(function (l) { if (l.kind === 'line') total += segL(l); });
     R.W.forEach(function (w, k) { if (R.glow[k]) total += w.L; });
+    function lvl(l) { var s = l.x2 == null ? l : { x: (l.x + l.x2) / 2, y: (l.y + l.y2) / 2 }; return R.h + zoneAt(R, s.x, s.y).dy; }
     var step = Math.max(0.2, total / 110);   // длинные линии режем крупнее, чтобы телефон не думал секунды
     R.lights.forEach(function (l) {
+      H = lvl(l);
       if (l.kind === 'spot') o.push(R.sp === 'cup' ? { x: l.x, y: H - 0.12, z: l.y, I: 5, t: SPOT } : { x: l.x, y: H - 0.04, z: l.y, I: 3, t: WIDE });   // GX53 и накладной светят широко, стаканчик — пучком
       else if (l.kind === 'lamp') o.push({ x: l.x, y: H - 0.5, z: l.y, I: 4.5, t: OMNI });
       else if (l.kind === 'bra' && R.br === 'wall') { var b = braAt(R, l); o.push({ x: b.x, y: b.y, z: b.z, I: 1.1, t: UPDN }); }
@@ -3530,6 +3783,7 @@ var V3D = (function () {
     });
     R.W.forEach(function (w, k) {
       if (!R.glow[k]) return;
+      H = lvl({ x: w.a.x + w.ux * w.L / 2 + w.nx * 0.05, y: w.a.y + w.uz * w.L / 2 + w.nz * 0.05 });
       var n = Math.max(1, Math.round(w.L / step));
       for (var i = 0; i < n; i++) { var t = (i + 0.5) / n * w.L; o.push({ x: w.a.x + w.ux * t + w.nx * 0.05, y: H - 0.03, z: w.a.y + w.uz * t + w.nz * 0.05, I: 1.1 * w.L / n, t: FLAT, own: R.wi[k] }); }
     });
@@ -3674,7 +3928,7 @@ var V3D = (function () {
   var SH = {
     surf: ['in vec3 p;in vec2 uv;in vec2 tv;uniform mat4 M;uniform float H,mir;out vec2 a,b;out vec3 w;void main(){vec3 q=p;if(mir>.5)q.y=2.*H-q.y;w=q;a=uv;b=tv;gl_Position=M*vec4(q,1.);}',
       'in vec2 a,b;in vec3 w;uniform sampler2D LM,TX,EM,RF;uniform vec3 col,eye;uniform vec2 res;uniform float refl,blur,emk;out vec4 o;' + TONE +
-      'void main(){vec4 t=texture(TX,b);if(t.a<.5)discard;vec3 alb=pow(t.rgb,vec3(2.2))*col;vec3 e=texture(EM,a).rgb;e=e*e*emk;vec3 c=tone(alb*texture(LM,a).rgb+e);' +
+      'void main(){vec4 t=texture(TX,b);if(t.a<.5)discard;vec3 alb=pow(t.rgb/t.a,vec3(2.2))*col;vec3 e=texture(EM,a).rgb;e=e*e*emk;vec3 c=tone(alb*texture(LM,a).rgb+e);' +
       'if(refl>0.){float ca=abs(normalize(eye-w).y);float k=refl*(.22+.78*pow(1.-ca,2.2))*clamp(1.-max(e.r,e.b),0.,1.);vec2 s=gl_FragCoord.xy/res;vec3 r=texture(RF,s).rgb;float n=1.;' +
       'if(blur>1.)for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++){float q=exp(-float(i*i+j*j)*.18);r+=texture(RF,s+vec2(i,j)*blur/res).rgb*q;n+=q;}c=mix(c,r/n,k);}o=vec4(c+dth(),1.);}'],
     obj: ['in vec3 p;in vec4 c;uniform mat4 M;uniform float H,mir;out vec4 v;void main(){vec3 q=p;if(mir>.5)q.y=2.*H-q.y;v=c;gl_Position=M*vec4(q,1.);}',
@@ -3698,6 +3952,7 @@ var V3D = (function () {
   function tex(o) {   // o: img — холст | data,w,h — карта света
     var t = gl.createTexture(), wrap = o.rep ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.bindTexture(gl.TEXTURE_2D, t);
     if (o.img) {
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);   // иначе по краям вырезов идёт чёрная кайма; шейдер делит обратно
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o.img); gl.generateMipmap(gl.TEXTURE_2D);
       if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ANI.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, o.w, o.h, 0, gl.RGBA, gl.FLOAT, o.data);
@@ -3773,15 +4028,11 @@ var V3D = (function () {
         ln(d, a, b, 0.058, dark ? '#3A3A3C' : '#C9C7C2', 'square'); ln(d, a, b, 0.048, '#FBFAF7', 'square');
         halo(function (r) { ln(e, a, b, r, lcss, 'round'); }, 0.06, 0.34, 0.012);
         ln(e, a, b, 0.046, lcss, 'square');
-      } else if (l.x2 != null && k === 'brk') { ln(d, a, b, 0.07, 'rgba(0,0,0,.14)'); ln(d, a, b, 0.014, 'rgba(0,0,0,.6)'); }
+      } else if (l.x2 != null && k === 'brk' && !R.steps.length) { ln(d, a, b, 0.07, 'rgba(0,0,0,.14)'); ln(d, a, b, 0.014, 'rgba(0,0,0,.6)'); }
       else if (k === 'spot') {
-        for (var sh = 0; sh < 8; sh++) dot(d, a, (opt.sp === 'gx' ? 0.054 : opt.sp === 'cup' ? 0.044 : 0.07) + sh * 0.004, 'rgba(0,0,0,.035)');   // мягкая тень корпуса
-        if (opt.sp === 'gx') halo(function (r) { dot(e, a, r, lcss); }, 0.06, 0.19, 0.014);
+        if (opt.sp !== 'gap') for (var sh = 0; sh < 8; sh++) dot(d, a, (opt.sp === 'gx53' ? 0.054 : opt.sp === 'cup' ? 0.044 : 0.07) + sh * 0.004, 'rgba(0,0,0,.035)');   // мягкая тень корпуса
+        if (opt.sp === 'gx53' || (opt.sp === 'gap' && !dark)) halo(function (r) { dot(e, a, r, lcss); }, 0.06, 0.19, 0.014);
       } else if (k === 'sound') { dot(d, a, 0.10, '#D6D6D4'); for (var i = 0; i < 70; i++) { var rr = 0.09 * Math.sqrt(i / 70), t = i * 2.4; dot(d, { x: a.x + rr * Math.cos(t), y: a.y + rr * Math.sin(t) }, 0.004, '#77787A'); } }
-      else if (k === 'vent') {
-        d.fillStyle = '#EDEDEB'; d.fillRect(a.x - 0.1, a.y - 0.1, 0.2, 0.2);
-        for (var s = 0; s < 8; s++) { d.fillStyle = '#6D6F72'; d.fillRect(a.x - 0.085, a.y - 0.082 + s * 0.0215, 0.17, 0.011); }
-      }
     });
     /* прорези в полотне: под гардину (кромка 6 мм), нишу и магнитный трек (кромка 3 мм) */
     function path(z) { d.beginPath(); z.forEach(function (p, i) { d[i ? 'lineTo' : 'moveTo'](p.x, p.y); }); d.closePath(); }
@@ -3790,8 +4041,21 @@ var V3D = (function () {
     cuts.forEach(function (c) { if (c.rim) { path(c.z); d.lineWidth = c.rim; d.strokeStyle = c.css; d.stroke(); } });
     d.globalCompositeOperation = 'destination-out'; d.fillStyle = '#000';
     cuts.forEach(function (c) { path(c.z); d.fill(); });
+    if (opt.sp === 'gap') R.lights.forEach(function (l) { if (l.kind === 'spot') dot(d, { x: l.x, y: l.y }, BH.out, '#000'); });
     d.globalCompositeOperation = 'source-over';
-    return { d: tex({ img: D }), e: tex({ img: E }) };
+    /* где потолок выше или полотна нет — основной вырезаем; Z — тот же рисунок целиком, для верхнего уровня */
+    var high = R.zn.filter(function (z) { return z.dy > 0 || z.void; }), Z = null;
+    if (high.length) {
+      Z = canvas(N, N); Z.getContext('2d').drawImage(D, 0, 0);
+      R.zn.forEach(function (z) {
+        var hi = z.dy > 0 || z.void; if (!hi && !z.isl) return;
+        d.save(); path(z.pts); d.clip(); d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, N, N);
+        if (!hi) d.drawImage(Z, 0, 0);
+        d.restore();
+        if (hi) { path(z.pts); d.lineWidth = 3 * Math.max(B.w, B.h) / N; d.strokeStyle = cc; d.stroke(); }   // край чуть внутрь: иначе по кромке просвечивают точки
+      });
+    }
+    return { d: tex({ img: D }), e: tex({ img: E }), z: Z && high.some(function (z) { return !z.void; }) ? tex({ img: Z }) : null };
   }
   /* Гардина внутренняя: утоплена на 3 см выше полотна; ниша глубже и начинается от стены */
   function hole(q) {
@@ -3806,6 +4070,9 @@ var V3D = (function () {
     var r = 0.015, L = segL(l), ux = (l.x2 - l.x) / L * r, uy = (l.y2 - l.y) / L * r;
     return [{ x: l.x - ux + uy, y: l.y - uy - ux }, { x: l.x2 + ux + uy, y: l.y2 + uy - ux }, { x: l.x2 + ux - uy, y: l.y2 + uy + ux }, { x: l.x - ux - uy, y: l.y - uy + ux }];
   }
+
+  /* BH53 GAP: скос из полотна уходит вверх, внутри лампа GX53, между ними тёмная щель. Размеры сняты с фото */
+  var BH = { out: 0.055, in: 0.0405, up: 0.010, lamp: 0.0375, low: 0.003, top: 0.02 };
 
   /* Мелкие предметы: точка + готовый цвет (свет уже учтён) */
   function objects(irr) {
@@ -3832,6 +4099,22 @@ var V3D = (function () {
     }
     function disc(x, z, y, r, c) {
       for (var i = 0; i < 20; i++) { var a = i / 20 * 6.28319, b = (i + 1) / 20 * 6.28319; face(A, [[x, y, z], [x + r * Math.cos(a), y, z + r * Math.sin(a)], [x + r * Math.cos(b), y, z + r * Math.sin(b)], [x, y, z]], null, c, true); }
+    }
+    /* круговая полоса от (радиус r0, высота y0) до (r1, y1); col(cos, sin) — цвет */
+    function band(L, x, z, r0, y0, r1, y1, col) {
+      for (var i = 0, n = 32; i < n; i++) {
+        var a = i / n * 6.28319, b = (i + 1) / n * 6.28319, c0 = Math.cos(a), s0 = Math.sin(a), c1 = Math.cos(b), s1 = Math.sin(b), k0 = col(c0, s0).concat(1), k1 = col(c1, s1).concat(1);
+        q4(L, [[x + r0 * c0, y0, z + r0 * s0], [x + r0 * c1, y0, z + r0 * s1], [x + r1 * c1, y1, z + r1 * s1], [x + r1 * c0, y1, z + r1 * s0]], [k0, k1, k1, k0]);
+      }
+    }
+    function bh53(x, z) {
+      var cc = lin(CEIL[opt.cc]), e0 = irr([x, H - 0.05, z], [0, -1, 0]), side = emc.map(function (v) { return v * (opt.on ? 0.13 : 0.8); });
+      function bev(c, s) { var e = irr([x - c * 0.2, H - 0.05, z - s * 0.2], [-c * 0.57, -0.82, -s * 0.57]); return cc.map(function (v, j) { return v * (e[j] * 0.35 + e0[j] * 0.45) * (0.84 + 0.32 * (c * 0.64 + s * 0.77)); }); }   // одна сторона скоса светлее — иначе он сливается с полотном
+      band(N, x, z, BH.out + 0.003, H, BH.in, H + BH.up, bev);
+      band(N, x, z, BH.in, H + BH.up, BH.in, H + BH.top, function () { return BC.map(function (v, j) { return v * e0[j] * 0.12; }); });
+      band(N, x, z, BH.in, H + BH.top, 0, H + BH.top, function () { return [0.004, 0.004, 0.004]; });
+      band(N, x, z, BH.lamp, H + BH.top, BH.lamp, H + BH.low, function () { return side; });
+      band(N, x, z, BH.lamp, H + BH.low, 0, H + BH.low, function () { return emc; });
     }
     function ring(x, y, z, R0, r, c) {
       function v(a, b) { var q = R0 + r * Math.cos(b); return [x + q * Math.cos(a), y + r * Math.sin(b), z + q * Math.sin(a)]; }
@@ -3921,9 +4204,10 @@ var V3D = (function () {
         var sash = f.t1 - f.t0 > 1.5 ? 3 : 2;
         for (var i = 0; i <= sash; i++) { var m = f.t0 + (f.t1 - f.t0) * i / sash; bar(w, m - 0.035, m + 0.035, 0, 0.04, f.y0, f.y1, WH); }
       }
-      var dw = Math.min(q.len * 0.22, 0.75), g = hole(q), z = g.z, up = g.up, top = q.niche ? H + 0.1 : up - 0.004;
-      pit(z, up, q.niche ? lin(CEIL[opt.cc]) : opt.rc === 'white' ? BODY.white : PIT, q.niche ? [0.05, 0.05, 0.05, 1] : null);
-      if (!q.niche) for (var r = 0; r < q.rows; r++) {   // пазы, по которым ездят крючки
+      var dw = Math.min(q.len * 0.22, 0.75), g = hole(q), z = g.z, c0 = g.at(t0 + q.len / 2, g.lane(0)), zn = zoneAt(R, c0.x, c0.y), up = g.up + zn.dy; H = R.h + zn.dy;
+      var top = zn.void ? H : q.niche ? H + 0.1 : up - 0.004;
+      if (!zn.void) pit(z, up, q.niche ? lin(CEIL[opt.cc]) : opt.rc === 'white' ? BODY.white : PIT, q.niche ? [0.05, 0.05, 0.05, 1] : null);
+      if (!q.niche && !zn.void) for (var r = 0; r < q.rows; r++) {   // пазы, по которым ездят крючки
         var m0 = g.lane(r) - 0.005, m1 = m0 + 0.01, sl = [0.003, 0.003, 0.003, 1];
         q4(N, [g.at(t0, m0), g.at(t1, m0), g.at(t1, m1), g.at(t0, m1)].map(function (p) { return [p.x, up - 0.001, p.y]; }), [sl, sl, sl, sl]);
       }
@@ -3932,8 +4216,45 @@ var V3D = (function () {
       cloth(A, w, t0 + 0.02, t0 + dw, front, 0.02, top, 0.03, 0.13, fab, 1);
       cloth(A, w, t1 - dw, t1 - 0.02, front, 0.02, top, 0.03, 0.13, fab, 1);
     });
+    /* ступени: стенка между уровнями, тень под ней, стены комнаты там, где потолок выше */
+    var cl = lin(CEIL[opt.cc]), wl = lin(WALL[opt.wh][opt.wt]);
+    function riser(a, b, y0, y1, n, c, L) {
+      var m = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.3));
+      for (var i = 0; i < m; i++) { var p = [i / m, (i + 1) / m].map(function (t) { return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t]; }); face(L, [[p[0][0], y0, p[0][1]], [p[1][0], y0, p[1][1]], [p[1][0], y1, p[1][1]], [p[0][0], y1, p[0][1]]], n, c); }
+    }
+    R.steps.forEach(function (l) {
+      var q = l.path, n = q.length;
+      /* нормаль в вершине — общая для двух отрезков, иначе тень на скруглении идёт полосами */
+      function nrm(i) { var a = q[i], b = q[(i + 1) % n], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: -(b.y - a.y) / L, y: (b.x - a.x) / L }; }
+      function vn(i) {
+        var e = l.closed ? nrm((i + n - 1) % n) : nrm(Math.max(0, i - 1)), f = l.closed ? nrm(i) : nrm(Math.min(n - 2, i)), x = e.x + f.x, y = e.y + f.y, k = Math.max(0.5, 1 + e.x * f.x + e.y * f.y);
+        return { x: x / k, y: y / k };
+      }
+      for (var i = 0; i < (l.closed ? n : n - 1); i++) {
+        var a = q[i], b = q[(i + 1) % n], L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 1e-6) continue;
+        var nx = -(b.y - a.y) / L, nz = (b.x - a.x) / L, mx = (a.x + b.x) / 2, mz = (a.y + b.y) / 2;
+        if (l.kind === 'div') {   // теневой разделитель: чёрная полоса 1 см
+          var y = R.h + zoneAt(R, mx, mz).dy - 0.0015, ex = (b.x - a.x) / L * 0.005, ez = (b.y - a.y) / L * 0.005, bk = [0.004, 0.004, 0.004, 1];
+          q4(A, [[a.x - ex - nx * 0.005, y, a.y - ez - nz * 0.005], [b.x + ex - nx * 0.005, y, b.y + ez - nz * 0.005], [b.x + ex + nx * 0.005, y, b.y + ez + nz * 0.005], [a.x - ex + nx * 0.005, y, a.y - ez + nz * 0.005]], [bk, bk, bk, bk]);
+          continue;
+        }
+        var d1 = zoneAt(R, mx + nx * 0.01, mz + nz * 0.01).dy, d2 = zoneAt(R, mx - nx * 0.01, mz - nz * 0.01).dy, s = d1 > d2 ? 1 : -1, hi = Math.max(d1, d2), lo = Math.min(d1, d2);
+        if (hi - lo < 1e-3) continue;
+        riser(a, b, R.h + lo, R.h + hi, [nx * s, 0, nz * s], cl, hi > 0 ? N : A);
+        var ys = R.h + hi - 0.001, k0 = [0, 0, 0, 0.2], k1 = [0, 0, 0, 0], w = s * 0.14, v0 = vn(i), v1 = vn((i + 1) % n);
+        q4(T, [[a.x, ys, a.y], [b.x, ys, b.y], [b.x + v1.x * w, ys, b.y + v1.y * w], [a.x + v0.x * w, ys, a.y + v0.y * w]], [k0, k0, k1, k1]);
+      }
+    });
+    R.zn.forEach(function (z) {
+      if (z.dy > 0) z.pts.forEach(function (p, i) {
+        if (z.w[i] < 0) return;
+        var q = z.pts[(i + 1) % z.pts.length], L = Math.hypot(q.x - p.x, q.y - p.y), nx = -(q.y - p.y) / L, nz = (q.x - p.x) / L, s = inside(z.pts, (p.x + q.x) / 2 + nx * 0.01, (p.y + q.y) / 2 + nz * 0.01) ? 1 : -1;
+        riser(p, q, R.h, R.h + z.dy, [nx * s, 0, nz * s], wl, N);
+      });
+    });
     R.lights.forEach(function (l) {
-      var k = l.kind;
+      var k = l.kind, zs = l.x2 == null ? l : { x: (l.x + l.x2) / 2, y: (l.y + l.y2) / 2 };
+      H = R.h + zoneAt(R, zs.x, zs.y).dy;
       if (k === 'lamp') {
         var y = H - 0.5;
         cyl(l.x, l.y, H - 0.035, H, 0.075, [0.5, 0.42, 0.28]);
@@ -3948,6 +4269,7 @@ var V3D = (function () {
       } else if (k === 'spot') {
         if (opt.sp === 'cup') { cyl(l.x, l.y, H - 0.105, H, 0.042, BC, emc, 0.033); if (opt.on) glow(l.x, H - 0.12, l.y, 0.2, 0.3); }
         else if (opt.sp === 'disk') { cyl(l.x, l.y, H - 0.034, H, 0.068, BC, emc, 0.056); if (opt.on) glow(l.x, H - 0.05, l.y, 0.24, 0.22); }
+        else if (opt.sp === 'gap') bh53(l.x, l.y);
         else cyl(l.x, l.y, H - 0.007, H, 0.053, BC, emc, 0.0375);
       } else if (k === 'bra' && opt.br !== 'wall') {
         var py = pendY(R), s2 = 0.002;
@@ -3967,6 +4289,7 @@ var V3D = (function () {
           if (opt.on) glow(h.x, H - 0.175, h.z, 0.22, 0.35);
         });
       } else if (k === 'fire' || k === 'sensor') cyl(l.x, l.y, H - 0.04, H, 0.05, WH, k === 'fire' ? null : [0.5, 0.5, 0.5]);
+      else if (k === 'vent') band(A, l.x, l.y, 0.075, H - 0.0015, 0.067, H - 0.0015, function () { return [0.005, 0.005, 0.005]; });   // скрытая вытяжка: виден только чёрный контур Ø15 см
       else if (k === 'cam') { cyl(l.x, l.y, H - 0.03, H, 0.055, WH); cyl(l.x, l.y, H - 0.06, H - 0.03, 0.035, BK); }
       else if (l.sh) boxObj(l);
     });
@@ -3975,7 +4298,7 @@ var V3D = (function () {
   }
   function build() {
     junk.forEach(function (f) { f(); }); junk = []; var t0 = performance.now();
-    var wl = lin(WALL[opt.wh][opt.wt]), bk = bake(R, { on: opt.on, temp: opt.temp, wall: wl, ceil: lin(CEIL[opt.cc]) }), ct = ceilTex(), B = R.B, H = R.h, T = tri(R.pts);
+    var wl = lin(WALL[opt.wh][opt.wt]), bk = bake(R, { on: opt.on, temp: opt.temp, wall: wl, ceil: lin(CEIL[opt.cc]) }), ct = ceilTex(), B = R.B, H = R.h, T = tri(R.pts), extra = [];
     if (performance.now() - t0 > 1200) lite = true;   // слабый телефон или планшет: дальше считаем грубее и рисуем мельче
     scene = { surf: bk.maps.map(function (s) {
       var v = [], lm = tex({ data: s.E, w: s.w, h: s.h });
@@ -3986,8 +4309,14 @@ var V3D = (function () {
         var p = R.pts[i], u = (p.x - B.x) / B.w, z = (p.y - B.z) / B.h;
         v.push(p.x, s.kind === 'ceil' ? H : 0, p.y, u, z, s.kind === 'ceil' ? u : p.x / 2.4, s.kind === 'ceil' ? z : p.y / 2.4);
       }); });
+      if (s.kind === 'ceil') R.zn.forEach(function (z) {   // потолок на другом уровне или базовый за обрывом
+        if (!z.dy && !z.void) return;
+        var q = []; tri(z.pts).forEach(function (t) { t.forEach(function (i) { var p = z.pts[i], u = (p.x - B.x) / B.w, w = (p.y - B.z) / B.h; q.push(p.x, H + z.dy, p.y, u, w, u, w); }); });
+        extra.push({ kind: 'ceil', raw: z.void, m: mesh(q, [[0, 3], [1, 2], [2, 2]]), lm: lm, col: z.void ? [0.42, 0.41, 0.4] : [1, 1, 1], tx: z.void ? white : z.dy > 0 ? ct.z : ct.d, em: z.void ? black : ct.e });
+      });
       return { kind: s.kind, m: mesh(v, [[0, 3], [1, 2], [2, 2]]), lm: lm, col: s.kind === 'wall' ? wl : [1, 1, 1], tx: s.kind === 'wall' ? white : s.kind === 'ceil' ? ct.d : wood, em: s.kind === 'ceil' ? ct.e : black };
     }), obj: objects(bk.irr) };
+    scene.surf = scene.surf.concat(extra);
     wake();
   }
   function target(w, h) {
@@ -4025,7 +4354,7 @@ var V3D = (function () {
     scene.surf.forEach(function (s) {
       var c = s.kind === 'ceil'; if (c && mir) return;
       bind(0, s.lm); bind(1, s.tx); bind(2, s.em); bind(3, c && fbo && !mir ? fbo.t : black);
-      gl.uniform3fv(p.u.col, s.col); gl.uniform1f(p.u.refl, c ? { mat: 0, satin: 0.34, gloss: 0.8 }[opt.fin] : 0); gl.uniform1f(p.u.blur, opt.fin === 'satin' ? 6 * cvs.width / 750 : 0.6);
+      gl.uniform3fv(p.u.col, s.col); gl.uniform1f(p.u.refl, c && !s.raw ? { mat: 0, satin: 0.34, gloss: 0.8 }[opt.fin] : 0); gl.uniform1f(p.u.blur, opt.fin === 'satin' ? 6 * cvs.width / 750 : 0.6);
       run(s.m);
     });
     bind(3, black);
@@ -4175,10 +4504,14 @@ var V3D = (function () {
 /* ============================================================
    ЭТАП 5 — 3D: панель вида и переключатели. S.v3 — как показываем комнату.
    ============================================================ */
-var V3_DEF = { h: 2.7, on: true, temp: 'white', fin: 'mat', cc: 'white', wh: 'sand', wt: 0, sp: 'gx', br: 'pend', bc: 'white', rc: 'black', dk: null, dp: 2 };
+var V3_DEF = { h: 2.7, on: true, temp: 'white', fin: 'mat', cc: 'white', wh: 'sand', wt: 0, sp: 'gap', br: 'pend', bc: 'white', rc: 'black', dk: null, dp: 2 };
 var v3tab = 'light';   // раскрытый раздел настроек
 var v3ok = null, v3for = null;   // запущен ли WebGL; какой потолок уже открыт
-function v3() { return (S.v3 = Object.assign({}, V3_DEF, S.v3)); }
+function v3() {
+  var o = S.v3 = Object.assign({}, V3_DEF, S.v3);
+  if (o.sp === 'gx') o.sp = 'gap';   // старое значение по умолчанию; выбранный руками GX53 теперь «gx53»
+  return o;
+}
 function v3Room() {
   var glow = [], gap = [];
   S.walls.forEach(function (w, k) {
@@ -4186,8 +4519,8 @@ function v3Room() {
     glow[k] = w.type === 'float' || (p.custom && /парящ|подсвет/i.test(p.name));
     gap[k] = !glow[k] && (w.type === 'shadow' || w.type === 'shadowAl' || w.type === 'contour' || (p.custom && /тенев|контур/i.test(p.name)));
   });
-  var o = v3(), O = CALC.outline(S, 5), T = CALC.corners(S), n = S.pts.length;
-  return { fu: frame().u, sp: o.sp, br: o.br, door: { k: o.dk, pos: o.dp }, pts: O.pts, base: S.pts, wi: O.w, bend: O.bend, arc: S.arc,
+  var o = v3(), O = CALC.outline(S, 5), zn = CALC.zones(S), T = CALC.corners(S), n = S.pts.length;
+  return { zn: zn.pieces, steps: zn.lines.filter(function (l) { return l.ok || (l.kind === 'div' && !l.bad); }), fu: frame().u, sp: o.sp, br: o.br, door: { k: o.dk, pos: o.dp }, pts: O.pts, base: S.pts, wi: O.w, bend: O.bend, arc: S.arc,
            trim: S.pts.map(function (p, i) { var a = T[i], b = T[(i + 1) % n]; return [a ? a.b : 0, b ? b.a : 0]; }),
            h: o.h, lights: S.lights, glow: O.w.map(function (k) { return !!glow[k]; }), gap: O.w.map(function (k) { return !!gap[k]; }), pk: S.pk.filter(function (q) { return q.w < S.pts.length && q.len > 0; }).map(function (q) {
     var nm = q.name || '';
@@ -4210,7 +4543,7 @@ function renderPal3() {
   function sws(k, nm, list) { return list.map(function (x) { return '<button class="sw3' + (o[k] === x[0] ? ' on' : '') + '" data-v3="' + k + '" data-v="' + x[0] + '" aria-label="' + nm + ': ' + x[2] + '" aria-pressed="' + (o[k] === x[0]) + '" style="background:' + x[1] + '"></button>'; }).join(''); }
   var row = {
     light: function () { return ch('on', '', lit && o.on ? 'Свет включён' : 'Свет выключен', lit && o.on) + [['warm', 'Тёплый'], ['white', 'Белый'], ['cold', 'Холодный']].map(function (x) { return ch('temp', x[0], x[1], lit && o.on && o.temp === x[0]); }).join(''); },
-    body: function () { return lb('Корпус') + sws('bc', 'Корпус', [['white', '#F4F3F0', 'белый'], ['black', '#141416', 'чёрный']]) + lb('Точечный') + set('sp', [['gx', 'GX53'], ['disk', 'Накладной'], ['cup', 'Стаканчик']]) + lb('Бра') + set('br', [['pend', 'На тросике'], ['wall', 'На стене']]); },
+    body: function () { return lb('Корпус') + sws('bc', 'Корпус', [['white', '#F4F3F0', 'белый'], ['black', '#141416', 'чёрный']]) + lb('Точечный') + set('sp', [['gap', 'BH53'], ['gx53', 'GX53'], ['disk', 'Накладной'], ['cup', 'Стаканчик']]) + lb('Бра') + set('br', [['pend', 'На тросике'], ['wall', 'На стене']]); },
     ceil: function () { return set('fin', [['mat', 'Мат'], ['satin', 'Сатин'], ['gloss', 'Глянец']]) + lb('Высота') + ch('h', '-0.05', '−') + '<b class="num3">' + fmt(o.h) + '</b>' + ch('h', '0.05', '+') +
       lb('Цвет') + sws('cc', 'Потолок', [['white', 'белый'], ['ivory', 'слоновая кость'], ['grey', 'серый'], ['black', 'чёрный']].map(function (x) { return [x[0], V3D.CEIL[x[0]], x[1]]; })) +
       (S.pk.length ? lb('Гардина') + sws('rc', 'Гардина', [['black', '#141416', 'чёрная'], ['white', '#F4F3F0', 'белая']]) : ''); },
@@ -4275,14 +4608,18 @@ function realFacts() {   // что на потолке — словами для
   f.push('room type: ' + (kind ? kind[1] : 'living room'));
   f.push({ mat: 'matte', satin: 'satin', gloss: 'glossy mirror-like' }[o.fin] + ' ' + o.cc + ' stretch ceiling, ' + o.h + ' m high');
   f.push(lit ? { warm: 'artificial light on, warm white 2700-3000K', white: 'artificial light on, neutral white 4000K', cold: 'artificial light on, cool white 6000K' }[o.temp] : 'artificial light off, daylight');
-  has('spot', o.bc + ' ' + { gx: 'flush round GX53 downlight', disk: 'surface-mounted flat disc downlight', cup: 'surface-mounted small cylinder downlight' }[o.sp]);
+  has('spot', o.bc + ' ' + { gap: 'trimless recessed round downlight: the ceiling membrane itself bends up around it into a smooth ring-shaped bevel with a crisp edge, round frosted disc lamp inside, thin dark shadow gap around the lamp; matches the photo', gx53: 'flush round GX53 downlight', disk: 'surface-mounted flat disc downlight', cup: 'surface-mounted small cylinder downlight' }[o.sp]);
   has('lamp', 'chandelier'); has('bra', o.bc + (o.br === 'wall' ? ' wall sconce' : ' small straight cylinder pendant on a thin cable')); has('track', 'straight run of black magnetic track system recessed into the ceiling: a flush black slot 3 cm wide and 3 cm deep, nothing protrudes but its small black cylinder spotlights');
   has('line', 'segment of flush linear LED light in the ceiling');
+  has('vent', 'hidden exhaust fan: only a thin black circle outline about 15 cm wide on the ceiling, the inside is the same ceiling membrane');
   has('acsq', 'white square 4-way ceiling cassette air conditioner'); has('acrect', 'white rectangular ceiling cassette air conditioner');
   has('diffround', 'round white air diffuser in the ceiling'); has('diffsq', 'square white air diffuser in the ceiling'); has('diffrect', 'rectangular white slotted air grille in the ceiling');
   ['sq', 'rect'].forEach(function (x) { has('hatch' + x, 'flush access panel in the ceiling, same colour and finish as the ceiling, only a hairline black outline, no handle'); });
   if (glow) f.push('floating ceiling profile on ' + glow + ' of ' + S.pts.length + ' walls: a thin continuous LED glow along the ceiling edge washing down the wall');
   if (R0.bend.some(Boolean)) f.push('some walls or corners of the room and the ceiling edge are smoothly curved, keep the curves');
+  var zl = CALC.zones(S);
+  zl.pieces.forEach(function (z) { if (z.line) f.push(z.void ? 'part of the ceiling ends in an open niche: the stretch ceiling stops at a clean straight edge and behind it the raw structural ceiling is visible ' + Math.round(z.dy * 100) + ' cm higher' : 'two-level ceiling: one area is ' + Math.round(Math.abs(z.dy) * 100) + ' cm ' + (z.dy > 0 ? 'higher (recessed)' : 'lower') + ' than the rest, same stretch ceiling material, keep its exact outline and the vertical step'); });
+  if (zl.lines.some(function (l) { return l.kind === 'div'; })) f.push('a flush black shadow-gap divider line exactly 1 cm wide across the ceiling');
   if (S.pk.length) f.push(o.rc + ' curtain rail recessed into the ceiling');
   return f.join('; ');
 }
