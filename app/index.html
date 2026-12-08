@@ -91,16 +91,21 @@ header .btn{height:38px;padding:0 10px;font-size:13px}
   padding:0 10px;font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 details summary{cursor:pointer;font-weight:600;font-size:14px;padding:2px 0}
 details h4{margin:12px 0 4px;font-size:12px;color:var(--dim);font-weight:600}
-.veil{position:fixed;inset:0;background:rgba(5,7,10,.6);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.veil{position:fixed;inset:0;padding-bottom:var(--kb,0px);background:rgba(5,7,10,.6);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .veil.off{display:none}
 .sheet>.btn,.sheet>.row2{flex-shrink:0}
-.sheet{width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;
+.sheet{width:100%;max-width:480px;max-height:min(88vh,100vh - var(--kb,0px) - 10px);overflow:auto;background:var(--card);border-radius:24px 24px 0 0;
   padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
 .sheet h2{margin:0;font-size:17px}
+#shPic{flex:none;height:92px;color:#8FB4E8}
+#shModes{margin:0}
+.sheet p.bad{color:#FF6B6B}
+.pch.todo{border-color:var(--accent);color:var(--accent)}
 .sheet p{margin:0;font-size:13px;color:var(--dim);line-height:1.4}
 .sheet h3{margin:4px 0 0;font-size:12px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .inrow{display:flex;gap:10px;align-items:center}
-.inrow label{flex:1;display:flex;align-items:center;gap:8px;height:58px;padding:0 14px;border-radius:14px;
+.inrow .btn{flex:none}
+.inrow label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:58px;padding:0 14px;border-radius:14px;
   background:var(--bg);border:2px solid var(--accent)}
 .inrow input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);
   font:700 26px ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -168,6 +173,7 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 #steps{grid-template-columns:repeat(5,auto);gap:4px}
 #steps .step{font:600 11.5px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;border-radius:12px;height:38px}
 #steps .step.on b{background:var(--accent);color:#fff}
+@media (max-width:350px){#steps .step b{display:none}}
 #work .ceils{padding:0 10px 8px}
 /* этап 5 — 3D */
 #cv3{touch-action:none;cursor:grab}
@@ -405,10 +411,13 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 <div class="veil off" id="mSh">
   <div class="sheet" role="dialog" aria-labelledby="shT">
     <h2 id="shT"></h2>
-    <p id="shSub"></p>
+    <p id="shSub" role="status"></p>
+    <div id="shPic"></div>
+    <div class="seg" id="shModes"></div>
     <div class="chips" id="shQuick"></div>
     <div class="inrow">
-      <label><span class="sr" id="shLbl">Значение</span><input id="shIn" inputmode="decimal" autocomplete="off"><span class="u" id="shU">м</span></label>
+      <label><span class="sr" id="shLbl">Значение</span><input id="shIn" inputmode="decimal" autocomplete="off" enterkeyhint="next"><span class="u" id="shU">м</span></label>
+      <label id="shB"><span class="sr" id="shLbl2">Второе значение</span><input id="shIn2" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="u" id="shU2">м</span></label>
       <button class="btn acc" id="shOk" style="height:58px">OK</button>
     </div>
     <div class="row2">
@@ -576,6 +585,7 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию</button></div>
     <input type="file" id="bkFile" hidden>
+    <p>Версия 43e9291842</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -805,13 +815,83 @@ var CALC = (function () {
     return false;
   }
   function segLen(l) { return Math.hypot(l.x2 - l.x, l.y2 - l.y); }
+  /* КРИВЫЕ. c.pts — углы так, будто стены сошлись остро: по ним замеры и решатель.
+     c.rnd[i] — угол: {r} радиус или {a, b} кривая (сколько отступить по стене до угла и после);
+     c.arc[k] — стена дугой: выгиб в метрах, + наружу, − внутрь. У дуги углы остаются острыми. */
+  function corner(c, i) {   // u, v — направления от угла вдоль стен; null — скруглять нельзя
+    var P = c.pts, n = P.length, h = (i + n - 1) % n, p = P[i], A = P[h], B = P[(i + 1) % n], arc = c.arc || [];
+    var La = Math.hypot(A.x - p.x, A.y - p.y), Lb = Math.hypot(B.x - p.x, B.y - p.y);
+    if (arc[h] || arc[i] || !(La > 0 && Lb > 0)) return null;
+    var u = { x: (A.x - p.x) / La, y: (A.y - p.y) / La }, v = { x: (B.x - p.x) / Lb, y: (B.y - p.y) / Lb };
+    var th = Math.acos(Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y)));
+    return th < 0.05 || th > 3.09 ? null : { u: u, v: v, th: th, La: La, Lb: Lb };
+  }
+  function corners(c) {   // что скруглено на самом деле: не влезает на стену — ужимаем
+    var P = c.pts, n = P.length;
+    var T = P.map(function (p, i) {
+      var q = (c.rnd || [])[i], k = q && corner(c, i); if (!k) return null;
+      if (q.r > 0) { k.r = Number(q.r); k.a = k.b = k.r / Math.tan(k.th / 2); }
+      else if (q.a > 0 && q.b > 0) { k.a = Number(q.a); k.b = Number(q.b); }
+      else return null;
+      return k;
+    });
+    T.map(function (t, i) {
+      var h = T[(i + n - 1) % n], j = T[(i + 1) % n];
+      return t ? Math.min(1, t.La / (t.a + (h ? h.b : 0)), t.Lb / (t.b + (j ? j.a : 0))) : 1;
+    }).forEach(function (f, i) { var t = T[i]; if (t) { t.a *= f; t.b *= f; if (t.r) t.r *= f; } });
+    return T;
+  }
+  function roundMax(c, i) {   // сколько места под скругление угла i
+    var n = c.pts.length, k = corner(c, i); if (!k) return null;
+    var T = corners(Object.assign({}, c, { rnd: (c.rnd || []).map(function (q, j) { return j === i ? null : q; }) })), h = T[(i + n - 1) % n], j = T[(i + 1) % n];
+    var a = Math.max(0, k.La - (h ? h.b : 0)), b = Math.max(0, k.Lb - (j ? j.a : 0));
+    return { a: a, b: b, r: Math.min(a, b) * Math.tan(k.th / 2) };
+  }
+  /* pts — весь контур ломаной, path[k] — линия стены k, w[j] — чья стена отрезок j, bend[j] — он на кривой */
+  function outline(c, deg) {
+    var P = c.pts || [], n = P.length, st = (deg || 3) * Math.PI / 180;
+    if (!(c.closed && n > 2 && ((c.rnd || []).some(Boolean) || (c.arc || []).some(Boolean))))
+      return { pts: P, path: P.map(function (p, i) { return [p, P[(i + 1) % n]]; }), w: P.map(function (p, i) { return i; }), bend: [] };
+    var s2 = 0; P.forEach(function (a, i) { var b = P[(i + 1) % n]; s2 += a.x * b.y - b.x * a.y; });
+    var s = s2 > 0 ? 1 : -1, out = { pts: [], path: [], w: [], bend: [] };
+    var K = corners(c).map(function (t, i) {
+      if (!t) return null;
+      var p = P[i], S = { x: p.x + t.u.x * t.a, y: p.y + t.u.y * t.a }, E = { x: p.x + t.v.x * t.b, y: p.y + t.v.y * t.b };
+      var m = 2 * Math.max(1, Math.ceil((Math.PI - t.th) / st / 2)), q = [], j, f;
+      if (t.r) {
+        var d = t.r / Math.sin(t.th / 2), bx = t.u.x + t.v.x, by = t.u.y + t.v.y, bl = Math.hypot(bx, by), cx = p.x + bx / bl * d, cy = p.y + by / bl * d;
+        var a0 = Math.atan2(S.y - cy, S.x - cx), da = Math.atan2(E.y - cy, E.x - cx) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+        for (j = 0; j <= m; j++) q.push({ x: cx + t.r * Math.cos(a0 + da * j / m), y: cy + t.r * Math.sin(a0 + da * j / m) });
+      } else for (j = 0; j <= m; j++) { f = j / m; q.push({ x: (1 - f) * (1 - f) * S.x + 2 * f * (1 - f) * p.x + f * f * E.x, y: (1 - f) * (1 - f) * S.y + 2 * f * (1 - f) * p.y + f * f * E.y }); }
+      return q;
+    });
+    P.forEach(function (p, k) {
+      var B = P[(k + 1) % n], L = Math.hypot(B.x - p.x, B.y - p.y) || 1e-9, ux = (B.x - p.x) / L, uy = (B.y - p.y) / L;
+      var from = K[k], to = K[(k + 1) % n], q = from ? from.slice(from.length >> 1) : [p], bend = q.slice(1).map(function () { return true; });
+      var h = Number((c.arc || [])[k]) || 0, ah = Math.min(Math.abs(h), L / 2);
+      function add(pt, b) { var z = q[q.length - 1]; if (Math.hypot(pt.x - z.x, pt.y - z.y) > 1e-7) { q.push(pt); bend.push(b); } }
+      if (ah > 1e-6) {
+        var R = (ah * ah + L * L / 4) / (2 * ah), fi = 2 * Math.atan(2 * ah / L), m = Math.max(4, Math.ceil(2 * fi / st));
+        for (var j = 1; j < m; j++) {
+          var t = -fi + 2 * fi * j / m, along = L / 2 + R * Math.sin(t), o = (R * Math.cos(t) - R + ah) * (h > 0 ? s : -s);
+          add({ x: p.x + ux * along + uy * o, y: p.y + uy * along - ux * o }, true);
+        }
+        add(B, true);
+      } else if (to) to.slice(0, (to.length >> 1) + 1).forEach(function (pt, j) { add(pt, j > 0); });
+      else add(B, false);
+      out.path.push(q);
+      bend.forEach(function (b, j) { out.pts.push(q[j]); out.w.push(k); out.bend.push(b); });
+    });
+    return out;
+  }
+  function pathLen(q) { for (var L = 0, i = 1; i < q.length; i++) L += Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y); return L; }
   /* c — потолок: {pts, closed, walls[k]={type}, lights[], pk[{w,from,len,off}], waste} */
   function ceilingTotals(c) {
-    var pts = c.pts || [], n = pts.length, closed = c.closed && n > 2;
+    var O = outline(c), pts = O.pts, n = (c.pts || []).length, closed = c.closed && n > 2;
     var fact = closed ? area(pts) : 0, mr = closed ? minRect(pts) : { w: 0, h: 0, area: 0 };
     var per = 0, prof = {};
     for (var i = 0; i < (closed ? n : 0); i++) {
-      var a = pts[i], b = pts[(i + 1) % n], L = Math.hypot(b.x - a.x, b.y - a.y), w = (c.walls || [])[i];
+      var L = pathLen(O.path[i]), w = (c.walls || [])[i];
       per += L;
       if (w && w.type && w.type !== 'normal') prof[w.type] = (prof[w.type] || 0) + L;
     }
@@ -869,7 +949,7 @@ var CALC = (function () {
     var sum0 = rows.reduce(function (a, r) { return a + r.s; }, 0), disc = Math.min(100, Math.max(0, Number(ov.disc) || 0));
     return { rows: rows, sum0: sum0, disc: disc, discSum: sum0 * disc / 100, sum: sum0 - sum0 * disc / 100 };   // скидка на заказ, %
   }
-  return { area: area, minRect: minRect, selfIntersects: selfIntersects,
+  return { area: area, minRect: minRect, selfIntersects: selfIntersects, outline: outline, corners: corners, roundMax: roundMax, pathLen: pathLen,
            ceilingTotals: ceilingTotals, objectTotals: objectTotals, estimate: estimate };
 })();
 /* CALC-END */
@@ -879,7 +959,7 @@ var CALC = (function () {
    Пишется само: вкладку на объекте легко закрыть случайно.
    Потолок: pts (м), closed, lens[k] — замер стены k (0 — не мерили),
    walls[k] — {type} профиль (нет — простой багет), diags [{i,j,len}],
-   ang/angFix — углы, lights [{kind,x,y[,x2,y2]}],
+   ang/angFix — углы, rnd[i] — скругление угла, arc[k] — выгиб стены (см. КРИВЫЕ в CALC), lights [{kind,x,y[,x2,y2]}],
    pk [{w, from, len, off, name}] — гардина на стене w: от угла, длина, отступ от стены (м), вид (ПК-14, двухрядная…),
    waste — потолок делается из отхода другого.
    ============================================================ */
@@ -887,7 +967,7 @@ var K_DB = 'z3:db', K_SET = 'z3:set';
 function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function newCeiling(name) {
-  return { name: name, pts: [], closed: false, lens: [], walls: [], diags: [], tapes: [], ang: [], angFix: [],
+  return { name: name, pts: [], closed: false, lens: [], walls: [], diags: [], tapes: [], ang: [], angFix: [], rnd: [], arc: [],
            manual: false, lights: [], pk: [], waste: false, ok: false, skip: false, note: '' };
 }
 function newObject(client, count) {
@@ -905,6 +985,8 @@ function fixObj(o) {
     var b = newCeiling('Потолок ' + (i + 1));
     Object.keys(b).forEach(function (k) { if (c[k] == null) c[k] = b[k]; });
     c.lights = c.lights.filter(function (l) { return LIGHTS[l.kind]; });
+    c.rnd = Array.isArray(c.rnd) ? c.rnd.map(function (q) { return q && (q.r > 0 || (q.a > 0 && q.b > 0)) ? q : null; }) : [];
+    c.arc = Array.isArray(c.arc) ? c.arc.map(function (v) { return +v || 0; }) : [];
     c.walls = c.walls.map(function (w) { return w && PROFILES[w.type] ? w : null; });
   });
   if (!(o.ci >= 0 && o.ci < o.ceilings.length)) o.ci = 0;
@@ -1013,6 +1095,7 @@ function contains(P, p) {
 }
 function segCount() { return S.closed ? S.pts.length : Math.max(0, S.pts.length - 1); }
 function segLen(i) { return dist(S.pts[i], S.pts[(i + 1) % S.pts.length]); }
+function sideLen(i) { return CALC.pathLen(CALC.outline(S).path[i]); }   // по кривой; segLen — по прямой между углами
 function sideName(i) { return letter(i) + '–' + letter((i + 1) % S.pts.length); }
 function push() { undo.push(JSON.stringify(S)); if (undo.length > 80) undo.shift(); }
 function fmt(m) { return m.toFixed(2); }
@@ -1049,7 +1132,7 @@ function ready(c) {
   c = c || S;
   if (!c.closed || c.pts.length < 3) return false;
   for (var k = 0; k < c.pts.length; k++) if (!(c.lens[k] > 0)) return false;
-  return !CALC.selfIntersects(c.pts);
+  return !CALC.selfIntersects(CALC.outline(c).pts);
 }
 function missing() { var m = []; for (var k = 0; k < S.pts.length; k++) if (!(S.lens[k] > 0)) m.push(sideName(k)); return m; }
 
@@ -1159,7 +1242,7 @@ function segEnd(s0, raw) {
 }
 /* луч из точки до ближайшей стены */
 function ray(p, d) {
-  var P = S.pts, best = Infinity;
+  var P = CALC.outline(S).pts, best = Infinity;
   for (var i = 0; i < P.length; i++) {
     var a = P[i], b = P[(i + 1) % P.length], ex = b.x - a.x, ey = b.y - a.y, den = d.x * ey - d.y * ex;
     if (Math.abs(den) < 1e-12) continue;
@@ -1202,12 +1285,18 @@ function offsets(p) {
    отметкой рисовать — выбирает замерщик (SET.marks), отметка общая на все потолки. */
 var MARK_IDS = ['ticks', 'line1', 'line2', 'dash', 'dashdot', 'saw', 'teeth', 'beads', 'dots', 'cross', 'bold'];
 function markOf(t) { return (SET.marks || {})[t] || ''; }
-function marks(A, B, kind, side, color) {
-  var L = Math.hypot(B.x - A.x, B.y - A.y); if (!kind || L < 16) return;
-  var ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, nx = -uy * side, ny = ux * side, s, x, y, k;
+function marks(Q, kind, side, color) {   // Q — линия стены на экране
+  var cum = [0], i, s, p, k; for (i = 1; i < Q.length; i++) cum.push(cum[i - 1] + Math.hypot(Q[i].x - Q[i - 1].x, Q[i].y - Q[i - 1].y));
+  var L = cum[Q.length - 1]; if (!kind || L < 16) return;
+  function at(s, o) {   // точка на расстоянии s вдоль стены и o внутрь
+    for (var j = 1; j < Q.length - 1 && cum[j] < s; j++);
+    var d = cum[j] - cum[j - 1] || 1, ux = (Q[j].x - Q[j - 1].x) / d, uy = (Q[j].y - Q[j - 1].y) / d, t = s - cum[j - 1], nx = -uy * side, ny = ux * side;
+    return { x: Q[j - 1].x + ux * t + nx * o, y: Q[j - 1].y + uy * t + ny * o };
+  }
   function par(o, dash) {   // линия, параллельная стене, на отступе o
     g.setLineDash(dash || []); g.beginPath();
-    g.moveTo(A.x + ux * 5 + nx * o, A.y + uy * 5 + ny * o); g.lineTo(B.x - ux * 5 + nx * o, B.y - uy * 5 + ny * o); g.stroke();
+    [5].concat(cum.filter(function (c) { return c > 5 && c < L - 5; }), L - 5).forEach(function (c, j) { p = at(c, o); g[j ? 'lineTo' : 'moveTo'](p.x, p.y); });
+    g.stroke();
   }
   g.strokeStyle = color; g.fillStyle = color; g.lineCap = 'butt'; g.setLineDash([]); g.lineWidth = 1.2;
   if (kind === 'line1') par(5);
@@ -1217,26 +1306,24 @@ function marks(A, B, kind, side, color) {
   else if (kind === 'bold') { g.lineWidth = 4; par(2.5); }
   else if (kind === 'beads' || kind === 'dots') {
     for (s = 8; s < L - 5; s += 10) {
-      g.beginPath(); g.arc(A.x + ux * s + nx * 6, A.y + uy * s + ny * 6, 2.1, 0, Math.PI * 2);
+      p = at(s, 6); g.beginPath(); g.arc(p.x, p.y, 2.1, 0, Math.PI * 2);
       kind === 'dots' ? g.fill() : g.stroke();
     }
   } else if (kind === 'teeth') {
     for (s = 6; s < L - 8; s += 9) {
-      x = A.x + ux * s; y = A.y + uy * s;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + ux * 6, y + uy * 6); g.lineTo(x + ux * 3 + nx * 6, y + uy * 3 + ny * 6); g.closePath(); g.fill();
+      g.beginPath(); p = at(s, 0); g.moveTo(p.x, p.y); p = at(s + 6, 0); g.lineTo(p.x, p.y); p = at(s + 3, 6); g.lineTo(p.x, p.y); g.closePath(); g.fill();
     }
   } else {
     g.beginPath();
     if (kind === 'ticks') {
       g.lineWidth = 1.3;
-      for (s = 6; s < L - 4; s += 8) { x = A.x + ux * s; y = A.y + uy * s; g.moveTo(x, y); g.lineTo(x + nx * 6, y + ny * 6); }
+      for (s = 6; s < L - 4; s += 8) { p = at(s, 0); g.moveTo(p.x, p.y); p = at(s, 6); g.lineTo(p.x, p.y); }
     } else if (kind === 'saw') {
-      g.moveTo(A.x + ux * 5, A.y + uy * 5);
-      for (s = 5, k = 0; s < L - 5; s += 4, k++) { var o = k % 2 ? 0 : 6; g.lineTo(A.x + ux * s + nx * o, A.y + uy * s + ny * o); }
+      p = at(5, 0); g.moveTo(p.x, p.y);
+      for (s = 5, k = 0; s < L - 5; s += 4, k++) { p = at(s, k % 2 ? 0 : 6); g.lineTo(p.x, p.y); }
     } else if (kind === 'cross') {
       for (s = 9; s < L - 6; s += 14) {
-        x = A.x + ux * s + nx * 6; y = A.y + uy * s + ny * 6;
-        g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x - 3, y + 3); g.lineTo(x + 3, y - 3);
+        p = at(s, 6); g.moveTo(p.x - 3, p.y - 3); g.lineTo(p.x + 3, p.y + 3); g.moveTo(p.x - 3, p.y + 3); g.lineTo(p.x + 3, p.y - 3);
       }
     }
     g.stroke();
@@ -1262,7 +1349,8 @@ function markSvg(id) {
 function pkGeom(c, q) {
   var n = c.pts.length, a = c.pts[q.w], b = c.pts[(q.w + 1) % n], L = dist(a, b) || 1;
   var ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, side = wallSide(c, q.w), nx = -uy * side, ny = ux * side;
-  var p1 = { x: a.x + ux * q.from + nx * q.off, y: a.y + uy * q.from + ny * q.off };
+  var off = q.off + Math.max(0, -((c.arc || [])[q.w] || 0));   // стена выгнута внутрь — отступ от самой близкой её точки
+  var p1 = { x: a.x + ux * q.from + nx * off, y: a.y + uy * q.from + ny * off };
   var p2 = { x: p1.x + ux * q.len, y: p1.y + uy * q.len };
   return { p1: p1, p2: p2, n: { x: nx, y: ny }, u: { x: ux, y: uy } };
 }
@@ -1356,19 +1444,27 @@ function dimBox(x, y, ang, text, fs, stroke, color) {
    opt.box — цвет рамки; opt.mark/opt.tag — обозначение профиля со стороны opt.tagSide (+1 внутрь). */
 function wall(a, b, text, opt) {
   opt = opt || {};
-  var A = toS(a), B = toS(b), L = Math.hypot(B.x - A.x, B.y - A.y);
+  var A = toS(a), B = toS(b), L = Math.hypot(B.x - A.x, B.y - A.y), Q = opt.path ? opt.path.map(toS) : [A, B];   // path — стена кривой
+  function line() { g.beginPath(); Q.forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p.x, p.y); }); g.stroke(); }
   var fs = opt.big ? 14 : opt.small ? 11 : 12;
   g.font = '700 ' + fs + 'px ' + MONO;
   var tw = text ? g.measureText(text).width : 0;
   var ux = (B.x - A.x) / (L || 1), uy = (B.y - A.y) / (L || 1);
   var t = opt.at == null ? 0.5 : opt.at;   // где на линии стоит размер (диагонали двигаем, чтобы не наложились)
   var mx = A.x + (B.x - A.x) * t, my = A.y + (B.y - A.y) * t;
-  if (opt.halo) { g.strokeStyle = 'rgba(240,138,75,0.35)'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); }
+  if (Q.length > 2) {   // размер — на середине кривой
+    var half = CALC.pathLen(Q) / 2;
+    for (var j = 1; j < Q.length; j++) {
+      var d = Math.hypot(Q[j].x - Q[j - 1].x, Q[j].y - Q[j - 1].y);
+      if (half <= d) { mx = Q[j - 1].x + (Q[j].x - Q[j - 1].x) * half / d; my = Q[j - 1].y + (Q[j].y - Q[j - 1].y) * half / d; break; }
+      half -= d;
+    }
+  }
+  if (opt.halo) { g.strokeStyle = 'rgba(240,138,75,0.35)'; g.lineWidth = 9; g.lineCap = 'round'; line(); }
   g.strokeStyle = opt.color || C.side; g.lineWidth = opt.width || 2; g.lineCap = 'round';
-  g.setLineDash(opt.dash || []);
-  g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]);
+  g.setLineDash(opt.dash || []); line(); g.setLineDash([]);
   var side = opt.tagSide || 1;
-  if (opt.mark) marks(A, B, opt.mark, side, opt.color || C.side);
+  if (opt.mark) marks(Q, opt.mark, side, opt.color || C.side);
   if (!text) return null;
   var ang = Math.atan2(uy, ux);
   var fits = L > tw + 40;
@@ -1515,14 +1611,35 @@ function draw() {
   paint();
   stats();
 }
+/* скругления и дуги: точками — где стены сошлись бы остро, рядом радиус, размеры кривой или выгиб */
+function drawCurves(O) {
+  function dots(list) {
+    g.strokeStyle = C.diag; g.lineWidth = 1.6; g.lineCap = 'round'; g.setLineDash(DOTS); g.beginPath();
+    list.forEach(function (p, i) { p = toS(p); g[i ? 'lineTo' : 'moveTo'](p.x, p.y); }); g.stroke(); g.setLineDash([]);
+  }
+  function tag(p, text, kind, i) { var tw = dimBox(p.x, p.y, 0, text, 11, C.diag, C.line); labels.push({ kind: kind, i: i, x: p.x, y: p.y, r: Math.max(20, tw / 2 + 6) }); }
+  CALC.corners(S).forEach(function (t, i) {
+    if (!t) return;
+    var p = S.pts[i], m = toS(O.path[i][0]), s = toS(p), d = Math.hypot(m.x - s.x, m.y - s.y) || 1;
+    dots([{ x: p.x + t.u.x * t.a, y: p.y + t.u.y * t.a }, p, { x: p.x + t.v.x * t.b, y: p.y + t.v.y * t.b }]);
+    tag({ x: m.x + (m.x - s.x) / d * 30, y: m.y + (m.y - s.y) / d * 30 }, t.r ? 'R ' + fmt(t.r) : fmt(t.a) + '×' + fmt(t.b), 'corner', i);
+  });
+  S.pts.forEach(function (a, k) {
+    if (!S.arc[k]) return;
+    var b = S.pts[(k + 1) % S.pts.length], q = O.path[k], top = toS(q[q.length >> 1]), m = toS({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    var d = Math.hypot(top.x - m.x, top.y - m.y) || 1, far = d > 44 ? 0 : 26;   // мало места — отодвигаем от размера стены
+    dots([a, b]);
+    tag({ x: m.x - (top.x - m.x) / d * far, y: m.y - (top.y - m.y) / d * far }, 'выгиб ' + fmt(Math.abs(S.arc[k])), 'arc', k);
+  });
+}
 /* сам чертёж; вызывается и для картинок на раскрой (EXPORT, белый лист) */
 function paint() {
-  var P = S.pts, n = P.length, B = stage === 'build' && !EXPORT;
+  var P = S.pts, n = P.length, B = stage === 'build' && !EXPORT, O = CALC.outline(S);
   grid();
   labels = [];
   if (S.closed && n > 2) {
     g.fillStyle = C.fill; g.beginPath();
-    P.forEach(function (p, i) { var s = toS(p); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); });
+    O.pts.forEach(function (p, i) { var s = toS(p); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); });
     g.closePath(); g.fill();
   }
   /* диагонали — только на чертеже, мелкими серыми точками */
@@ -1538,12 +1655,13 @@ function paint() {
       var m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, L = segLen(i) || 1, e = 10 / view.z;
       side = contains(P, { x: m.x - (b.y - a.y) / L * e, y: m.y + (b.x - a.x) / L * e }) ? 1 : -1;
     }
-    var opt = { textColor: dt.c, tagSide: side, box: (B && nag && !(S.lens[i] > 0)) ? C.bad : null };
+    var opt = { path: S.closed ? O.path[i] : null, textColor: dt.c, tagSide: side, box: (B && nag && !(S.lens[i] > 0)) ? C.bad : null };
     if (!B && pr) { opt.mark = markOf(S.walls[i].type); opt.tag = shortName(pr); }
     if (stage === 'prof' && PF && (PF.i === i || (PF.i === -1 && !pr))) opt.halo = true;
     var hit = wall(a, b, dt.t, opt);
     if (hit) labels.push({ kind: 'side', i: i, x: hit.x, y: hit.y, r: hit.r });
   }
+  if (S.closed && n > 2) drawCurves(O);
   pkHits = [];
   if (!B && S.closed) S.pk.forEach(function (q, k) {
     if (q.w < n) { var h = drawPk(q, stage === 'prof' && PK && PK.k === k); h.k = k; pkHits.push(h); }
@@ -1582,8 +1700,8 @@ function paint() {
 function stats() {
   if (!OBJ) return;
   var n = S.pts.length, per = 0;
-  for (var i = 0; i < segCount(); i++) per += segLen(i);
-  document.getElementById('sArea').textContent = S.closed ? CALC.area(S.pts).toFixed(2) + ' м²' : '—';
+  for (var i = 0; i < segCount(); i++) per += sideLen(i);
+  document.getElementById('sArea').textContent = S.closed ? CALC.area(CALC.outline(S).pts).toFixed(2) + ' м²' : '—';
   document.getElementById('sPer').textContent = n > 1 ? per.toFixed(2) : '—';
   document.getElementById('sN').textContent = n;
   var ml = measuredLinks(), e = document.getElementById('sErr');
@@ -1603,7 +1721,7 @@ function stats() {
     : stage === 'd3' ? S.name + ' · 3D: так будет выглядеть'
     : !n ? S.name + ' · ткни — встанет точка A'
     : ruler ? 'Рулетка: от угла к углу'
-    : S.closed ? (r ? 'Тап по размеру — замер · по углу — градусы' : 'Введи замеры стен: тап по цифре')
+    : S.closed ? (r ? 'Тап по стене — размер, дуга · по углу — радиус' : 'Введи замеры стен: тап по стене')
     : 'Следующая — ' + letter(n) + (n >= 3 ? ' · ткни в A, чтобы замкнуть' : '');
   document.getElementById('objTitle').textContent = S.name;
   var anyReady = OBJ.ceilings.some(function (c) { return ready(c); });
@@ -1615,7 +1733,9 @@ function stats() {
   renderCeils();
   renderLegend();
   renderBar();
-  if (stage === 'prof') renderWch();
+  var wc = document.getElementById('wch'), hid = !(stage === 'prof' || (stage === 'build' && S.closed));
+  if (wc.hidden !== hid) { wc.hidden = hid; requestAnimationFrame(function () { resize(); fit(); }); }   // полоска забирает место у чертежа
+  if (!hid) renderWch();
   save();
 }
 /* полоска потолков объекта: номер, название, ✓ — построен */
@@ -1631,7 +1751,7 @@ function renderLegend() {
   var box = document.getElementById('legend'), h = '';
   if (stage === 'prof' || stage === 'light') {
     var tot = {};
-    for (var k = 0; k < segCount(); k++) { var w = S.walls[k]; if (w && PROFILES[w.type]) tot[w.type] = (tot[w.type] || 0) + segLen(k); }
+    for (var k = 0; k < segCount(); k++) { var w = S.walls[k]; if (w && PROFILES[w.type]) tot[w.type] = (tot[w.type] || 0) + sideLen(k); }
     h = Object.keys(tot).map(function (t) {
       return '<span class="lg">' + markSvg(markOf(t)) + esc(shortName(PROFILES[t])) + ' · ' + tot[t].toFixed(2) + ' м</span>';
     }).join('');
@@ -1673,7 +1793,7 @@ function renderBar() {
 }
 function showMissing() {
   if (!S.closed) toast('Сначала замкни контур «' + S.name + '» — чертёж ещё не готов');
-  else if (CALC.selfIntersects(S.pts)) toast('Стены пересекаются — поправь углы');
+  else if (CALC.selfIntersects(CALC.outline(S).pts)) toast('Стены пересекаются — поправь углы');
   else { nag = true; toast('Ещё не замерены: ' + missing().join(', ') + ' — они в красной рамке'); }
   if (stage !== 'build') setStage('build'); else draw();
 }
@@ -1686,7 +1806,6 @@ function setStage(st) {
   stage = OBJ.stage = st; ruler = false; selL = -1; rul = null; ghost = null; segDraft = null; syncRuler();
   show('work'); sync3(st);
   document.getElementById('pal').hidden = st !== 'light';
-  document.getElementById('wch').hidden = st !== 'prof';
   document.getElementById('tools').hidden = false;
   document.getElementById('tRuler').hidden = document.getElementById('tClearD').hidden = st === 'prof';
   if (st === 'light') renderPal();
@@ -1698,9 +1817,19 @@ function switchCeil(k, st) {
   st = st || (stage === 'calc' ? 'build' : stage);
   setStage(st !== 'build' && !ready() ? 'build' : st);
 }
+/* контур замкнут — сразу спрашиваем размер каждой стороны по очереди */
+function closeShape() {
+  push(); S.closed = true; captureAngles(); requestAnimationFrame(fit);
+  var k = nextSide(-1); if (k >= 0) openSide(k);
+}
+function nextSide(i) {   // следующая незамеренная сторона, по кругу
+  var n = S.pts.length;
+  for (var d = 1; d <= n; d++) { var k = (i + d + n) % n; if (!(S.lens[k] > 0)) return k; }
+  return -1;
+}
 var ACT = {
   undo: function () { if (undo.length) { S = OBJ.ceilings[OBJ.ci] = JSON.parse(undo.pop()); selL = -1; draw(); } },
-  close: function () { if (S.pts.length >= 3 && !S.closed) { push(); S.closed = true; captureAngles(); fit(); } },
+  close: function () { if (S.pts.length >= 3 && !S.closed) closeShape(); },
   next: function () {
     if (stage === 'build') return setStage('prof');
     if (stage === 'prof') return setStage('light');
@@ -1753,8 +1882,8 @@ function nearSeg(p, a, b) {
   return { x: a.x + dx * t, y: a.y + dy * t };
 }
 function tapeSnap(s, from) {
-  var pts = S.pts.slice(), segs = [], n = S.pts.length, best = null, bd = 22;
-  for (var i = 0; i < n; i++) segs.push([S.pts[i], S.pts[(i + 1) % n]]);
+  var O = CALC.outline(S).pts, pts = S.pts.filter(function (p) { return O.indexOf(p) >= 0; }), segs = [], n = O.length, best = null, bd = 22;   // у скруглённого угла точки нет
+  for (var i = 0; i < n; i++) segs.push([O[i], O[(i + 1) % n]]);
   S.lights.forEach(function (l) {
     pts.push({ x: l.x, y: l.y });
     if (isSeg(l)) { pts.push({ x: l.x2, y: l.y2 }); segs.push([{ x: l.x, y: l.y }, { x: l.x2, y: l.y2 }]); }
@@ -1797,9 +1926,9 @@ function segDistS(p, a, b) {
   return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
 }
 function hitSide(s) {
-  var best = -1, bd = 22;
-  for (var i = 0; i < segCount(); i++) {
-    var d = segDistS(s, toS(S.pts[i]), toS(S.pts[(i + 1) % S.pts.length]));
+  var best = -1, bd = 22, path = CALC.outline(S).path;
+  for (var i = 0; i < segCount(); i++) for (var j = 1; j < path[i].length; j++) {
+    var d = segDistS(s, toS(path[i][j - 1]), toS(path[i][j]));
     if (d < bd) { bd = d; best = i; }
   }
   return best;
@@ -1863,7 +1992,7 @@ cv.addEventListener('pointerdown', function (e) {
     var li = hitLight(s);
     if (li >= 0) { push(); mode = 'lmove'; selL = li; var l = S.lights[li], w = toW(s); grab = { dx: l.x - w.x, dy: l.y - w.y }; draw(); return; }
     var wp = toW(s);
-    if (S.closed && contains(S.pts, wp)) {
+    if (S.closed && contains(CALC.outline(S).pts, wp)) {
       if (LIGHTS[lightKind].seg) { var p0 = snapL(wp); segDraft = { kind: lightKind, x: p0.x, y: p0.y, x2: p0.x, y2: p0.y, from: -1, to: -1 }; mode = 'lseg'; draw(); return; }
       tapAct = 'place';
     } else tapAct = 'deselect';
@@ -1875,9 +2004,13 @@ cv.addEventListener('pointerdown', function (e) {
     hitL = hitLabel(s); if (hitL) { mode = 'label'; return; }
     mode = 'pan'; return;
   }
+  hitL = hitLabel(s);
+  if (vi >= 0 && hitL && S.closed) {   // короткая стена: что ближе к пальцу
+    var vs = toS(S.pts[vi]); if (Math.hypot(hitL.x - s.x, hitL.y - s.y) < Math.hypot(vs.x - s.x, vs.y - s.y)) vi = -1;
+  }
   if (vi === 0 && !S.closed && S.pts.length >= 3) { mode = 'close'; return; }
   if (vi >= 0) { push(); mode = 'drag'; dragI = vi; draw(); return; }
-  hitL = hitLabel(s); if (hitL) { mode = 'label'; return; }
+  if (hitL) { mode = 'label'; return; }
   if (!S.closed) {
     if (!S.pts.length) { push(); S.pts.push(toW(s)); mode = null; draw(); return; }
     mode = 'place';
@@ -1885,8 +2018,10 @@ cv.addEventListener('pointerdown', function (e) {
     ghost = { p: sg.p, from: from, guides: sg.guides };
     draw(); return;
   }
-  mode = 'pan';
+  tapAct = 'size'; mode = 'pan';
 });
+/* касание чертежа не должно потом «нажать» лист, который само и открыло */
+cv.addEventListener('touchend', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
 
 cv.addEventListener('pointermove', function (e) {
   if (!ptrs[e.pointerId]) return;
@@ -1897,7 +2032,7 @@ cv.addEventListener('pointermove', function (e) {
     var ids = Object.keys(ptrs); if (ids.length < 2) return;
     var a = ptrs[ids[0]], b = ptrs[ids[1]];
     var d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    view.z = Math.max(10, Math.min(600, pinch.z * d / (pinch.d || 1)));
+    autoFit = false; view.z = Math.max(10, Math.min(600, pinch.z * d / (pinch.d || 1)));
     view.ox = pinch.w.x - m.x / view.z; view.oy = pinch.w.y - m.y / view.z;
     draw(); return;
   }
@@ -1933,7 +2068,7 @@ cv.addEventListener('pointermove', function (e) {
     draw(); return;
   }
   if (mode === 'pan' && panFrom && moved) {
-    view.ox = panFrom.ox - (s.x - panFrom.s.x) / view.z;
+    autoFit = false; view.ox = panFrom.ox - (s.x - panFrom.s.x) / view.z;
     view.oy = panFrom.oy - (s.y - panFrom.s.y) / view.z; draw();
   }
 });
@@ -1942,9 +2077,9 @@ function end(e) {
   if (!ptrs[e.pointerId]) return;
   delete ptrs[e.pointerId];
   if (mode === 'pinch') { if (!Object.keys(ptrs).length) mode = null; return; }
-  if (mode === 'close' && !moved) { push(); S.closed = true; captureAngles(); requestAnimationFrame(fit); }
+  if (mode === 'close' && !moved) closeShape();
   else if (mode === 'place' && ghost) { push(); S.pts.push(ghost.p); }
-  else if (mode === 'label' && !moved && hitL) { hitL.kind === 'diag' ? openDiag(hitL.i) : openSide(hitL.i); }
+  else if (mode === 'label' && !moved && hitL) { var lk = hitL.kind; lk === 'diag' ? openDiag(hitL.i) : lk === 'corner' ? openAngle(hitL.i) : openSide(hitL.i, lk === 'arc' ? (S.arc[hitL.i] > 0 ? 'out' : 'in') : ''); }
   else if (mode === 'ruler' && rul) { if (rul.snap >= 0) addDiag(rul.from, rul.snap); }
   else if (mode === 'drag') {
     if (!moved) { undo.pop(); if (S.closed) openAngle(dragI); }
@@ -1982,6 +2117,7 @@ function end(e) {
       var pk = hitPk(downAt), i = pk >= 0 ? -1 : hitSide(downAt);
       if (pk >= 0) openPk(pk); else if (i >= 0) openProf(i);
     }
+    else if (tapAct === 'size') { var ws = hitSide(downAt); if (ws >= 0) openSide(ws); }
     else if (tapAct === 'place') {
       push(); var p = snapL(toW(downAt)); S.lights.push({ kind: lightKind, x: p.x, y: p.y }); selL = S.lights.length - 1;
     } else if (tapAct === 'deselect') selL = -1;
@@ -1994,7 +2130,7 @@ cv.addEventListener('pointercancel', end);
 cv.addEventListener('wheel', function (e) {
   e.preventDefault();
   var s = local(e), w = toW(s);
-  view.z = Math.max(10, Math.min(600, view.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+  autoFit = false; view.z = Math.max(10, Math.min(600, view.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
   view.ox = w.x - s.x / view.z; view.oy = w.y - s.y / view.z; draw();
 }, { passive: false });
 
@@ -2016,25 +2152,48 @@ function addDiag(i, j) {
 var SH = null;
 function openSheet(o) {
   SH = o;
-  document.getElementById('shT').textContent = o.title;
-  document.getElementById('shSub').textContent = o.sub;
-  document.getElementById('shU').textContent = o.unit;
-  document.getElementById('shLbl').textContent = o.title;
-  var inp = document.getElementById('shIn'); inp.value = o.val; inp.placeholder = o.ph;
-  document.getElementById('shQuick').innerHTML = (o.quick || []).map(function (v) { return '<button class="pch" data-q="' + v + '">' + v + '°</button>'; }).join('');
-  var del = document.getElementById('shDel'); del.hidden = !o.del; del.textContent = o.del || '';
-  document.getElementById('mSh').classList.remove('off');
-  setTimeout(function () { inp.focus(); inp.select(); }, 50);
+  var id = function (x) { return document.getElementById(x); }, inp = id('shIn'), two = o.unit2 != null;
+  id('shT').textContent = id('shLbl').textContent = o.title;
+  id('shSub').textContent = o.sub; id('shSub').className = '';
+  id('shPic').hidden = !o.hi; id('shPic').innerHTML = o.hi ? ceilSvg(S, 340, 92, o.hi) : '';
+  id('shModes').hidden = !o.modes;
+  id('shModes').innerHTML = (o.modes || []).map(function (m) { return '<button class="' + (m[0] === o.mode ? 'on' : '') + '" data-m="' + m[0] + '" aria-pressed="' + (m[0] === o.mode) + '">' + m[1] + '</button>'; }).join('');
+  id('shQuick').hidden = !(o.quick || []).length;
+  id('shQuick').innerHTML = (o.quick || []).map(function (q) { return '<button class="pch" data-q="' + q[0] + '">' + q[1] + '</button>'; }).join('');
+  inp.value = o.val; inp.placeholder = o.ph || ''; id('shU').textContent = o.unit;
+  id('shB').hidden = !two; id('shIn2').value = o.val2 || ''; id('shU2').textContent = id('shLbl2').textContent = o.unit2 || '';
+  id('shOk').textContent = o.ok || 'OK';
+  id('shDel').hidden = !o.del; id('shDel').textContent = o.del || '';
+  id('mSh').classList.remove('off');
+  inp.focus(); inp.select();   // сразу, в самом касании: иначе айфон не покажет клавиатуру
 }
-function closeSheet() { document.getElementById('mSh').classList.add('off'); SH = null; draw(); }
+function closeSheet() {
+  var a = document.activeElement; if (a && document.getElementById('mSh').contains(a)) a.blur();
+  document.getElementById('mSh').classList.add('off'); SH = null; draw();
+}
+function shErr(t) { var p = document.getElementById('shSub'); p.textContent = t; p.className = 'bad'; }
+/* кнопки листа не забирают курсор из поля: клавиатура не прыгает между сторонами */
+document.getElementById('mSh').addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
+document.getElementById('shModes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && SH) SH.again(b.dataset.m); });
 document.getElementById('shQuick').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
   document.getElementById('shIn').value = b.dataset.q; applySheet();
 });
-function openSide(i) {
-  openSheet({ kind: 'side', i: i, unit: 'м', title: 'Стена ' + sideName(i),
-    sub: 'На чертеже ' + fmt(segLen(i)) + ' м' + (S.lens[i] > 0 ? ', замер ' + fmt(S.lens[i]) + ' м' : '') + '. Введи размер с рулетки.',
-    val: S.lens[i] > 0 ? fmt(S.lens[i]) : '', ph: fmt(segLen(i)), del: S.lens[i] > 0 ? 'Стереть замер' : '' });
+/* mode: len — размер, out / in — стена дугой наружу / внутрь */
+function openSide(i, mode) {
+  var n = S.pts.length, has = S.lens[i] > 0, h = S.arc[i] || 0, cur = fmt(segLen(i)), chain = S.closed && !has;
+  var o = { i: i, unit: 'м', hi: { w: i }, title: 'Сторона ' + sideName(i) + (chain ? ' · ' + (i + 1) + ' из ' + n : ''), mode: mode || 'len', again: function (m) { openSide(i, m); },
+            modes: S.closed ? [['len', 'Размер'], ['out', 'Дуга наружу'], ['in', 'Дуга внутрь']] : null };
+  if (o.mode === 'len') {
+    var rnd = S.closed && CALC.corners(S), bent = rnd && (rnd[i] || rnd[(i + 1) % n]);
+    Object.assign(o, { kind: 'side', val: has ? fmt(S.lens[i]) : '', ph: cur, ok: chain && S.lens.filter(function (v) { return v > 0; }).length < n - 1 ? 'Далее' : 'OK',
+      sub: h ? 'По прямой от угла до угла, без выгиба.' : bent ? 'До точки, где стены сошлись бы острым углом.' : 'На чертеже ' + cur + ' м. Введи размер с рулетки.',
+      quick: chain && measuredLinks().length ? [[cur, 'Как на чертеже: ' + cur]] : [], del: has ? 'Стереть замер' : chain ? 'Пропустить' : '' });
+  } else {
+    var same = h && (h > 0) === (o.mode === 'out');
+    Object.assign(o, { kind: 'arc', val: same ? fmt(Math.abs(h)) : '', ph: '0.20', del: h ? 'Выпрямить' : '', sub: 'Выгиб: на сколько середина стены отходит от прямой ' + sideName(i) + '. Не больше ' + fmt(cm(segLen(i) / 2)) + ' м.' });
+  }
+  openSheet(o);
 }
 function openDiag(q) {
   var d = S.diags[q], cur = dist(S.pts[d.i], S.pts[d.j]);
@@ -2042,50 +2201,100 @@ function openDiag(q) {
     sub: 'На чертеже ' + fmt(cur) + ' м' + (d.len > 0 ? ', замер ' + fmt(d.len) + ' м' : '') + '. Введи замер — чертёж перестроится по нему.',
     val: d.len > 0 ? fmt(d.len) : '', ph: fmt(cur), del: 'Убрать диагональ' });
 }
-function openAngle(i) {
-  var cur = interiorDeg(i);
-  openSheet({ kind: 'angle', i: i, unit: '°', title: 'Угол ' + letter(i),
-    sub: 'Сейчас ' + cur.toFixed(1) + '°' + (S.angFix[i] ? ', задан руками' : ', из наброска') + '. Введи градусы — угол будет держаться как замер.',
-    val: S.angFix[i] ? String(+S.ang[i].toFixed(2)) : '', ph: cur.toFixed(1), quick: [90, 135, 270, 225, 45],
-    del: S.angFix[i] ? 'Снять градусы' : '' });
+function cm(v) { return Math.floor(v * 100 + 1e-6) / 100; }
+var NO_RND = 'Рядом стена дугой или угол почти прямая линия — скруглить нечего';
+/* mode: deg — градусы, rad — радиус, cur — кривая */
+function openAngle(i, mode) {
+  var n = S.pts.length, q = S.rnd[i], cur = interiorDeg(i), mx = CALC.roundMax(S, i), A = letter(i), prev = letter((i + n - 1) % n), next = letter((i + 1) % n);
+  var o = { i: i, unit: 'м', hi: { c: i }, title: 'Угол ' + A, mode: mode || (q ? (q.r ? 'rad' : 'cur') : 'deg'), modes: [['deg', 'Градусы'], ['rad', 'Радиус'], ['cur', 'Кривая']], again: function (m) { openAngle(i, m); } };
+  if (o.mode === 'deg') Object.assign(o, { kind: 'angle', unit: '°', val: S.angFix[i] ? String(+S.ang[i].toFixed(2)) : '', ph: cur.toFixed(1),
+    sub: 'Сейчас ' + cur.toFixed(1) + '°' + (S.angFix[i] ? ', задан руками.' : ', из наброска. Введённые градусы держатся как замер.'),
+    quick: [90, 135, 270, 225, 45].map(function (v) { return [v, v + '°']; }), del: S.angFix[i] ? 'Снять градусы' : '' });
+  else if (o.mode === 'rad') Object.assign(o, { kind: 'rad', val: q && q.r ? fmt(q.r) : '', ph: '0.30',
+    sub: mx ? 'Радиус скругления. Сюда войдёт не больше ' + fmt(cm(mx.r)) + ' м.' : '',
+    quick: mx ? [0.1, 0.2, 0.3, 0.5, 1].filter(function (v) { return v <= mx.r; }).map(function (v) { return [v, v + ' м']; }) : [], del: q ? 'Убрать скругление' : '' });
+  else Object.assign(o, { kind: 'cur', unit: 'м ' + A + prev, unit2: 'м ' + A + next, val: q && q.a ? fmt(q.a) : '', val2: q && q.b ? fmt(q.b) : '', ph: '0.50',
+    sub: 'Откуда кривая начинается: отступ от угла ' + A + ' по стене ' + A + prev + ' и по стене ' + A + next + '.', del: q ? 'Убрать скругление' : '' });
+  openSheet(o);
+  if (o.mode !== 'deg' && !mx) shErr(NO_RND);
 }
 function applySheet() {
   if (!SH) return;
-  var v = num(document.getElementById('shIn').value), sub = document.getElementById('shSub');
-  if (SH.kind === 'angle') {
-    if (!(v > 0 && v < 360)) { sub.textContent = 'Нужен угол от 0 до 360°'; return; }
-    push(); S.ang[SH.i] = v; S.angFix[SH.i] = true; relax();
-    closeSheet(); return;
+  var v = num(document.getElementById('shIn').value), i = SH.i, k = SH.kind;
+  if (k === 'angle') {
+    if (!(v > 0 && v < 360)) return shErr('Нужен угол от 0 до 360°');
+    push(); S.ang[i] = v; S.angFix[i] = true; relax();
+    closeSheet(); fit(); return;
   }
-  if (!(v > 0.05 && v < 60)) { sub.textContent = 'Нужен размер от 0.05 до 60 м'; return; }
+  if (k === 'rad' || k === 'cur') {
+    var mx = CALC.roundMax(S, i), v2 = num(document.getElementById('shIn2').value);
+    if (!mx) return shErr(NO_RND);
+    if (k === 'rad' && !(v >= 0.01 && v <= mx.r + 0.005)) return shErr('Радиус — от 0.01 до ' + fmt(cm(mx.r)) + ' м');
+    if (k === 'cur' && !(v >= 0.01 && v <= mx.a + 0.005 && v2 >= 0.01 && v2 <= mx.b + 0.005)) return shErr('Первый отступ — до ' + fmt(cm(mx.a)) + ' м, второй — до ' + fmt(cm(mx.b)) + ' м');
+    push(); S.rnd[i] = k === 'rad' ? { r: v } : { a: v, b: v2 };
+    closeSheet(); fit(); return;
+  }
+  if (k === 'arc') {
+    var T = CALC.corners(S), L2 = segLen(i) / 2;
+    if (T[i] || T[(i + 1) % S.pts.length]) return shErr('Сначала убери скругление углов ' + sideName(i));
+    if (!(v >= 0.01 && v <= L2 + 0.005)) return shErr('Выгиб — от 0.01 до ' + fmt(cm(L2)) + ' м');
+    push(); S.arc[i] = SH.mode === 'out' ? v : -v;
+    if (S.lens[i] > 0) closeSheet(); else openSide(i);
+    fit(); return;
+  }
+  if (!(v > 0.05 && v < 60)) return shErr('Нужен размер от 0.05 до 60 м');
   push();
-  if (SH.kind === 'diag') {
-    var d = S.diags[SH.i]; d.len = v; relax();
+  var chain = false;
+  if (k === 'diag') {
+    var d = S.diags[i]; d.len = v; relax();
     var off = Math.abs(dist(S.pts[d.i], S.pts[d.j]) - v) / v * 100;
     if (off >= 1) toast('Диагональ не сходится с остальными замерами на ' + off.toFixed(1) + '% — перемерь её или стены рядом');
   } else if (S.closed) {
-    S.lens[SH.i] = v; relax();
+    chain = !(S.lens[i] > 0);
+    if (!measuredLinks().length && !S.lights.length && !S.pk.length) {   // первый замер задаёт масштаб всему наброску
+      var z = v / (segLen(i) || 1), o = S.pts[0];
+      S.pts = S.pts.map(function (p) { return { x: o.x + (p.x - o.x) * z, y: o.y + (p.y - o.y) * z }; });
+    }
+    S.lens[i] = v; relax();
   } else {
     /* контур ещё открыт: конец стены едет вдоль неё, хвост — за ним */
-    var n = S.pts.length, a = S.pts[SH.i], j = SH.i + 1, b = S.pts[j];
+    var n = S.pts.length, a = S.pts[i], j = i + 1, b = S.pts[j];
     var L = dist(a, b) || 1, dx = a.x + (b.x - a.x) / L * v - b.x, dy = a.y + (b.y - a.y) / L * v - b.y;
-    for (var k = j; k < n; k++) S.pts[k] = { x: S.pts[k].x + dx, y: S.pts[k].y + dy };
-    S.lens[SH.i] = v;
+    for (var m = j; m < n; m++) S.pts[m] = { x: S.pts[m].x + dx, y: S.pts[m].y + dy };
+    S.lens[i] = v;
   }
-  closeSheet();
+  var nx = chain ? nextSide(i) : -1;
+  if (nx >= 0) openSide(nx); else closeSheet();
+  fit();
 }
 document.getElementById('shOk').onclick = applySheet;
 document.getElementById('shCancel').onclick = closeSheet;
-document.getElementById('shIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') applySheet(); });
+document.getElementById('shIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (SH && SH.unit2 != null) document.getElementById('shIn2').focus(); else applySheet(); } });
+document.getElementById('shIn2').addEventListener('keydown', function (e) { if (e.key === 'Enter') applySheet(); });
 document.getElementById('mSh').addEventListener('click', function (e) { if (e.target === this) closeSheet(); });
 document.getElementById('shDel').onclick = function () {
   if (!SH) return;
+  var i = SH.i, k = SH.kind;
+  if (k === 'side' && !(S.lens[i] > 0)) {   // «Пропустить»: дальше по порядку, без второго круга
+    var nx = nextSide(i);
+    if (nx > i) openSide(nx); else closeSheet();
+    return;
+  }
   push();
-  if (SH.kind === 'side') S.lens[SH.i] = 0;
-  else if (SH.kind === 'diag') S.diags.splice(SH.i, 1);
-  else { S.angFix[SH.i] = false; S.ang[SH.i] = interiorDeg(SH.i); }
+  if (k === 'side') S.lens[i] = 0;
+  else if (k === 'diag') S.diags.splice(i, 1);
+  else if (k === 'rad' || k === 'cur') S.rnd[i] = null;
+  else if (k === 'arc') S.arc[i] = 0;
+  else { S.angFix[i] = false; S.ang[i] = interiorDeg(i); }
   closeSheet();
 };
+/* клавиатура телефона не должна закрывать лист */
+if (window.visualViewport) ['resize', 'scroll'].forEach(function (nm) {
+  visualViewport.addEventListener(nm, function () {
+    var k = visualViewport.scale > 1.05 ? 0 : window.innerHeight - visualViewport.height - visualViewport.offsetTop;
+    document.documentElement.style.setProperty('--kb', (k > 60 ? Math.round(k) : 0) + 'px');
+  });
+});
 
 /* ============================================================
    ЭТАП «ПРОФИЛИ»: профиль на сторону + обозначение профиля на чертеже
@@ -2100,7 +2309,7 @@ function closeProf() { document.getElementById('mPf').classList.add('off'); PF =
 function profList() { return PROFILE_ORDER.concat(SET.custom.map(function (c) { return c.id; })); }
 function renderProf() {
   var i = PF.i, cur = (S.walls[i] || {}).type || '';
-  document.getElementById('pfT').textContent = 'Сторона ' + sideName(i) + ' · ' + fmt(segLen(i)) + ' м';
+  document.getElementById('pfT').textContent = 'Сторона ' + sideName(i) + ' · ' + fmt(sideLen(i)) + ' м';
   document.getElementById('pfSub').textContent = 'Не отмечена — значит простой багет, он уже в цене м². Отмечай только то, что отличается.';
   function chipHTML(t, name) {
     return '<button class="pch' + (cur === t ? ' on' : '') + '" data-t="' + t + '">' + (t ? markSvg(markOf(t)) : '') + esc(name) + '</button>';
@@ -2265,8 +2474,8 @@ document.getElementById('mL').addEventListener('click', function (e) { if (e.tar
 
 /* Сетка спотов: ряды вдоль стены A–B, в габарите потолка; что вне контура — не ставим */
 function gridSpots(rows, cols, pad, replace) {
-  var f = frame(), as = [], bs = [];
-  S.pts.forEach(function (p) {
+  var f = frame(), as = [], bs = [], O = CALC.outline(S).pts;
+  O.forEach(function (p) {
     var rx = p.x - f.o.x, ry = p.y - f.o.y; as.push(rx * f.u.x + ry * f.u.y); bs.push(rx * f.v.x + ry * f.v.y);
   });
   var a1 = Math.min.apply(0, as), a2 = Math.max.apply(0, as), b1 = Math.min.apply(0, bs), b2 = Math.max.apply(0, bs);
@@ -2275,7 +2484,7 @@ function gridSpots(rows, cols, pad, replace) {
   for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
     var a = at(a1, a2, c, cols), b = at(b1, b2, r, rows);
     var p = { x: f.o.x + f.u.x * a + f.v.x * b, y: f.o.y + f.u.y * a + f.v.y * b };
-    if (contains(S.pts, p)) add.push({ kind: 'spot', x: p.x, y: p.y }); else out++;
+    if (contains(O, p)) add.push({ kind: 'spot', x: p.x, y: p.y }); else out++;
   }
   if (replace) S.lights = S.lights.filter(function (l) { return l.kind !== 'spot'; });
   S.lights = S.lights.concat(add);
@@ -2486,7 +2695,7 @@ function drawCeilingOn(ctx, c, x, y, w, h) {
     g = ctx; S = c; C = C_PRINT; EXPORT = true; stage = 'prof'; selL = -1; PF = null; PK = null;
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y);
     W = w; H = h;
-    var xs = c.pts.map(function (p) { return p.x; }), ys = c.pts.map(function (p) { return p.y; });
+    var all = c.pts.concat(CALC.outline(c).pts), xs = all.map(function (p) { return p.x; }), ys = all.map(function (p) { return p.y; });
     var x1 = Math.min.apply(0, xs), x2 = Math.max.apply(0, xs), y1 = Math.min.apply(0, ys), y2 = Math.max.apply(0, ys), pad = 46;
     view.z = Math.min((w - pad * 2) / Math.max(x2 - x1, 0.5), (h - pad * 2) / Math.max(y2 - y1, 0.5));
     view.ox = (x1 + x2) / 2 - w / 2 / view.z; view.oy = (y1 + y2) / 2 - h / 2 / view.z;
@@ -2662,15 +2871,18 @@ var PDF = (function () {
    ОБЪЕКТЫ: список, карточка клиента, потолки
    ============================================================ */
 /* контур потолка миниатюрой: цвет берётся из CSS (currentColor) */
-function ceilSvg(c, w, h) {
-  var P = c.pts; if (!P || P.length < 2) return '';
-  var xs = P.map(function (p) { return p.x; }), ys = P.map(function (p) { return p.y; });
+function ceilSvg(c, w, h, hi) {   // hi — выделить стену {w} или угол {c}, с буквами
+  var O = CALC.outline(c), P = O.pts; if (!P || P.length < 2) return '';
+  var all = hi ? P.concat(c.pts) : P, pad = hi ? 44 : 16, xs = all.map(function (p) { return p.x; }), ys = all.map(function (p) { return p.y; });
   var x1 = Math.min.apply(0, xs), x2 = Math.max.apply(0, xs), y1 = Math.min.apply(0, ys), y2 = Math.max.apply(0, ys);
-  var k = Math.min((w - 16) / Math.max(x2 - x1, 0.1), (h - 16) / Math.max(y2 - y1, 0.1));
+  var k = Math.min((w - pad) / Math.max(x2 - x1, 0.1), (h - pad) / Math.max(y2 - y1, 0.1));
   var ox = (w - (x2 - x1) * k) / 2 - x1 * k, oy = (h - (y2 - y1) * k) / 2 - y1 * k;
-  var pts = P.map(function (p) { return (p.x * k + ox).toFixed(1) + ',' + (p.y * k + oy).toFixed(1); }).join(' ');
-  return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="100%" aria-hidden="true"><' + (c.closed ? 'polygon' : 'polyline') + ' points="' + pts +
-    '" fill="' + (c.closed ? 'currentColor' : 'none') + '" fill-opacity=".08" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  function xy(p) { return (p.x * k + ox).toFixed(1) + ',' + (p.y * k + oy).toFixed(1); }
+  function abc(i) { var p = c.pts[i], u = outward(i); return '<text x="' + (p.x * k + ox + u.x * 13) + '" y="' + (p.y * k + oy + u.y * 13 + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + C.letter + '">' + letter(i) + '</text>'; }
+  var top = !hi ? '' : hi.w != null ? '<polyline points="' + O.path[hi.w].map(xy).join(' ') + '" fill="none" stroke="' + C.acc + '" stroke-width="4.5" stroke-linecap="round"/>' + abc(hi.w) + abc((hi.w + 1) % c.pts.length)
+    : '<circle cx="' + xy(c.pts[hi.c]).replace(',', '" cy="') + '" r="5.5" fill="' + C.acc + '"/>' + c.pts.map(function (p, i) { return abc(i); }).join('');
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="100%" aria-hidden="true"><' + (c.closed ? 'polygon' : 'polyline') + ' points="' + P.map(xy).join(' ') +
+    '" fill="' + (c.closed ? 'currentColor' : 'none') + '" fill-opacity=".08" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' + top + '</svg>';
 }
 function show(id) { if (id !== 'work') V3D.stop(); ['home', 'order', 'work', 'pdfv'].forEach(function (x) { document.getElementById(x).hidden = x !== id; }); }
 function sumUzs(v, o) { return groups(String(Math.round((Number(v) || 0) * (Number(o.rate) || Number(SET.rate) || 0)))) + ' сўм'; }
@@ -2865,16 +3077,21 @@ document.getElementById('calcTop').addEventListener('click', function (e) {
   var b = e.target.closest('[data-open]'); if (b) { CS = +b.dataset.open; switchCeil(CS, 'build'); }
 });
 
-/* стороны: полоска стен, как вкладка «Швы» — тап открывает лист стороны */
+/* полоска стен: на чертеже — размеры сторон и углы, на «Сторонах» — профиль */
 function renderWch() {
-  var n = segCount(), h = '';
+  var n = segCount(), h = '', B = stage === 'build';
+  if (B) {
+    for (var k = 0; k < n; k++) h += '<button class="pch' + (S.lens[k] > 0 ? '' : ' todo') + '" data-w="' + k + '">' + letter(k) + letter((k + 1) % n) + ' ' + (S.lens[k] > 0 ? fmt(S.lens[k]) : '?') + '</button>';
+    for (k = 0; k < n; k++) { var q = S.rnd[k]; h += '<button class="pch" data-cr="' + k + '">Угол ' + letter(k) + (q ? (q.r ? ' R ' + fmt(q.r) : ' кривая') : '') + '</button>'; }
+    n = 0;
+  }
   for (var i = 0; i < n; i++) {
     var w = S.walls[i];
     h += '<button class="pch' + (PF && PF.i === i ? ' on' : '') + '" data-w="' + i + '">' + (w && PROFILES[w.type] ? markSvg(markOf(w.type)) : '') + letter(i) + letter((i + 1) % S.pts.length) + '</button>';
   }
   var box = document.getElementById('wch'); if (box.innerHTML !== h) box.innerHTML = h;
 }
-document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'); if (b) openProf(+b.dataset.w); });
+document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.cr) openAngle(+b.dataset.cr); else if (stage === 'build') openSide(+b.dataset.w); else openProf(+b.dataset.w); });
 
 /* PDF: сначала показываем, потом отправляем или печатаем */
 function openPdfView() {
@@ -3033,10 +3250,12 @@ document.getElementById('meDone').onclick = function () { document.getElementByI
 /* ============================================================
    ИНСТРУМЕНТЫ ЧЕРТЕЖА И ВИД
    ============================================================ */
+var autoFit = true;   // вид подобран сам, а не рукой
 function fit() {
   if (!W) return;
+  autoFit = true;
   if (S.pts.length < 2) { view.z = 60; view.ox = -(W - 50) / 2 / view.z + 2.5; view.oy = -H / 2 / view.z + 2; draw(); return; }
-  var xs = S.pts.map(function (p) { return p.x; }), ys = S.pts.map(function (p) { return p.y; });
+  var all = S.pts.concat(CALC.outline(S).pts), xs = all.map(function (p) { return p.x; }), ys = all.map(function (p) { return p.y; });
   var x1 = Math.min.apply(0, xs), x2 = Math.max.apply(0, xs), y1 = Math.min.apply(0, ys), y2 = Math.max.apply(0, ys);
   var B = stage === 'build', pad = 36, top = (B && (!S.closed || ruler)) ? 64 : (!B && document.getElementById('hint').textContent ? 64 : 0);
   var right = stage !== 'calc' ? 50 : 0, bot = document.getElementById('legend').offsetHeight;
@@ -3154,12 +3373,21 @@ var V3D = (function () {
     }
     return best;
   }
-  /* R — комната: pts, h, lights, glow[k] — парящий, gap[k] — теневой, pk [{w,from,len,off,rows,niche}] */
+  /* R — комната: pts, h, lights, glow[k] — парящий, gap[k] — теневой, pk [{w,from,len,off,rows,niche}].
+     С кривыми pts — ломаная: base — острые углы, wi[k] — чья стена отрезок k, bend[k] — он на кривой,
+     trim[i] — сколько стена i теряет у начала и у конца, arc[i] — стена дугой. Гардина и дверь — на стенах BW. */
   function room(R) {
     R.W = walls(R.pts); R.B = box2(R.pts); R.C = inner(R.pts, R.W);
     var s = area2(R.pts) > 0 ? 1 : -1, n = R.pts.length;
     R.corners = R.pts.map(function (p, i) { return turn(R.pts[(i + n - 1) % n], p, R.pts[(i + 1) % n]) * s; });   // > 0 — обычный угол
-    R.concave = R.corners.some(function (t) { return t < -1e-6; });
+    R.concave = R.corners.some(function (t, i) { return t < -1e-3 * R.W[(i + n - 1) % n].L * R.W[i].L; });   // по углу, а не по площади: мелкое скругление тоже угол
+    R.wi = R.wi || R.pts.map(function (p, i) { return i; });
+    R.BW = R.base ? walls(R.base) : R.W;
+    R.BW.forEach(function (w, i) { var t = (R.trim || [])[i] || [0, 0]; w.t0 = t[0]; w.t1 = w.L - t[1]; w.bent = !!(R.arc || [])[i]; });
+    R.W.forEach(function (w, k) {   // на кривой свет переходит с отрезка на отрезок плавно
+      var h = (k + n - 1) % n, o = R.W[h], B = R.bend || [], x = w.nx + o.nx, z = w.nz + o.nz, L = Math.hypot(x, z);
+      if ((B[k] || B[h]) && w.nx * o.nx + w.nz * o.nz > 0.9) w.n0 = o.n1 = [x / L, 0, z / L];
+    });
     return R;
   }
   function segL(l) { return Math.hypot(l.x2 - l.x, l.y2 - l.y); }
@@ -3193,32 +3421,34 @@ var V3D = (function () {
     R.W.forEach(function (w, k) {
       if (!R.glow[k]) return;
       var n = Math.max(1, Math.round(w.L / step));
-      for (var i = 0; i < n; i++) { var t = (i + 0.5) / n * w.L; o.push({ x: w.a.x + w.ux * t + w.nx * 0.05, y: H - 0.03, z: w.a.y + w.uz * t + w.nz * 0.05, I: 1.1 * w.L / n, t: FLAT, own: k }); }
+      for (var i = 0; i < n; i++) { var t = (i + 0.5) / n * w.L; o.push({ x: w.a.x + w.ux * t + w.nx * 0.05, y: H - 0.03, z: w.a.y + w.uz * t + w.nz * 0.05, I: 1.1 * w.L / n, t: FLAT, own: R.wi[k] }); }
     });
     return o;
   }
   function windowOf(R, q) {   // за гардиной рисуем окно
-    var w = R.W[q.w], ww = Math.min(q.len - 0.4, 2.4), mid = q.from + q.len / 2;
-    if (!w || ww < 0.6 || R.h < 2.1) return null;
-    return { w: w, t0: mid - ww / 2, t1: mid + ww / 2, y0: 0.82, y1: R.h - 0.38 };
+    var w = R.BW[q.w], ww = Math.min(q.len - 0.4, 2.4), mid = q.from + q.len / 2; if (!w || w.bent) return null;
+    var t0 = Math.max(w.t0, mid - ww / 2), t1 = Math.min(w.t1, mid + ww / 2);
+    if (t1 - t0 < 0.6 || R.h < 2.1) return null;
+    return { w: w, t0: t0, t1: t1, y0: 0.82, y1: R.h - 0.38 };
   }
   /* Входная дверь: R.door = {k, pos} — стена (null — сама напротив гардины, -1 — нет) и место: 0 слева, 1 по центру, 2 справа */
   var DW = 0.88;
   function doorWall(R) {
     var d = R.door; if (!d) return -1;
-    if (d.k != null) return R.W[d.k] && R.W[d.k].L > DW + 0.1 ? d.k : -1;
-    var cur = R.pk[0] && R.W[R.pk[0].w], best = -1, bs = -1e9;
-    R.W.forEach(function (w, k) {
-      if (w.L < DW + 0.2 || R.pk.some(function (q) { return q.w === k; })) return;
+    function room(w) { return w && !w.bent ? w.t1 - w.t0 : 0; }
+    if (d.k != null) return room(R.BW[d.k]) > DW + 0.1 ? d.k : -1;
+    var cur = R.pk[0] && R.BW[R.pk[0].w], best = -1, bs = -1e9;
+    R.BW.forEach(function (w, k) {
+      if (room(w) < DW + 0.2 || R.pk.some(function (q) { return q.w === k; })) return;
       var s = (cur ? -(w.nx * cur.nx + w.nz * cur.nz) * 3 : 0) + w.L * 0.2; if (s > bs) { bs = s; best = k; }
     });
     return best;
   }
   function doorOf(R) {
     var k = doorWall(R); if (k < 0 || R.h < 1.9) return null;
-    var w = R.W[k], gap = Math.min(0.3, (w.L - DW) / 2), p = R.door.pos, right = w.nz * w.ux - w.nx * w.uz > 0;   // стоим лицом к стене: куда от нас идёт её начало
+    var w = R.BW[k], gap = Math.min(0.3, (w.t1 - w.t0 - DW) / 2), p = R.door.pos, right = w.nz * w.ux - w.nx * w.uz > 0;   // стоим лицом к стене: куда от нас идёт её начало
     if (p !== 1 && !right) p = 2 - p;
-    var t = p === 0 ? gap : p === 1 ? (w.L - DW) / 2 : w.L - DW - gap;
+    var t = p === 0 ? w.t0 + gap : p === 1 ? (w.t0 + w.t1 - DW) / 2 : w.t1 - DW - gap;
     return { w: w, t0: t, t1: t + DW, y1: Math.min(2.05, R.h - 0.1) };
   }
   function daySources(R) {
@@ -3258,7 +3488,8 @@ var V3D = (function () {
     function dim(m) { return Math.max(4, Math.ceil(m / px)); }
     function flat(y, ny, kind) { return { kind: kind, w: dim(B.w), h: dim(B.h), n: [0, ny, 0], at: function (u, v) { return [B.x + u * B.w, y, B.z + v * B.h]; } }; }
     return [flat(0, 1, 'floor'), flat(H, -1, 'ceil')].concat(W.map(function (w, k) {
-      return { kind: 'wall', k: k, w: dim(w.L), h: dim(H), n: [w.nx, 0, w.nz],
+      var n = [w.nx, 0, w.nz], n0 = w.n0 || n, n1 = w.n1 || n;
+      return { kind: 'wall', k: k, w: dim(w.L), h: dim(H), n: n, nu: n0 !== n || n1 !== n ? function (u) { return u < 0.5 ? [n0[0] + (n[0] - n0[0]) * u * 2, 0, n0[2] + (n[2] - n0[2]) * u * 2] : [n[0] + (n1[0] - n[0]) * (u * 2 - 1), 0, n[2] + (n1[2] - n[2]) * (u * 2 - 1)]; } : null,
                at: function (u, v) { return [w.a.x + w.ux * u * w.L + w.nx * 0.01, v * H, w.a.y + w.uz * u * w.L + w.nz * 0.01]; } };
     }));
   }
@@ -3275,7 +3506,7 @@ var V3D = (function () {
       for (var i = 0; i < nu; i++) for (var j = 0; j < nv; j++) {
         var m = s.at((i + 0.5) / nu, (j + 0.5) / nv); if (s.kind !== 'wall' && !ok(m)) continue;
         var e = 0;
-        for (var q = 0; q < 4; q++) { var p = s.at((i + (q & 1 ? 0.75 : 0.25)) / nu, (j + (q & 2 ? 0.75 : 0.25)) / nv); e += direct(R, src, p[0], p[1], p[2], s.n[0], s.n[1], s.n[2], R.concave && (s.kind === 'wall' || ok(p)), s.k) / 4; }
+        for (var q = 0; q < 4; q++) { var p = s.at((i + (q & 1 ? 0.75 : 0.25)) / nu, (j + (q & 2 ? 0.75 : 0.25)) / nv); e += direct(R, src, p[0], p[1], p[2], s.n[0], s.n[1], s.n[2], R.concave && (s.kind === 'wall' || ok(p)), s.kind === 'wall' ? R.wi[s.k] : null) / 4; }
         if (o.on && s.kind === 'wall' && R.glow[s.k] && j === nv - 1) e += 0.9;
         pat.push({ p: m, n: s.n, k: kinds[s.kind], f: (e + base) * lu * lv / nu / nv / Math.PI });
       }
@@ -3297,11 +3528,11 @@ var V3D = (function () {
     var sum = 0, cnt = 0;
     S3.forEach(function (s) {
       var cw = Math.max(2, Math.ceil(s.w / 5)), ch = Math.max(2, Math.ceil(s.h / 5)), G = [], gg = [0, 0, 0], x, y;
-      for (y = 0; y < ch; y++) for (x = 0; x < cw; x++) { var p0 = s.at(x / (cw - 1), y / (ch - 1)); G.push(gather(p0, s.n, R.concave && s.kind === 'wall' || R.concave && ok(p0))); }
+      for (y = 0; y < ch; y++) for (x = 0; x < cw; x++) { var p0 = s.at(x / (cw - 1), y / (ch - 1)); G.push(gather(p0, s.nu ? s.nu(x / (cw - 1)) : s.n, R.concave && s.kind === 'wall' || R.concave && ok(p0))); }
       s.E = new Float32Array(s.w * s.h * 4);
       for (y = 0; y < s.h; y++) for (x = 0; x < s.w; x++) {
         var u = (x + 0.5) / s.w, v = (y + 0.5) / s.h, p = s.at(u, v), wl = s.kind === 'wall', isIn = wl || ok(p);
-        var d = direct(R, src, p[0], p[1], p[2], s.n[0], s.n[1], s.n[2], R.concave && isIn, wl ? s.k : null);
+        var nn = s.nu ? s.nu(u) : s.n, d = direct(R, src, p[0], p[1], p[2], nn[0], nn[1], nn[2], R.concave && isIn, wl ? R.wi[s.k] : null);
         var gx = u * (cw - 1), gy = v * (ch - 1), ix = Math.min(cw - 2, gx | 0), iy = Math.min(ch - 2, gy | 0), fx = gx - ix, fy = gy - iy, q = iy * cw + ix;
         var g0 = G[q], g1 = G[q + 1], g2 = G[q + cw], g3 = G[q + cw + 1];
         for (var c3 = 0; c3 < 3; c3++) gg[c3] = (g0[c3] * (1 - fx) + g1[c3] * fx) * (1 - fy) + (g2[c3] * (1 - fx) + g3[c3] * fx) * fy;
@@ -3309,7 +3540,7 @@ var V3D = (function () {
         if (wl) {
           var L = W[s.k].L, top = H - p[1];
           if (o.on && R.glow[s.k]) d += 4.5 * Math.exp(-top / 0.10) + 2 * Math.exp(-top / 0.5);
-          ao = (1 - 0.22 * Math.exp(-p[1] / 0.15)) * (1 - 0.16 * Math.exp(-u * L / 0.15)) * (1 - 0.16 * Math.exp(-(1 - u) * L / 0.15)) * (R.glow[s.k] ? 1 : 1 - 0.18 * Math.exp(-top / 0.12));
+          ao = (1 - 0.22 * Math.exp(-p[1] / 0.15)) * (W[s.k].n0 ? 1 : 1 - 0.16 * Math.exp(-u * L / 0.15)) * (W[s.k].n1 ? 1 : 1 - 0.16 * Math.exp(-(1 - u) * L / 0.15)) * (R.glow[s.k] ? 1 : 1 - 0.18 * Math.exp(-top / 0.12));
         } else ao = 1 - (s.kind === 'ceil' && o.on && R.glow.some(Boolean) ? 0.05 : 0.28) * Math.exp(-(isIn ? wallDist(W, p[0], p[2]) : 0) / 0.14);
         var c = mix(d, gg), k = (y * s.w + x) * 4;
         s.E[k] = c[0] * ao; s.E[k + 1] = c[1] * ao; s.E[k + 2] = c[2] * ao; s.E[k + 3] = 1;
@@ -3410,13 +3641,20 @@ var V3D = (function () {
     function ln(x, a, b, w, css, cap) { x.lineCap = cap || 'butt'; x.lineWidth = w; x.strokeStyle = css; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); }
     function dot(x, p, r, css) { x.fillStyle = css; x.beginPath(); x.arc(p.x, p.y, r, 0, 7); x.fill(); }
     function halo(paint, r0, r1, a) { e.globalAlpha = a; for (var i = 0; i < 16; i++) paint(r0 + (r1 - r0) * Math.pow((i + 1) / 16, 1.7)); e.globalAlpha = 1; }
-    R.W.forEach(function (w, k) {
-      ln(d, w.a, w.b, 0.016, dark ? 'rgba(255,255,255,.10)' : 'rgba(60,55,50,.20)');
-      if (R.gap[k]) ln(d, w.a, w.b, 0.042, '#0B0B0C', 'square');
-      if (R.glow[k]) {
-        ln(d, w.a, w.b, 0.044, '#F7F5F0', 'square');
-        halo(function (r) { ln(e, w.a, w.b, r, lcss); }, 0.06, 0.5, 0.013);
-        ln(e, w.a, w.b, 0.044, lcss, 'square');
+    function pl(x, q, w, css, cap) { x.lineCap = cap || 'butt'; x.lineWidth = w; x.strokeStyle = css; x.beginPath(); q.forEach(function (p, i) { x[i ? 'lineTo' : 'moveTo'](p.x, p.y); }); x.stroke(); }
+    /* кривую ведём одной линией: из отдельных отрезков свечение идёт полосами */
+    var runs = [], nw = R.W.length, k0 = Math.max(0, R.W.findIndex(function (w) { return !w.n0; }));
+    for (var t = 0; t < nw; t++) {
+      var kw = (k0 + t) % nw, w0 = R.W[kw], rn = runs[runs.length - 1];
+      if (t && w0.n0 && rn.glow === !!R.glow[kw] && rn.gap === !!R.gap[kw]) rn.q.push(w0.b); else runs.push({ q: [w0.a, w0.b], glow: !!R.glow[kw], gap: !!R.gap[kw] });
+    }
+    runs.forEach(function (w) {
+      pl(d, w.q, 0.016, dark ? 'rgba(255,255,255,.10)' : 'rgba(60,55,50,.20)');
+      if (w.gap) pl(d, w.q, 0.042, '#0B0B0C', 'square');
+      if (w.glow) {
+        pl(d, w.q, 0.044, '#F7F5F0', 'square');
+        halo(function (r) { pl(e, w.q, r, lcss); }, 0.06, 0.5, 0.013);
+        pl(e, w.q, 0.044, lcss, 'square');
       }
     });
     R.lights.forEach(function (l) {
@@ -3447,7 +3685,7 @@ var V3D = (function () {
   }
   /* Гардина внутренняя: утоплена на 3 см выше полотна; ниша глубже и начинается от стены */
   function hole(q) {
-    var w = R.W[q.w], wd = 0.02 + 0.04 * q.rows, c = Math.max(q.off, wd / 2 + 0.03), n0 = q.niche ? 0 : c - wd / 2, n1 = q.niche ? Math.max(0.12, q.off + 0.06) : c + wd / 2;
+    var w = R.BW[q.w], wd = 0.02 + 0.04 * q.rows, c = Math.max(q.off, wd / 2 + 0.03), n0 = q.niche ? 0 : c - wd / 2, n1 = q.niche ? Math.max(0.12, q.off + 0.06) : c + wd / 2;
     function at(t, n) { return { x: w.a.x + w.ux * t + w.nx * n, y: w.a.y + w.uz * t + w.nz * n }; }
     return { up: R.h + (q.niche ? 0.13 : 0.03), at: at, lane: function (i) { return n0 + (n1 - n0) * (i + 0.5) / q.rows; }, z: [at(q.from, n0), at(q.from + q.len, n0), at(q.from + q.len, n1), at(q.from, n1)] };
   }
@@ -3535,7 +3773,7 @@ var V3D = (function () {
       bar(dw0, (dr.t0 + dr.t1) / 2 - 0.012, (dr.t0 + dr.t1) / 2 + 0.012, 0.02, 0.028, 1.5, 1.524, MT);   // глазок
     }
     R.pk.forEach(function (q) {
-      var w = R.W[q.w], t0 = q.from, t1 = q.from + q.len, f = windowOf(R, q);
+      var w = R.BW[q.w], t0 = q.from, t1 = q.from + q.len, f = windowOf(R, q);
       if (f) {
         var day = !opt.on, hi = day ? [0.9, 1.25, 1.7] : [0.010, 0.016, 0.035], lo = day ? [1.7, 1.75, 1.8] : [0.05, 0.05, 0.07];
         var v = function (t, n, y) { return [w.a.x + w.ux * t + w.nx * n, y, w.a.y + w.uz * t + w.nz * n]; };
@@ -3717,10 +3955,12 @@ var V3D = (function () {
     return inside(R.pts, x, z) ? { x: x, z: z } : { x: R.C.x, z: R.C.z };
   }
   function makeViews() {
-    var n = R.pts.length; views = [];
-    R.pts.forEach(function (p, i) {
-      if (R.corners[i] < 0.02) return;
-      var a = R.W[(i + n - 1) % n], b = R.W[i], dx = a.nx + b.nx, dz = a.nz + b.nz, L = Math.hypot(dx, dz) || 1, q = stand(p.x + dx / L * 0.5, p.y + dz / L * 0.5) || R.C;
+    var P = R.base || R.pts, n = P.length, s = area2(P) > 0 ? 1 : -1; views = [];
+    P.forEach(function (p, i) {
+      if (turn(P[(i + n - 1) % n], p, P[(i + 1) % n]) * s < 0.02) return;
+      var a = R.BW[(i + n - 1) % n], b = R.BW[i], dx = a.nx + b.nx, dz = a.nz + b.nz, L = Math.hypot(dx, dz) || 1, q = null;
+      for (var m = 0.5; m < 3 && !q; m += 0.4) q = stand(p.x + dx / L * m, p.y + dz / L * m);   // угол скруглён — встаём глубже
+      q = q || R.C;
       var tx = R.C.x - q.x, tz = R.C.z - q.z, far = Math.hypot(tx, tz);
       views.push({ name: 'Угол ' + letter(i), far: far, to: { x: q.x, z: q.z, y: 1.35, yaw: far > 0.1 ? Math.atan2(tx, tz) : Math.atan2(dx, dz), pitch: 0.42, zoom: 1 } });
     });
@@ -3806,10 +4046,12 @@ function v3Room() {
     glow[k] = w.type === 'float' || (p.custom && /парящ|подсвет/i.test(p.name));
     gap[k] = !glow[k] && (w.type === 'shadow' || w.type === 'shadowAl' || w.type === 'contour' || (p.custom && /тенев|контур/i.test(p.name)));
   });
-  var o = v3();
-  return { sp: o.sp, br: o.br, door: { k: o.dk, pos: o.dp }, pts: S.pts, h: o.h, lights: S.lights, glow: glow, gap: gap, pk: S.pk.filter(function (q) { return q.w < S.pts.length && q.len > 0; }).map(function (q) {
+  var o = v3(), O = CALC.outline(S, 5), T = CALC.corners(S), n = S.pts.length;
+  return { sp: o.sp, br: o.br, door: { k: o.dk, pos: o.dp }, pts: O.pts, base: S.pts, wi: O.w, bend: O.bend, arc: S.arc,
+           trim: S.pts.map(function (p, i) { var a = T[i], b = T[(i + 1) % n]; return [a ? a.b : 0, b ? b.a : 0]; }),
+           h: o.h, lights: S.lights, glow: O.w.map(function (k) { return !!glow[k]; }), gap: O.w.map(function (k) { return !!gap[k]; }), pk: S.pk.filter(function (q) { return q.w < S.pts.length && q.len > 0; }).map(function (q) {
     var nm = q.name || '';
-    return { w: q.w, from: Number(q.from) || 0, len: Number(q.len), off: Number(q.off) || 0, niche: /^ниша/i.test(nm), rows: /тр[её]х/i.test(nm) ? 3 : /^одно/i.test(nm) ? 1 : 2 };
+    return { w: q.w, from: Number(q.from) || 0, len: Number(q.len), off: (Number(q.off) || 0) + Math.max(0, -(S.arc[q.w] || 0)), niche: /^ниша/i.test(nm), rows: /тр[её]х/i.test(nm) ? 3 : /^одно/i.test(nm) ? 1 : 2 };
   }) };
 }
 function v3HasLight() { return S.lights.some(function (l) { return /^(spot|lamp|bra|line|track)$/.test(l.kind); }) || v3Room().glow.some(Boolean); }
@@ -3850,6 +4092,7 @@ document.getElementById('pal3').addEventListener('click', function (e) {
   if (k === 'on') o.on = !o.on;
   else if (k === 'h') o.h = Math.round(Math.max(2, Math.min(6, o.h + Number(v))) * 100) / 100;
   else if (k === 'dk' && v >= 0 && Math.hypot(S.pts[v].x - S.pts[(+v + 1) % S.pts.length].x, S.pts[v].y - S.pts[(+v + 1) % S.pts.length].y) < 1) { toast('Стена короче метра — дверь не встанет'); return; }
+  else if (k === 'dk' && v >= 0 && S.arc[v]) { toast('Стена дугой — дверь на неё не встанет'); return; }
   else { o[k] = /^(wt|dk|dp)$/.test(k) ? Number(v) : v; if (k === 'temp') o.on = true; }
   save(); v3Open(false);
   document.getElementById('pal3').lastChild.scrollLeft = x;   // ряд не отпрыгивает в начало
@@ -3885,7 +4128,7 @@ var AI_URL = 'https://wcajckbtqfmtzbrrxndf.supabase.co/functions/v1/real-photo';
 var RL = { st: '' };   // st: pass — нужен пароль, work — ждём, done — готово, err — не вышло, off — ИИ не подключён
 function el(id) { return document.getElementById(id); }
 function realFacts() {   // что на потолке — словами для ИИ, без данных клиента
-  var o = v3(), n = {}, lit = v3HasLight() && o.on, glow = v3Room().glow.filter(Boolean).length, f = [];
+  var o = v3(), n = {}, lit = v3HasLight() && o.on, R0 = v3Room(), glow = S.pts.filter(function (p, i) { return R0.glow[R0.wi.indexOf(i)]; }).length, f = [];
   S.lights.forEach(function (l) { n[l.kind] = (n[l.kind] || 0) + 1; });
   function has(k, t) { if (n[k]) f.push(n[k] + ' x ' + t); }
   var kind = [[/спальн/i, 'bedroom'], [/дет/i, "child's bedroom"], [/кух/i, 'kitchen'], [/ван|сан|туал|душ/i, 'bathroom'], [/прих|корид|холл/i, 'hallway'], [/каб|офис/i, 'office']].find(function (x) { return x[0].test(S.name); });
@@ -3896,13 +4139,14 @@ function realFacts() {   // что на потолке — словами для
   has('lamp', 'chandelier'); has('bra', o.bc + (o.br === 'wall' ? ' wall sconce' : ' small straight cylinder pendant on a thin cable')); has('track', 'straight run of black magnetic track system recessed into the ceiling: a flush black slot 3 cm wide and 3 cm deep, nothing protrudes but its small black cylinder spotlights');
   has('line', 'segment of flush linear LED light in the ceiling');
   if (glow) f.push('floating ceiling profile on ' + glow + ' of ' + S.pts.length + ' walls: a thin continuous LED glow along the ceiling edge washing down the wall');
+  if (R0.bend.some(Boolean)) f.push('some walls or corners of the room and the ceiling edge are smoothly curved, keep the curves');
   if (S.pk.length) f.push(o.rc + ' curtain rail recessed into the ceiling');
   return f.join('; ');
 }
 function realGo() {
   if (!v3ok) return;
   if (RL.st === 'work' || (RL.st === 'done' && !RL.seen)) return realShow();
-  var key = JSON.stringify([V3D.cam, S.v3, S.pts, S.lights, S.walls, S.pk]);
+  var key = JSON.stringify([V3D.cam, S.v3, S.pts, S.rnd, S.arc, S.lights, S.walls, S.pk]);
   if (RL.st === 'done' && RL.key === key) return realShow();   // тот же вид — второй раз не платим
   V3D.shot().then(function (f) {
     if (!f) { toast('Кадр не получился, нажми ещё раз'); return; }
@@ -3984,7 +4228,8 @@ if (/Android/.test(navigator.userAgent)) {
   window.addEventListener('popstate', function () { if (!history.state && goBack()) { if (!history.state) history.pushState(1, ''); } });
 }
 
-window.addEventListener('resize', resize);
+/* клавиатура закрылась, телефон повернули — чертёж снова во весь экран, если его не двигали руками */
+window.addEventListener('resize', function () { resize(); if (autoFit && S && S.closed && !mode) fit(); });
 syncEye();
 (function () {
   var q = new URLSearchParams(location.search).get('screen');
