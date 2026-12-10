@@ -704,7 +704,7 @@ body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3,body.view #v3
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию или объект</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия 4404da6800</p>
+    <p>Версия 1994643673</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -5618,8 +5618,11 @@ function pipeZ(data, stream) { return new Response(new Blob([data]).stream().pip
 document.getElementById('v3Link').onclick = function () {
   if (!window.CompressionStream) return toast('Этот браузер не умеет делать ссылку — обнови его');
   var c = [], pl = [];
-  OBJ.ceilings.forEach(function (x, k) { if (!ready(x)) return; var y = JSON.parse(JSON.stringify(x)); delete y.note; c.push(y); pl.push(OBJ.plan && OBJ.plan[k] || null); });
-  pipeZ(JSON.stringify({ z: 1, c: c, p: pl.every(Boolean) && pl.length > 1 ? pl : null }), new CompressionStream('deflate-raw')).arrayBuffer().then(function (b) {
+  OBJ.ceilings.forEach(function (x, k) { if (!ready(x)) return; var y = JSON.parse(JSON.stringify(x)), d0 = newCeiling(''); delete y.note;
+    Object.keys(d0).forEach(function (q) { if (q !== 'name' && JSON.stringify(y[q]) === JSON.stringify(d0[q])) delete y[q]; });   // умолчания вернёт fixObj
+    c.push(y); pl.push(OBJ.plan && OBJ.plan[k] || null); });
+  // числа до мм: ссылка короче, мессенджеры её не ломают
+  pipeZ(JSON.stringify({ z: 1, c: c, p: pl.every(Boolean) && pl.length > 1 ? pl : null }, function (k, v) { return typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; }), new CompressionStream('deflate-raw')).arrayBuffer().then(function (b) {
     var url = location.href.split('#')[0].split('?')[0] + '#v=' + b64u(b);
     if (navigator.share) return navigator.share({ title: '3D потолка', url: url }).catch(function () {});
     return navigator.clipboard.writeText(url).then(function () { toast('Ссылка скопирована — отправь заказчику'); });
