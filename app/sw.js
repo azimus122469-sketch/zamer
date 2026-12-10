@@ -1,6 +1,6 @@
 // Собрано build.mjs, руками не править.
 // Страница — сначала из сети (2,5 с ждём), нет связи — из памяти. Остальное сразу из памяти.
-const CACHE = 'zapp-db151005ae', FILES = ["./","manifest.json","icon-192.png","icon-512.png","icon-maskable.png"], dir = new URL('./', self.location);
+const CACHE = 'zapp-e4e5a580df', FILES = ["./","manifest.json","icon-192.png","icon-512.png","icon-maskable.png"], dir = new URL('./', self.location);
 // версии, которые сами обновлялись только со второго запуска: открытые в них окна один раз перезагружаем
 const OLD = ['zapp-55ec22c482', 'zapp-adb48423e4', 'zapp-0ba3da117f'];
 self.addEventListener('install', (e) => e.waitUntil(

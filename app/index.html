@@ -358,7 +358,7 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 #steps .step{border-radius:14px}
 .oav{border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-body.view #bHome,body.view #steps,body.view #pal3,body.view #v3Real,body.view #v3Link,body.view [data-c="add"],body.view .stats{display:none!important}
+body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3,body.view #v3Real,body.view #v3Link,body.view [data-c="add"],body.view .stats{display:none!important}
 .sheet.tall{max-height:92vh;overflow:auto}.catl{display:flex;flex-direction:column;gap:10px;margin:10px 0}
 .catc{background:#151A21;border:1px solid #232B36;border-radius:24px;overflow:hidden}
 .catc .ph{height:200px;background:#0F1318;position:relative}.catc img{width:100%;height:100%;object-fit:cover;display:block}
@@ -451,6 +451,7 @@ body.view #bHome,body.view #steps,body.view #pal3,body.view #v3Real,body.view #v
     <div id="no3" hidden>Этот браузер не показывает 3D. Открой приложение в свежем Safari или Chrome.</div>
     <div class="tools">
       <button class="tool" id="v3View" aria-label="Другой ракурс"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></button>
+      <button class="tool" id="v3Plan" aria-label="План квартиры" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v16H3zM12 4v9M3 13h9M15 13h6"/></svg></button>
       <button class="tool" id="v3Link" aria-label="Ссылка заказчику: только 3D"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
       <button class="tool" id="v3Full" aria-label="На весь экран" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
     </div>
@@ -701,7 +702,7 @@ body.view #bHome,body.view #steps,body.view #pal3,body.view #v3Real,body.view #v
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию или объект</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия db151005ae</p>
+    <p>Версия e4e5a580df</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -4225,7 +4226,7 @@ function drawPlan() {
     var m = S2({ x: (plBox(plPts(k)).x1 + plBox(plPts(k)).x2) / 2, y: (plBox(plPts(k)).y1 + plBox(plPts(k)).y2) / 2 });
     c.fillStyle = '#E9EEF4'; c.font = '700 12px Inter,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(cc.name, m.x, m.y - 2); c.font = '11px Inter,system-ui,sans-serif'; c.fillStyle = '#98A2AF'; c.fillText(f.toFixed(2) + ' м²', m.x, m.y + 13);
   });
-  document.getElementById('plSub').textContent = 'Комнат: ' + ks.length + ', всего ' + tot.toFixed(2) + ' м². Тяни комнату — прилипнет к соседней; тап — выбрать, «Повернуть» — на 90°.';
+  document.getElementById('plSub').textContent = VIEW ? 'Всего ' + tot.toFixed(2) + ' м². Тапни комнату — откроется её 3D.' : 'Комнат: ' + ks.length + ', всего ' + tot.toFixed(2) + ' м². Тяни комнату — прилипнет к соседней; тап — выбрать, «Повернуть» — на 90°.';
 }
 function plHit(sx, sy) {
   var V = PL.view, p = { x: (sx - V.ox) / V.z, y: (sy - V.oy) / V.z }, ks = plRooms();
@@ -4244,7 +4245,9 @@ function plSnap(k) {   // край комнаты рядом с краем со�
 (function () {
   var cv = document.getElementById('plCv');
   cv.addEventListener('pointerdown', function (e) {
-    var r = cv.getBoundingClientRect(), k = plHit(e.clientX - r.left, e.clientY - r.top); PL.sel = k;
+    var r = cv.getBoundingClientRect(), k = plHit(e.clientX - r.left, e.clientY - r.top);
+    if (VIEW) { if (k >= 0) { document.getElementById('mPlan').classList.add('off'); switchCeil(k, 'd3'); } return; }   // заказчик: тап — 3D комнаты
+    PL.sel = k;
     if (k >= 0) { PL.drag = { k: k, sx: e.clientX, sy: e.clientY, x: OBJ.plan[k].x, y: OBJ.plan[k].y }; cv.setPointerCapture(e.pointerId); }
     drawPlan();
   });
@@ -4257,6 +4260,7 @@ document.getElementById('plRot').onclick = function () {
   q.r = (q.r + 1) % 4; var n = plBox(plPts(PL.sel)); q.x += cx - (n.x1 + n.x2) / 2; q.y += cy - (n.y1 + n.y2) / 2;   // крутим вокруг середины
   save(); drawPlan();
 };
+document.getElementById('v3Plan').onclick = function () { openPlan(); };
 document.getElementById('plOk').onclick = function () { document.getElementById('mPlan').classList.add('off'); };
 document.getElementById('bObj').onclick = function () { openObjSheet('edit'); };
 document.getElementById('oCeil').addEventListener('input', function (e) {
@@ -5582,8 +5586,9 @@ function unb64u(x) { var b = atob(x.replace(/-/g, '+').replace(/_/g, '/')), a = 
 function pipeZ(data, stream) { return new Response(new Blob([data]).stream().pipeThrough(stream)); }
 document.getElementById('v3Link').onclick = function () {
   if (!window.CompressionStream) return toast('Этот браузер не умеет делать ссылку — обнови его');
-  var c = OBJ.ceilings.filter(function (x) { return ready(x); }).map(function (x) { var y = JSON.parse(JSON.stringify(x)); delete y.note; return y; });
-  pipeZ(JSON.stringify({ z: 1, c: c }), new CompressionStream('deflate-raw')).arrayBuffer().then(function (b) {
+  var c = [], pl = [];
+  OBJ.ceilings.forEach(function (x, k) { if (!ready(x)) return; var y = JSON.parse(JSON.stringify(x)); delete y.note; c.push(y); pl.push(OBJ.plan && OBJ.plan[k] || null); });
+  pipeZ(JSON.stringify({ z: 1, c: c, p: pl.every(Boolean) && pl.length > 1 ? pl : null }), new CompressionStream('deflate-raw')).arrayBuffer().then(function (b) {
     var url = location.href.split('#')[0].split('?')[0] + '#v=' + b64u(b);
     if (navigator.share) return navigator.share({ title: '3D потолка', url: url }).catch(function () {});
     return navigator.clipboard.writeText(url).then(function () { toast('Ссылка скопирована — отправь заказчику'); });
@@ -5598,8 +5603,11 @@ function openView(code) {
     var d = JSON.parse(t);
     if (!d || d.z !== 1 || !Array.isArray(d.c) || !d.c.length || !okCeils({ ceilings: d.c })) return bad();
     d.c.forEach(function (c) { c.lights = c.lights.filter(function (l) { return l && LIGHTS[l.kind]; }); });
-    DB.objs = [fixObj({ id: 'view', created: Date.now(), client: {}, ceilings: d.c, ci: 0, stage: 'ceil', est: { qty: {}, price: {}, extra: [] }, rate: null })];
-    openObj('view'); switchCeil(0, 'd3');
+    var o = fixObj({ id: 'view', created: Date.now(), client: {}, ceilings: d.c, ci: 0, stage: 'ceil', est: { qty: {}, price: {}, extra: [] }, rate: null });
+    var okP = Array.isArray(d.p) && d.p.length === d.c.length && d.p.every(function (q) { return q && isFinite(q.x) && isFinite(q.y); });
+    if (okP) o.plan = d.p.map(function (q) { return { x: +q.x, y: +q.y, r: (q.r | 0) & 3 }; });
+    DB.objs = [o]; openObj('view'); switchCeil(0, 'd3');
+    if (okP) { document.getElementById('v3Plan').hidden = false; openPlan(); }
   }).catch(bad);
 }
 function v3Open(fresh) {
