@@ -358,7 +358,7 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 #steps .step{border-radius:14px}
 .oav{border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3,body.view #v3Real,body.view #v3Link,body.view [data-c="add"],body.view .stats{display:none!important}
+body.view #home,body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3 .ic3,body.view #pal3 .grab3,body.view #v3Real,body.view #v3Link,body.view [data-c="add"],body.view .stats{display:none!important}
 .sheet.tall{max-height:92vh;overflow:auto}.catl{display:flex;flex-direction:column;gap:10px;margin:10px 0}
 .catc{background:#151A21;border:1px solid #232B36;border-radius:24px;overflow:hidden}
 .catc .ph{height:200px;background:#0F1318;position:relative}.catc img{width:100%;height:100%;object-fit:cover;display:block}
@@ -704,7 +704,7 @@ body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3,body.view #v3
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию или объект</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия 1994643673</p>
+    <p>Версия 0f76ed74c8</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -4245,7 +4245,7 @@ function drawPlan() {
     var m = S2({ x: (plBox(plPts(k)).x1 + plBox(plPts(k)).x2) / 2, y: (plBox(plPts(k)).y1 + plBox(plPts(k)).y2) / 2 });
     c.fillStyle = '#E9EEF4'; c.font = '700 12px Inter,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(cc.name, m.x, m.y - 2); c.font = '11px Inter,system-ui,sans-serif'; c.fillStyle = '#98A2AF'; c.fillText(f.toFixed(2) + ' м²', m.x, m.y + 13);
   });
-  document.getElementById('plSub').textContent = VIEW ? 'Всего ' + tot.toFixed(2) + ' м². Тапни комнату — откроется её 3D.' : 'Комнат: ' + ks.length + ', всего ' + tot.toFixed(2) + ' м². Тяни комнату — прилипнет к соседней; тап — выбрать, «Повернуть» — на 90°.';
+  document.getElementById('plSub').textContent = VIEW ? 'Всего ' + tot.toFixed(2) + ' м². Тапни комнату — откроется её 3D. Двумя пальцами — ближе и дальше.' : 'Комнат: ' + ks.length + ', всего ' + tot.toFixed(2) + ' м². Тяни комнату — прилипнет к соседней; тап — выбрать, «Повернуть» — на 90°.';
 }
 function plHit(sx, sy) {
   var V = PL.view, p = { x: (sx - V.ox) / V.z, y: (sy - V.oy) / V.z }, ks = plRooms();
@@ -4263,15 +4263,33 @@ function plSnap(k) {   // край комнаты рядом с краем со�
 }
 (function () {
   var cv = document.getElementById('plCv');
-  cv.addEventListener('pointerdown', function (e) {
+  var T = {}, moved = false;   // заказчик: палец двигает план, два — приближают, тап — 3D комнаты; комнаты не сдвинуть
+  function zoomAt(f, x, y) { var V = PL.view; V.ox = x - (x - V.ox) * f; V.oy = y - (y - V.oy) * f; V.z *= f; drawPlan(); }
+  function vDown(e) { T[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; moved = Object.keys(T).length > 1; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
+  function vMove(e) {
+    var t = T[e.pointerId]; if (!t) return;
+    var ids = Object.keys(T), r = cv.getBoundingClientRect();
+    if (ids.length > 1) { var o = T[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(t.x - o.x, t.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      if (d0 > 0) zoomAt(d1 / d0, (e.clientX + o.x) / 2 - r.left, (e.clientY + o.y) / 2 - r.top); }
+    else { if (Math.hypot(e.clientX - t.sx, e.clientY - t.sy) > 8) moved = true; if (moved) { PL.view.ox += e.clientX - t.x; PL.view.oy += e.clientY - t.y; drawPlan(); } }
+    t.x = e.clientX; t.y = e.clientY;
+  }
+  function vUp(e) {
+    var t = T[e.pointerId]; delete T[e.pointerId]; if (!t || moved || Object.keys(T).length) return;
     var r = cv.getBoundingClientRect(), k = plHit(e.clientX - r.left, e.clientY - r.top);
-    if (VIEW) { if (k >= 0) { document.getElementById('mPlan').classList.add('off'); switchCeil(k, 'd3'); } return; }   // заказчик: тап — 3D комнаты
+    if (k >= 0) { document.getElementById('mPlan').classList.add('off'); switchCeil(k, 'd3'); }
+  }
+  cv.addEventListener('pointercancel', function (e) { delete T[e.pointerId]; });
+  cv.addEventListener('wheel', function (e) { if (!VIEW) return; e.preventDefault(); var r = cv.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  cv.addEventListener('pointerdown', function (e) {
+    if (VIEW) return vDown(e);
+    var r = cv.getBoundingClientRect(), k = plHit(e.clientX - r.left, e.clientY - r.top);
     PL.sel = k;
     if (k >= 0) { PL.drag = { k: k, sx: e.clientX, sy: e.clientY, x: OBJ.plan[k].x, y: OBJ.plan[k].y }; cv.setPointerCapture(e.pointerId); }
     drawPlan();
   });
-  cv.addEventListener('pointermove', function (e) { var d = PL.drag; if (!d) return; OBJ.plan[d.k].x = d.x + (e.clientX - d.sx) / PL.view.z; OBJ.plan[d.k].y = d.y + (e.clientY - d.sy) / PL.view.z; drawPlan(); });
-  cv.addEventListener('pointerup', function () { if (PL.drag) { plSnap(PL.drag.k); PL.drag = null; save(); drawPlan(); } });
+  cv.addEventListener('pointermove', function (e) { if (VIEW) return vMove(e); var d = PL.drag; if (!d) return; OBJ.plan[d.k].x = d.x + (e.clientX - d.sx) / PL.view.z; OBJ.plan[d.k].y = d.y + (e.clientY - d.sy) / PL.view.z; drawPlan(); });
+  cv.addEventListener('pointerup', function (e) { if (VIEW) return vUp(e); if (PL.drag) { plSnap(PL.drag.k); PL.drag = null; save(); drawPlan(); } });
 })();
 document.getElementById('plRot').onclick = function () {
   if (PL.sel < 0) return toast('Сначала тапни комнату');
@@ -5609,9 +5627,16 @@ function v3Room() {
   }) };
 }
 function v3HasLight() { return S.lights.some(function (l) { return /^(spot|lamp|bra|line|track)$/.test(l.kind); }) || v3Room().glow.some(Boolean); }
-/* ссылка заказчику: потолки сжаты прямо в адрес (#v=…), сервер не нужен. Телефона, адреса, цен и заметок в ней нет.
-   shortcut: ссылку нельзя отозвать и она длинная; нужен отзыв — заводить запись в базе «Замера» */
+/* ссылка заказчику: план и потолки сжаты (тот же код, что был в #v=…) и лежат записью в базе «Замера» (view_links), в адресе — только #s=номер.
+   Телефона, адреса, цен и заметок в ней нет. Нет связи с базой — отдаём длинную ссылку #v=…, она открывается без сервера.
+   shortcut: ссылку нельзя отозвать; понадобится — удалять запись в view_links */
 var VIEW = false;
+var LINK_API = 'https://wcajckbtqfmtzbrrxndf.supabase.co/rest/v1/rpc/', LINK_KEY = 'sb_publishable_SQJwxK9V9KUK_DT9KgEGRA_C1SuZ9M3';   // публичный ключ: таблица закрыта, доступны только put_link/get_link
+function linkRpc(fn, arg) {
+  return fetch(LINK_API + fn, { method: 'POST', headers: { apikey: LINK_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(arg) })
+    .then(function (r) { if (!r.ok) throw new Error('база ответила ' + r.status); return r.json(); });
+}
+function ownWork() { var d = load(K_DB); return !!(d && Array.isArray(d.objs) && d.objs.some(function (o) { return o.client && o.client.name !== 'Пример (демо)'; })); }   // свои заказы на телефоне — значит, это мастер, а не заказчик
 function b64u(buf) { var a = new Uint8Array(buf), t = ''; for (var i = 0; i < a.length; i++) t += String.fromCharCode(a[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function unb64u(x) { var b = atob(x.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 function pipeZ(data, stream) { return new Response(new Blob([data]).stream().pipeThrough(stream)); }
@@ -5623,14 +5648,16 @@ document.getElementById('v3Link').onclick = function () {
     c.push(y); pl.push(OBJ.plan && OBJ.plan[k] || null); });
   // числа до мм: ссылка короче, мессенджеры её не ломают
   pipeZ(JSON.stringify({ z: 1, c: c, p: pl.every(Boolean) && pl.length > 1 ? pl : null }, function (k, v) { return typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; }), new CompressionStream('deflate-raw')).arrayBuffer().then(function (b) {
-    var url = location.href.split('#')[0].split('?')[0] + '#v=' + b64u(b);
+    var base = location.href.split('#')[0].split('?')[0], code = b64u(b);
+    return linkRpc('put_link', { d: code }).then(function (k) { return base + '#s=' + k; }, function () { return base + '#v=' + code; });
+  }).then(function (url) {
     if (navigator.share) return navigator.share({ title: '3D потолка', url: url }).catch(function () {});
     return navigator.clipboard.writeText(url).then(function () { toast('Ссылка скопирована — отправь заказчику'); });
   }).catch(function (e) { toast('Не получилось: ' + e.message); });
 };
 function openView(code) {
-  VIEW = true; save = function () {}; document.body.classList.add('view');
-  var bad = function () { DB.objs = []; goHome(); toast('Ссылка повреждена — попроси прислать заново'); };
+  var mine = ownWork(); VIEW = true; save = function () {}; document.body.classList.add('view'); v3tab = 'light'; p3mini = false;
+  var bad = function () { localStorage.removeItem('z3:view'); DB.objs = []; goHome(); toast('Ссылка повреждена — попроси прислать заново'); };
   if (!window.DecompressionStream) return bad();
   try { var raw = unb64u(code); } catch (e) { return bad(); }
   pipeZ(raw, new DecompressionStream('deflate-raw')).text().then(function (t) {
@@ -5640,6 +5667,7 @@ function openView(code) {
     var o = fixObj({ id: 'view', created: Date.now(), client: {}, ceilings: d.c, ci: 0, stage: 'ceil', est: { qty: {}, price: {}, extra: [] }, rate: null });
     var okP = Array.isArray(d.p) && d.p.length === d.c.length && d.p.every(function (q) { return q && isFinite(q.x) && isFinite(q.y); });
     if (okP) o.plan = d.p.map(function (q) { return { x: +q.x, y: +q.y, r: (q.r | 0) & 3 }; });
+    if (!mine) localStorage.setItem('z3:view', code);   // телефон заказчика: зашёл на сайт снова — опять его 3D, не приложение
     DB.objs = [o]; openObj('view'); switchCeil(0, 'd3');
     if (okP) { document.getElementById('v3Plan').hidden = false; openPlan(); }
   }).catch(bad);
@@ -5710,7 +5738,7 @@ document.getElementById('pal3').addEventListener('click', function (e) {
   var tb = e.target.closest('[data-t3]'); if (tb) { v3tab = tb.dataset.t3; renderPal3(); return; }
   var b = e.target.closest('[data-v3]'); if (!b) return;
   var o = v3(), k = b.dataset.v3, v = b.dataset.v, x = b.parentNode.scrollLeft;
-  if ((k === 'on' || k === 'temp') && !v3HasLight()) { toast('Света на потолке нет — поставь его на шаге 3'); return; }
+  if ((k === 'on' || k === 'temp') && !v3HasLight()) { toast(VIEW ? 'В этой комнате света нет' : 'Света на потолке нет — поставь его на шаге 3'); return; }
   if (k === 'temp' && v === 'off') o.on = false;
   else if (k === 'fo') o.fo = o.fo === false;
   else if (k === 'wh') { o.wh = v; o.wt = 0; o.tl = 0; }
@@ -5867,6 +5895,12 @@ el('mReal').addEventListener('click', function (e) {
 /* Кнопка «Назад» на Android: шаг назад внутри приложения, а не выход из него */
 function goBack() {   // false — уже некуда
   var id = function (x) { return document.getElementById(x); }, v = [].slice.call(document.querySelectorAll('.veil:not(.off)')).pop();
+  if (VIEW) {   // заказчик: из 3D — на план, с плана — вон с сайта; в само приложение не попасть
+    if (v) { if (v.id === 'mPlan') return false; v.classList.add('off'); return true; }
+    if (id('v3Full').classList.contains('on')) { id('v3Full').click(); return true; }
+    if (OBJ && OBJ.plan && !id('v3Plan').hidden) { openPlan(); return true; }
+    return false;
+  }
   var b = v ? id({ mGrid: 'gCancel', mObj: 'oCancel', mPipe: 'pCancel', mPrice: 'prDone', mMe: 'meDone' }[v.id]) || v
     : !id('pdfv').hidden ? id('pvBack') : !id('work').hidden ? id(id('v3Full').classList.contains('on') ? 'v3Full' : 'bHome') : !id('order').hidden ? id('oBack') : null;
   if (b) b.click();
@@ -5881,7 +5915,10 @@ if (/Android/.test(navigator.userAgent)) {
 window.addEventListener('resize', function () { resize(); if (autoFit && S && S.closed && !mode) fit(); });
 syncEye();
 (function () {
-  var hv = /^#v=([\w-]+)$/.exec(location.hash); if (hv) return openView(hv[1]);
+  var hv = /^#v=([\w-]+)$/.exec(location.hash), kept = !ownWork() && localStorage.getItem('z3:view');
+  var hs = /^#s=([\w-]{4,20})$/.exec(location.hash);
+  if (hs) { VIEW = true; document.body.classList.add('view'); return linkRpc('get_link', { k: hs[1] }).then(function (c) { openView(c || '!'); }, function () { openView(kept || '!'); if (!kept) toast('Нет интернета — открой ссылку, когда появится связь'); }); }
+  if (hv) return openView(hv[1]); if (kept) return openView(kept);
   var q = new URLSearchParams(location.search).get('screen');
   if (!q) { if (DB.objs.some(function (o) { return o.id === DB.cur; })) openObj(DB.cur); else goHome(); return; }
   save = function () {};   // витрина: только показываем
