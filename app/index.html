@@ -439,6 +439,8 @@ body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3,body.view #v3
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3.5"/><path d="M7.5 12h9M10 9.5L7.5 12l2.5 2.5M14 9.5l2.5 2.5-2.5 2.5"/></svg></button>
       <button class="tool" id="tGuide" aria-label="Линия: проведи — светильники рядом встанут в ряд с равным шагом" aria-pressed="false" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18" stroke-dasharray="2 3"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg></button>
       <button class="tool" id="tAlign" aria-label="Автовыравнивание светильников" aria-pressed="true" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18M3 8h18" stroke-dasharray="2 2"/><circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="17" r="2.2"/><circle cx="17" cy="8" r="2.2"/></svg></button>
+      <button class="tool" id="tDoor" data-room="door" aria-label="Дверь: тапни по стене" aria-pressed="false" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4M17 20h4M7 20V6a13 13 0 0 1 13 14" stroke-dasharray="0"/></svg></button>
+      <button class="tool" id="tWin" data-room="win" aria-label="Окно: тапни по стене" aria-pressed="false" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6"/><path d="M3 12h18"/></svg></button>
       <button class="tool" id="tStand" aria-label="Где я стою и куда смотрю: вид для 3D" aria-pressed="false">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="3.2"/><path d="M8.5 11.5L12.5 3A12.5 12.5 0 0 1 21 11.5l-8.5 4"/></svg></button>
     </div>
@@ -702,7 +704,7 @@ body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3,body.view #v3
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию или объект</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия e4e5a580df</p>
+    <p>Версия 4404da6800</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -786,7 +788,7 @@ function boxCm(o) { var c = function (v) { return String(Math.round(v * 1000) / 
 function boxKey(o) { return 'box:' + o.kind + ':' + o.sh + (boxSized(o) ? ':' + boxCm(o) : ''); }
 function boxPrice(key) { var p = key.split(':'); return p[1] === 'diff' && p[2] === 'rect' ? 'diffRect' : p[1]; }
 function boxLabel(key) { var p = key.split(':'); return LIGHTS[p[1]].row + (p[1] === 'hatch' ? '' : ' ' + SHAPES[p[2]].toLowerCase()) + (p[3] ? ' ' + p[3] + ' см' : ''); }
-var LIGHT_ORDER = ['spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk', 'beam', 'pipe', 'lwin', 'ac', 'diff', 'hatch', 'fire', 'sensor', 'cam', 'vent', 'sound', 'door', 'win', 'ward', 'tv', 'sofa', 'arm', 'bed', 'table', 'chair', 'bath', 'sink', 'wc'];
+var LIGHT_ORDER = ['spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk', 'beam', 'pipe', 'lwin', 'ac', 'diff', 'hatch', 'fire', 'sensor', 'cam', 'vent', 'sound', 'ward', 'tv', 'sofa', 'arm', 'bed', 'table', 'chair', 'bath', 'sink', 'wc'];
 var PIPE_SIZES = [27, 60, 100];   // ходовые диаметры труб, мм
 
 /* Прайс по умолчанию, $. Своя цена на объекте правится прямо в смете. */
@@ -1424,7 +1426,8 @@ document.addEventListener('visibilitychange', function () { if (document.hidden)
 var view = { ox: -3, oy: -3, z: 60 };
 var undo = [], redo = [], lost = [];
 var stage = 'build';
-var ruler = false, nag = false, selL = -1, lightKind = 'spot', guiding = false, guide = null;
+var ruler = false, nag = false, selL = -1, lightKind = 'spot', guiding = false, guide = null, roomKind = '';
+var ROOM_K = { door: 1, win: 1 };   // ставятся на «Чертеже»
 var pick = false, msel = [], selBox = null, mStep = 5;   // «Свет»: выделение рамкой — что выбрано, рамка на экране, шаг стрелок в см
 var eyeing = false, eyeD = null;                         // ставим точку, откуда смотрим
 var cv = document.getElementById('cv'), g = cv.getContext('2d');
@@ -1583,6 +1586,15 @@ function frame() {
    монтажник меряет от ближних стен, а стены после сборки не обязаны лежать по сетке. */
 /* дверь и окно стоят на стене: ближайшая точка контура */
 function onWallPt(p) { var f = S.pts.length > 1 && CALC.foot(S.pts, p); return f ? { x: f.p.x, y: f.p.y } : p; }
+/* шкаф: длинной стороной вдоль ближней стены, задом к ней */
+function wardFit(l) {
+  var P = S.pts, f = P.length > 2 && CALC.foot(P, l); if (!f) return;
+  var a = P[f.i], b = P[(f.i + 1) % P.length], L = dist(a, b) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, fr = frame();
+  l.rot = Math.abs(ux * fr.u.x + uy * fr.u.y) < 0.7;
+  var d = boxDim(l), dp = Math.min(d.a, d.b) / 2 + 0.01, n = { x: -uy, y: ux };
+  if (!contains(P, { x: f.p.x + n.x * 0.05, y: f.p.y + n.y * 0.05 })) n = { x: uy, y: -ux };
+  l.x = f.p.x + n.x * dp; l.y = f.p.y + n.y * dp;
+}
 function underWard(p) {
   return S.lights.some(function (l) {
     if (l.kind !== 'ward') return false;
@@ -2248,6 +2260,7 @@ function paint() {
   if (!B && S.closed) S.pk.forEach(function (q, k) {
     if (q.w < n) { var h = drawPk(q, stage === 'prof' && PK && PK.k === k); h.k = k; pkHits.push(h); }
   });
+  if (stage === 'build' && S.closed && !EXPORT) S.lights.forEach(function (l, k) { if (ROOM_K[l.kind]) drawPointLight(l, isSel(k)); });
   if (stage === 'light' || EXPORT) {
     drawZones(false);
     S.lights.forEach(function (l, k) { if (isSeg(l) && !LIGHTS[l.kind].edge) drawSegLight(l, isSel(k)); });
@@ -2334,6 +2347,7 @@ function stats() {
   if (wc.hidden !== hid) { wc.hidden = hid; requestAnimationFrame(function () { resize(); fit(); }); }   // полоска забирает место у чертежа
   if (!hid) renderWch();
   if (stage === 'light') renderPal();
+  syncRoom();
   save();
 }
 /* полоска потолков объекта: номер, название, ✓ — построен */
@@ -2403,13 +2417,13 @@ function setStage(st) {
     stage = OBJ.stage = 'calc'; openOrder('calc'); return;
   }
   if (st !== 'build' && !ready()) { showMissing(); return; }
-  stage = OBJ.stage = st; ruler = guiding = false; guide = null; selL = -1; wsel = []; msel = []; pick = eyeing = false; rul = null; ghost = null; segDraft = null; syncRuler();
+  stage = OBJ.stage = st; ruler = guiding = false; guide = null; roomKind = ''; if (ROOM_K[lightKind]) lightKind = 'spot'; selL = -1; wsel = []; msel = []; pick = eyeing = false; rul = null; ghost = null; segDraft = null; syncRuler();
   show('work'); sync3(st);
   document.getElementById('pal').hidden = st !== 'light';
   document.getElementById('tools').hidden = false;
   document.getElementById('tRuler').hidden = document.getElementById('tClearD').hidden = st === 'prof';
   document.getElementById('tPick').hidden = document.getElementById('tGuide').hidden = document.getElementById('tAlign').hidden = st !== 'light';
-  syncAlign();
+  syncAlign(); syncRoom();
   draw();
   if (st !== 'd3') requestAnimationFrame(function () { resize(); fit(); });
 }
@@ -2771,6 +2785,11 @@ cv.addEventListener('pointerdown', function (e) {
     } else tapAct = 'deselect';
     mode = 'pan'; return;
   }
+  if (stage === 'build' && S.closed && !ruler) {   // двери, окна, шкаф
+    var ri = hitLight(s); if (ri >= 0 && !ROOM_K[S.lights[ri].kind]) ri = -1;
+    if (ri >= 0) return grabLight(ri, s);
+    if (roomKind) { lightKind = roomKind; tapAct = 'place'; mode = 'pan'; return; }
+  }
   var vi = hitVertex(s);
   if (ruler) {
     if (vi >= 0) { mode = 'ruler'; rul = { from: vi, p: S.pts[vi], snap: -1 }; draw(); return; }
@@ -2915,7 +2934,7 @@ function end(e) {
       if (!LIGHTS[lightKind].furn && !LIGHTS[lightKind].onWall && underWard(p)) { toast('Над шкафом светильник не ставится'); draw(); return; }
       push(); var nw = Object.assign({ kind: lightKind, x: p.x, y: p.y }, lastBox[lightKind]), ask = false;
       if (lightKind === 'pipe') nw.d = lastPipe;
-      if (isBox(nw)) { boxFix(nw); ask = !lastBox[lightKind] || boxSized(nw); keepBox(nw); }
+      if (isBox(nw)) { boxFix(nw); if (nw.kind === 'ward') wardFit(nw); ask = !lastBox[lightKind] || boxSized(nw); keepBox(nw); }
       S.lights.push(nw); selL = S.lights.length - 1;
       if (ask) { document.getElementById('toast').classList.remove('show'); openLight(selL, true); }
     } else if (tapAct === 'deselect') selL = -1;
@@ -3245,7 +3264,7 @@ function renderPal() {
   var box = document.getElementById('pal'), now = msel.length ? '1' : '', h = msel.length
     ? '<span class="sel">' + msel.length + ' шт</span>' + [['←', 'Влево'], ['→', 'Вправо'], ['↑', 'Вверх'], ['↓', 'Вниз']].map(function (q, i) { return '<button class="pch arr" data-mv="' + i + '" aria-label="' + q[1] + '">' + q[0] + '</button>'; }).join('') +
       [1, 5, 10].map(function (c) { return '<button class="pch' + (c === mStep ? ' on' : '') + '" data-ms="' + c + '" aria-pressed="' + (c === mStep) + '">' + c + ' см</button>'; }).join('')
-    : LIGHT_ORDER.map(function (k) { return (k === 'door' ? '<span class="lb3">Комната:</span>' : '') + '<button class="pch' + (k === lightKind && !pick ? ' on' : '') + '" data-k="' + k + '">' + lightSvg(k) + LIGHTS[k].short + '</button>'; }).join('');
+    : LIGHT_ORDER.map(function (k) { return (k === 'ward' ? '<span class="lb3">Мебель:</span>' : '') + '<button class="pch' + (k === lightKind && !pick ? ' on' : '') + '" data-k="' + k + '">' + lightSvg(k) + LIGHTS[k].short + '</button>'; }).join('');
   if (renderPal.h !== h) { renderPal.h = h; box.innerHTML = h; }
   if (box.dataset.sel !== now) { box.dataset.sel = now; box.scrollLeft = 0; }
 }
@@ -4414,6 +4433,18 @@ document.getElementById('tGuide').onclick = function () {
   guiding = !guiding; ruler = pick = eyeing = false; msel = []; selL = -1; syncRuler(); draw();
   if (guiding) toast('Проведи линию пальцем: светильники рядом с ней встанут в ряд с равным шагом');
 };
+function syncRoom() {
+  ['tDoor', 'tWin'].forEach(function (id) {
+    var b = document.getElementById(id), on = roomKind === b.dataset.room;
+    b.hidden = !(stage === 'build' && S.closed); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
+}
+['tDoor', 'tWin'].forEach(function (id) {
+  document.getElementById(id).onclick = function () {
+    var k = this.dataset.room; roomKind = roomKind === k ? '' : k; ruler = false; syncRuler(); syncRoom(); draw();
+    if (roomKind) toast('Тапни по стене — встанет ' + (k === 'door' ? 'дверь' : 'окно') + '. Ширина — в листе');
+  };
+});
 function syncAlign() { var b = document.getElementById('tAlign'), on = SET.align !== false; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
 document.getElementById('tAlign').onclick = function () { SET.align = SET.align === false; save(); syncAlign(); toast('Автовыравнивание: ' + (SET.align ? 'вкл — новые встают в ряд с соседями' : 'выкл')); };
 document.getElementById('tPick').onclick = function () { pick = !pick; guiding = false; ruler = eyeing = false; msel = []; selL = -1; syncRuler(); draw(); };
