@@ -471,6 +471,12 @@ var LIGHT_ORDER = ['spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk', 
 var PIPE_SIZES = [27, 60, 100];   // ходовые диаметры труб, мм
 
 /* Прайс по умолчанию, $. Своя цена на объекте правится прямо в смете. */
+/* модули на отрезке трека: tn штук (0 — по одному на метр), по 50 см, ровно по длине; [от, до] в метрах от начала */
+function trackMods(l) {
+  var L = Math.hypot(l.x2 - l.x, l.y2 - l.y), n = Number(l.tn) || Math.max(1, Math.round(L)), s = L / n, m = Math.max(0.05, Math.min(0.5, s - 0.1)), o = [];
+  for (var i = 0; i < n; i++) o.push([s * (i + 0.5) - m / 2, s * (i + 0.5) + m / 2]);
+  return o;
+}
 var SOLVE = (function () {
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   function orient(P) {
@@ -1079,12 +1085,11 @@ var V3D = (function () {
   function segL(l) { return Math.hypot(l.x2 - l.x, l.y2 - l.y); }
   /* высота источника под потолком, сила и вид света — по виду люстры */
   function boxPt(R, l, a, b) { var u = R.fu; return { x: l.x + u.x * a - u.y * b, y: l.y + u.y * a + u.x * b }; }   // точка врезки в её осях
-  function mods(l) {   // линейный трек: светлый модуль 40 см, тёмный зазор 20 см
-    var L = segL(l), o = [], ux = (l.x2 - l.x) / L, uy = (l.y2 - l.y) / L;
-    for (var t = 0.1; t + 0.4 <= L - 0.05; t += 0.6) o.push({ a: { x: l.x + ux * t, y: l.y + uy * t }, b: { x: l.x + ux * (t + 0.4), y: l.y + uy * (t + 0.4) } });
-    return o;
+  function mods(l) {   // встроенные линейные модули в пазу трека
+    var L = segL(l), ux = (l.x2 - l.x) / L, uy = (l.y2 - l.y) / L;
+    return trackMods(l).map(function (q) { return { a: { x: l.x + ux * q[0], y: l.y + uy * q[0] }, b: { x: l.x + ux * q[1], y: l.y + uy * q[1] } }; });
   }
-  function heads(l) { var n = Math.max(2, Math.round(segL(l) / 0.6)), o = []; for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; o.push({ x: l.x + (l.x2 - l.x) * t, z: l.y + (l.y2 - l.y) * t }); } return o; }
+  function heads(l) { return mods(l).map(function (q) { return { x: (q.a.x + q.b.x) / 2, z: (q.a.y + q.b.y) / 2 }; }); }
   function braAt(R, l) {   // бра висит на ближайшей стене
     var best = null, bd = 1e9;
     R.W.forEach(function (w) {
@@ -1109,7 +1114,7 @@ var V3D = (function () {
       if (l.kind === 'spot') o.push((l.sp || R.sp) === 'cup' ? { x: l.x, y: H - 0.12, z: l.y, I: 5 * pw, t: SPOT } : { x: l.x, y: H - 0.04, z: l.y, I: 3 * pw, t: WIDE });   // GX53 и накладной светят широко, стаканчик — пучком
       else if (l.kind === 'lamp') { var lk = LAMP_Y[l.lk] || LAMP_Y.std; o.push({ x: l.x, y: H - lk[0], z: l.y, I: lk[1], t: lk[2] }); }
       else if (l.kind === 'lwin' && l.sh) { var bd = boxDim(l), sa = bd.a * bd.b; for (var gi = -1; gi <= 1; gi += 2) for (var gj = -1; gj <= 1; gj += 2) { var gq = boxPt(R, l, gi * bd.a / 4, gj * bd.b / 4); o.push({ x: gq.x, y: H - 0.01, z: gq.y, I: sa * (l.lm === 'full' ? 1.6 : 0.9), t: FLAT }); } }
-      else if (l.kind === 'track' && l.tk === 'lin' && l.x2 != null) mods(l).forEach(function (q) { o.push({ x: (q.a.x + q.b.x) / 2, y: H - 0.01, z: (q.a.y + q.b.y) / 2, I: 1.6 * pw, t: FLAT }); });
+      else if (l.kind === 'track' && l.tk !== 'cup' && l.x2 != null) mods(l).forEach(function (q) { o.push({ x: (q.a.x + q.b.x) / 2, y: H - 0.01, z: (q.a.y + q.b.y) / 2, I: 1.6 * pw, t: FLAT }); });
       else if (l.kind === 'bra' && R.br === 'wall') { var b = braAt(R, l); o.push({ x: b.x, y: b.y, z: b.z, I: 1.1, t: UPDN }); }
       else if (l.kind === 'bra') o.push({ x: l.x, y: pendY(R) - 0.02, z: l.y, I: 2.4, t: WIDE });
       else if (l.kind === 'track' && l.x2 != null) heads(l).forEach(function (q) { o.push({ x: q.x, y: H - 0.17, z: q.z, I: 5 * pw, t: SPOT }); });
@@ -1814,7 +1819,7 @@ var V3D = (function () {
       } else if (k === 'track' && l.x2 != null && segL(l) > 0) {
         var L = segL(l), ux = (l.x2 - l.x) / L, uz = (l.y2 - l.y) / L;
         pit(trackZ(l), H + 0.03, PIT);
-        if (l.tk === 'lin') mods(l).forEach(function (q) {   // светящиеся модули в пазу
+        if (l.tk !== 'cup') mods(l).forEach(function (q) {   // светящиеся модули в пазу
           var g2 = 0.012, nx = -uz * g2, nz = ux * g2, c = lon ? emc : [0.8, 0.8, 0.78];
           face(N, [[q.a.x + nx, H + 0.006, q.a.y + nz], [q.b.x + nx, H + 0.006, q.b.y + nz], [q.b.x - nx, H + 0.006, q.b.y - nz], [q.a.x - nx, H + 0.006, q.a.y - nz]], [0, -1, 0], c, true);
           if (lon) glow((q.a.x + q.b.x) / 2, H - 0.02, (q.a.y + q.b.y) / 2, 0.35, 0.18);

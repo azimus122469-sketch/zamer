@@ -707,7 +707,7 @@ body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию или объект</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия 1f3af77c42</p>
+    <p>Версия f357a3094f</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -815,6 +815,12 @@ var LIGHT_ORDER = ['spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk', 
 var PIPE_SIZES = [27, 60, 100];   // ходовые диаметры труб, мм
 
 /* Прайс по умолчанию, $. Своя цена на объекте правится прямо в смете. */
+/* модули на отрезке трека: tn штук (0 — по одному на метр), по 50 см, ровно по длине; [от, до] в метрах от начала */
+function trackMods(l) {
+  var L = Math.hypot(l.x2 - l.x, l.y2 - l.y), n = Number(l.tn) || Math.max(1, Math.round(L)), s = L / n, m = Math.max(0.05, Math.min(0.5, s - 0.1)), o = [];
+  for (var i = 0; i < n; i++) o.push([s * (i + 0.5) - m / 2, s * (i + 0.5) + m / 2]);
+  return o;
+}
 var PRICE_ITEMS = [
   ['canvas',      'Полотно с монтажом', 'м²', 14],
   ['canvasWaste', 'Потолок из отхода', 'м²', 14],
@@ -830,6 +836,7 @@ var PRICE_ITEMS = [
   ['bra',         'Бра', 'шт', 3],
   ['line',        'Световая линия', 'м', 9.5],
   ['track',       'Трековая шина', 'м', 7],
+  ['tmod',        'Модуль на трек', 'шт', 0],
   ['lvl',         'Второй уровень', 'м', 0],
   ['div',         'Теневой разделитель', 'м', 0],
   ['brk',         'Обрыв ниши', 'м', 5],
@@ -846,7 +853,7 @@ var PRICE_ITEMS = [
   ['grille',      'Решётка вентиляции на перепаде', 'шт', 0],
   ['lvlWood',     'Стенка перепада мебельная', 'м', 0]
 ];
-var EX_UNIT = { lampRing: 'шт', lampCrys: 'шт', embed: 'шт', lwin: 'м²', grille: 'шт', lvlWood: 'м' };   // строки сметы без своей переменной в итогах
+var EX_UNIT = { tmod: 'шт', lampRing: 'шт', lampCrys: 'шт', embed: 'шт', lwin: 'м²', grille: 'шт', lvlWood: 'м' };   // строки сметы без своей переменной в итогах
 var PK_NAMES = ['Однорядная', 'Двухрядная', 'Трёхрядная', 'Ниша'];   // виды гардины; можно написать свой
 var PK_PRICES = { 'Однорядная': 3.5, 'Двухрядная': 4.5, 'Трёхрядная': 5.5, 'Ниша': 5 };
 function pkLabel(nm) { return /^ниша/i.test(nm) ? nm : 'Гардина ' + nm.toLowerCase(); }
@@ -1306,7 +1313,7 @@ var CALC = (function () {
       else if (l.kind === 'lamp') { if (l.lk === 'ring' || l.lk === 'crys') { x(l.lk === 'ring' ? 'lampRing' : 'lampCrys', 1); x('embed', 1); } else lamp++; }   // тяжёлые: свой монтаж и закладная
       else if (l.kind === 'lwin') x('lwin', (Number(l.l) || 0) * (Number(l.w) || 0));
       else if (l.kind === 'line' && l.x2 != null) line += segLen(l);
-      else if (l.kind === 'track' && l.x2 != null) track += segLen(l);
+      else if (l.kind === 'track' && l.x2 != null) { track += segLen(l); x('tmod', trackMods(l).length); }
       else if (d.point) gear[l.kind] = (gear[l.kind] || 0) + 1;
       else if (d.pipe) { var pkey = 'pipe:' + (Number(l.d) || 27); pipes[pkey] = (pipes[pkey] || 0) + 1; }
       else if (d.box) box[boxKey(l)] = (box[boxKey(l)] || 0) + 1;
@@ -2116,7 +2123,15 @@ function drawSegLight(l, sel) {
   if (sel) ln(0, 12, 'rgba(240,138,75,0.3)');
   g.lineCap = 'butt';
   if (l.kind === 'line') { g.lineCap = 'round'; ln(0, 4.5, l.lit === 0 ? 'rgba(255,176,32,.35)' : C.light); }
-  else if (l.kind === 'track') { ln(-2.5, 1.5, '#C9D3DE'); ln(2.5, 1.5, '#C9D3DE'); if (l.tk === 'lin') { var m = view.z; ln(0, 3, C.light, [0.4 * m, 0.2 * m]); } }
+  else if (l.kind === 'track') {
+    ln(-2.5, 1.5, '#C9D3DE'); ln(2.5, 1.5, '#C9D3DE');
+    var sc = L / Math.hypot(l.x2 - l.x, l.y2 - l.y), cup = l.tk === 'cup';   // модули — светлыми отрезками, стаканчики — точками
+    g.strokeStyle = g.fillStyle = l.lit === 0 ? 'rgba(255,176,32,.35)' : C.light; g.lineWidth = 3;
+    trackMods(l).forEach(function (q) {
+      if (cup) { var c = (q[0] + q[1]) / 2 * sc; g.beginPath(); g.arc(A.x + ux * c, A.y + uy * c, 3, 0, Math.PI * 2); g.fill(); }
+      else { g.beginPath(); g.moveTo(A.x + ux * q[0] * sc, A.y + uy * q[0] * sc); g.lineTo(A.x + ux * q[1] * sc, A.y + uy * q[1] * sc); g.stroke(); }
+    });
+  }
   else if (l.kind === 'pk14') ln(0, 3, C.gear, [8, 4]);
   else if (l.kind === 'trackOn') ln(0, 5, '#6E7B8B');
   else if (l.kind === 'beam') { var bw = (l.w || 0.3) / 2 * view.z; ln(-bw, 2, C.line); ln(bw, 2, C.line); }
@@ -3555,7 +3570,7 @@ var LOPT = {
   spot: [['sp', 'Вид', [['gx53', 'GX53 ★'], ['gap', 'BH53'], ['disk', 'Накладной'], ['cup', 'Стаканчик']]], ['bc', 'Корпус', [['white', 'Белый'], ['black', 'Чёрный']]], watts([10, 12, 15])],
   lamp: [['lk', 'Вид', LAMP_KINDS], ['lc', 'Цвет', [['black', 'Чёрный'], ['gold', 'Золото'], ['white', 'Белый']]]],
   line: [LIT, watts([100, 200, 300])],
-  track: [['tk', 'Вид', [['cup', 'Стаканчики'], ['lin', 'Линейные модули']]], LIT, watts([100, 200, 300])],
+  track: [['tk', 'Вид', [['lin', 'Встроенные линии'], ['cup', 'Стаканчики']]], ['tn', 'Модулей на отрезке', [[0, 'Авто']].concat([1, 2, 3, 4, 5, 6, 8].map(function (v) { return [v, v]; }))], LIT, watts([100, 200, 300])],
   door: [['wd', 'Ширина', [[0.8, '80 см'], [0.9, '90 см'], [1.2, '120 см'], [1.6, '160 см']]]],
   win: [['wk', 'Вид', [['mid', 'Среднее, с подоконником'], ['pano', 'Панорамное']]], ['wd', 'Ширина', [[1.2, '120 см'], [1.5, '150 см'], [2, '200 см'], [3, '300 см']]]],
   ward: [['h', 'Высота', [[2.2, '2.2 м'], [2.4, '2.4 м'], [2.7, '2.7 м'], [0, 'До потолка']]]],
@@ -3565,7 +3580,7 @@ var LOPT = {
 function optOf(l, k) {
   if (l[k] != null) return l[k];
   var o = v3();
-  return { sp: o.sp, bc: o.bc, lk: 'std', lc: 'black', lit: 1, tk: 'cup', lm: 'part', w: l.kind === 'spot' ? 12 : 200, wd: l.kind === 'door' ? 0.9 : 1.5, wk: 'mid', h: 2.4, mt: 'str', gr: 0 }[k];
+  return { sp: o.sp, bc: o.bc, lk: 'std', lc: 'black', lit: 1, tk: 'lin', tn: 0, lm: 'part', w: l.kind === 'spot' ? 12 : 200, wd: l.kind === 'door' ? 0.9 : 1.5, wk: 'mid', h: 2.4, mt: 'str', gr: 0 }[k];
 }
 function renderOpt(l) {
   var z = document.getElementById('lOpt'), L = LOPT[l.kind] || [];
@@ -3579,8 +3594,8 @@ function renderOpt(l) {
 }
 document.getElementById('lOpt').addEventListener('click', function (e) {
   var b = e.target.closest('[data-lo]'), l = S.lights[selL]; if (!b || !l) return;
-  push(); var k = b.dataset.lo, v = /^(w|lit|wd|h|gr)$/.test(k) ? Number(b.dataset.v) : b.dataset.v;
-  if (k === 'mt') grpOf(selL).forEach(function (j) { S.lights[j].mt = v; }); else l[k] = v;   // материал — всей линии, решётка — этому отрезку
+  push(); var k = b.dataset.lo, v = /^(w|lit|wd|h|gr|tn)$/.test(k) ? Number(b.dataset.v) : b.dataset.v;
+  if (k === 'mt' || k === 'tk') grpOf(selL).forEach(function (j) { S.lights[j][k] = v; }); else l[k] = v;   // материал — всей линии, решётка — этому отрезку
   renderOpt(l); draw();
 });
 function renderPipe(l) {
@@ -4910,12 +4925,11 @@ var V3D = (function () {
   function segL(l) { return Math.hypot(l.x2 - l.x, l.y2 - l.y); }
   /* высота источника под потолком, сила и вид света — по виду люстры */
   function boxPt(R, l, a, b) { var u = R.fu; return { x: l.x + u.x * a - u.y * b, y: l.y + u.y * a + u.x * b }; }   // точка врезки в её осях
-  function mods(l) {   // линейный трек: светлый модуль 40 см, тёмный зазор 20 см
-    var L = segL(l), o = [], ux = (l.x2 - l.x) / L, uy = (l.y2 - l.y) / L;
-    for (var t = 0.1; t + 0.4 <= L - 0.05; t += 0.6) o.push({ a: { x: l.x + ux * t, y: l.y + uy * t }, b: { x: l.x + ux * (t + 0.4), y: l.y + uy * (t + 0.4) } });
-    return o;
+  function mods(l) {   // встроенные линейные модули в пазу трека
+    var L = segL(l), ux = (l.x2 - l.x) / L, uy = (l.y2 - l.y) / L;
+    return trackMods(l).map(function (q) { return { a: { x: l.x + ux * q[0], y: l.y + uy * q[0] }, b: { x: l.x + ux * q[1], y: l.y + uy * q[1] } }; });
   }
-  function heads(l) { var n = Math.max(2, Math.round(segL(l) / 0.6)), o = []; for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; o.push({ x: l.x + (l.x2 - l.x) * t, z: l.y + (l.y2 - l.y) * t }); } return o; }
+  function heads(l) { return mods(l).map(function (q) { return { x: (q.a.x + q.b.x) / 2, z: (q.a.y + q.b.y) / 2 }; }); }
   function braAt(R, l) {   // бра висит на ближайшей стене
     var best = null, bd = 1e9;
     R.W.forEach(function (w) {
@@ -4940,7 +4954,7 @@ var V3D = (function () {
       if (l.kind === 'spot') o.push((l.sp || R.sp) === 'cup' ? { x: l.x, y: H - 0.12, z: l.y, I: 5 * pw, t: SPOT } : { x: l.x, y: H - 0.04, z: l.y, I: 3 * pw, t: WIDE });   // GX53 и накладной светят широко, стаканчик — пучком
       else if (l.kind === 'lamp') { var lk = LAMP_Y[l.lk] || LAMP_Y.std; o.push({ x: l.x, y: H - lk[0], z: l.y, I: lk[1], t: lk[2] }); }
       else if (l.kind === 'lwin' && l.sh) { var bd = boxDim(l), sa = bd.a * bd.b; for (var gi = -1; gi <= 1; gi += 2) for (var gj = -1; gj <= 1; gj += 2) { var gq = boxPt(R, l, gi * bd.a / 4, gj * bd.b / 4); o.push({ x: gq.x, y: H - 0.01, z: gq.y, I: sa * (l.lm === 'full' ? 1.6 : 0.9), t: FLAT }); } }
-      else if (l.kind === 'track' && l.tk === 'lin' && l.x2 != null) mods(l).forEach(function (q) { o.push({ x: (q.a.x + q.b.x) / 2, y: H - 0.01, z: (q.a.y + q.b.y) / 2, I: 1.6 * pw, t: FLAT }); });
+      else if (l.kind === 'track' && l.tk !== 'cup' && l.x2 != null) mods(l).forEach(function (q) { o.push({ x: (q.a.x + q.b.x) / 2, y: H - 0.01, z: (q.a.y + q.b.y) / 2, I: 1.6 * pw, t: FLAT }); });
       else if (l.kind === 'bra' && R.br === 'wall') { var b = braAt(R, l); o.push({ x: b.x, y: b.y, z: b.z, I: 1.1, t: UPDN }); }
       else if (l.kind === 'bra') o.push({ x: l.x, y: pendY(R) - 0.02, z: l.y, I: 2.4, t: WIDE });
       else if (l.kind === 'track' && l.x2 != null) heads(l).forEach(function (q) { o.push({ x: q.x, y: H - 0.17, z: q.z, I: 5 * pw, t: SPOT }); });
@@ -5645,7 +5659,7 @@ var V3D = (function () {
       } else if (k === 'track' && l.x2 != null && segL(l) > 0) {
         var L = segL(l), ux = (l.x2 - l.x) / L, uz = (l.y2 - l.y) / L;
         pit(trackZ(l), H + 0.03, PIT);
-        if (l.tk === 'lin') mods(l).forEach(function (q) {   // светящиеся модули в пазу
+        if (l.tk !== 'cup') mods(l).forEach(function (q) {   // светящиеся модули в пазу
           var g2 = 0.012, nx = -uz * g2, nz = ux * g2, c = lon ? emc : [0.8, 0.8, 0.78];
           face(N, [[q.a.x + nx, H + 0.006, q.a.y + nz], [q.b.x + nx, H + 0.006, q.b.y + nz], [q.b.x - nx, H + 0.006, q.b.y - nz], [q.a.x - nx, H + 0.006, q.a.y - nz]], [0, -1, 0], c, true);
           if (lon) glow((q.a.x + q.b.x) / 2, H - 0.02, (q.a.y + q.b.y) / 2, 0.35, 0.18);
@@ -6112,7 +6126,8 @@ function realFacts() {   // что на потолке — словами для
   f.push({ mat: 'matte', satin: 'satin', gloss: 'glossy mirror-like' }[o.fin] + ' ' + o.cc + ' stretch ceiling, ' + o.h + ' m high');
   f.push(lit ? { warm: 'artificial light on, warm white 2700-3000K', white: 'artificial light on, neutral white 4000K', cold: 'artificial light on, cool white 6000K' }[o.temp] : 'artificial light off, daylight');
   has('spot', o.bc + ' ' + { gap: 'trimless recessed round downlight: the ceiling membrane itself bends up around it into a smooth ring-shaped bevel with a crisp edge, round frosted disc lamp inside, thin dark shadow gap around the lamp; matches the photo', gx53: 'flush round GX53 downlight', disk: 'surface-mounted flat disc downlight', cup: 'surface-mounted small cylinder downlight' }[o.sp]);
-  has('lamp', 'chandelier'); has('bra', o.bc + (o.br === 'wall' ? ' wall sconce' : ' small straight cylinder pendant on a thin cable')); has('track', 'straight run of black magnetic track system recessed into the ceiling: a flush black slot 3 cm wide and 3 cm deep, nothing protrudes but its small black cylinder spotlights');
+  has('lamp', 'chandelier'); has('bra', o.bc + (o.br === 'wall' ? ' wall sconce' : ' small straight cylinder pendant on a thin cable')); var tc = S.lights.filter(function (l) { return l.kind === 'track' && l.tk === 'cup'; }).length; if (tc) { n.trackcup = tc; n.track -= tc; }
+  has('trackcup', 'straight run of black magnetic track system recessed into the ceiling: a flush black slot 3 cm wide and 3 cm deep, nothing protrudes but its small black cylinder spotlights'); has('track', 'straight run of black magnetic track recessed flush into the ceiling: a thin black slot 3 cm wide with built-in linear LED light modules glowing inside it, separated by dark gaps, nothing hangs down, no spotlights');
   has('line', 'segment of flush linear LED light in the ceiling');
   has('vent', 'hidden exhaust fan: only a thin black circle outline about 15 cm wide on the ceiling, the inside is the same ceiling membrane');
   has('acsq', 'white square 4-way ceiling cassette air conditioner'); has('acrect', 'white rectangular ceiling cassette air conditioner');
