@@ -319,8 +319,8 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 .hint,.warn{right:70px}
 .pch.arr{min-width:42px;padding:0 8px;justify-content:center;font-size:18px}
 .pal .sel{flex:none;align-self:center;font-size:13px;font-weight:700;color:var(--accent);padding:0 4px;white-space:nowrap}
-.wch{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 0;scrollbar-width:none}
-.wch::-webkit-scrollbar{display:none}
+.wch{padding:8px 10px 0}.wadd{display:flex;gap:6px;margin-bottom:6px}
+.wrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.wrow::-webkit-scrollbar{display:none}
 .wch .pch{flex:none;min-width:64px;justify-content:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .bar{padding:8px 10px}
 .bar .btn{height:42px}
@@ -358,14 +358,17 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 #steps .step{border-radius:14px}
 .oav{border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-body.view #home,body.view #plRot,body.view #bHome,body.view #steps,body.view #pal3 .ic3,body.view #pal3 .grab3,body.view #v3Real,body.view #v3Link,body.view [data-c="add"],body.view .stats{display:none!important}
+body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
+.avp{display:flex;flex-wrap:wrap;gap:10px}.avp .oav{border-radius:14px}.avp .oav.on{outline:3px solid var(--accent);outline-offset:2px}
 .sheet.tall{max-height:92vh;overflow:auto}.catl{display:flex;flex-direction:column;gap:10px;margin:10px 0}
 .catc{background:#151A21;border:1px solid #232B36;border-radius:24px;overflow:hidden}
-.catc .ph{height:200px;background:#0F1318;position:relative}.catc img{width:100%;height:100%;object-fit:cover;display:block}
-.catc em{position:absolute;right:8px;bottom:7px;font:600 10px Inter,system-ui,sans-serif;font-style:normal;color:#fff;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:5px;opacity:.7}
-.catc .cb{padding:12px 16px 14px}.catc b{display:block;font-size:18px;font-weight:800}.catc small{color:var(--dim);display:block;font-size:13px;margin-top:2px}
-.catc .cdots{display:flex;gap:14px;margin:8px 0;font-size:12.5px;color:#C8D0DA}.catc .cdots i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #556}
-.catc a{color:var(--accent);font-size:12.5px}
+.catc .ph{height:140px;background:#0F1318}.catc .ph svg{width:100%;height:100%;display:block}
+.catc .cb{padding:12px 16px 14px}.cath{display:flex;align-items:center;justify-content:space-between;gap:8px}.cath b{font-size:15px}
+.catc .phs{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;height:200px}.phs img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.phn{font-size:11px;color:var(--dim);padding:6px 16px 0}.cbt{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.phed{display:flex;gap:8px;padding:12px 16px 0}.slot{position:relative;flex:1;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#0F1318;border:1px dashed #3A424D;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px;cursor:pointer}
+.slot img{width:100%;height:100%;object-fit:cover}.slot button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff}
+.catc.ed .cb .txt{display:block;width:100%;margin-top:8px}.catc.ed .row2{margin-top:10px}.catc b{display:block;font-size:18px;font-weight:800}.catc small{color:var(--dim);display:block;font-size:13px;margin-top:2px}
 .plcv{width:100%;height:58vh;background:#14181E;border-radius:16px;touch-action:none;display:block;margin:6px 0 10px}
 </style>
 <link rel="manifest" href="manifest.json">
@@ -433,14 +436,14 @@ body.view #home,body.view #plRot,body.view #bHome,body.view #steps,body.view #pa
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 7v4M10 7v3M14 7v4M18 7v3"/></svg></button>
       <button class="tool on" id="tEye" aria-label="Показать или скрыть диагонали" aria-pressed="true">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="eyeSlash" d="M3 3l18 18" style="display:none"/></svg></button>
-      <button class="tool" id="tClearD" aria-label="Убрать диагонали без замера">
+      <button class="tool" id="tClearD" aria-label="Удалить все диагонали">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20L20 4" stroke-dasharray="3 3"/><path d="M14 14l6 6M20 14l-6 6"/></svg></button>
       <button class="tool" id="tPick" aria-label="Выделить несколько и сдвинуть вместе" aria-pressed="false" hidden>
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3.5"/><path d="M7.5 12h9M10 9.5L7.5 12l2.5 2.5M14 9.5l2.5 2.5-2.5 2.5"/></svg></button>
       <button class="tool" id="tGuide" aria-label="Линия: проведи — светильники рядом встанут в ряд с равным шагом" aria-pressed="false" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18" stroke-dasharray="2 3"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg></button>
       <button class="tool" id="tAlign" aria-label="Автовыравнивание светильников" aria-pressed="true" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18M3 8h18" stroke-dasharray="2 2"/><circle cx="8" cy="8" r="2.2"/><circle cx="8" cy="17" r="2.2"/><circle cx="17" cy="8" r="2.2"/></svg></button>
       <button class="tool" id="tDoor" data-room="door" aria-label="Дверь: тапни по стене" aria-pressed="false" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4M17 20h4M7 20V6a13 13 0 0 1 13 14" stroke-dasharray="0"/></svg></button>
-      <button class="tool" id="tWin" data-room="win" aria-label="Окно: тапни по стене" aria-pressed="false" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6"/><path d="M3 12h18"/></svg></button>
+      <button class="tool" id="tWin" data-room="win" aria-label="Окно: тапни по стене" aria-pressed="false" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 11h16M2 21h20"/></svg></button>
       <button class="tool" id="tStand" aria-label="Где я стою и куда смотрю: вид для 3D" aria-pressed="false">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="3.2"/><path d="M8.5 11.5L12.5 3A12.5 12.5 0 0 1 21 11.5l-8.5 4"/></svg></button>
     </div>
@@ -454,7 +457,7 @@ body.view #home,body.view #plRot,body.view #bHome,body.view #steps,body.view #pa
     <div class="tools">
       <button class="tool" id="v3View" aria-label="Другой ракурс"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></button>
       <button class="tool" id="v3Plan" aria-label="План квартиры" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v16H3zM12 4v9M3 13h9M15 13h6"/></svg></button>
-      <button class="tool" id="v3Link" aria-label="Ссылка заказчику: только 3D"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+      <button class="tool" id="v3Link" aria-label="Ссылка заказчику: только этот потолок"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
       <button class="tool" id="v3Full" aria-label="На весь экран" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
     </div>
     <canvas class="mini3" id="mini3" aria-label="План: ткни, куда встать"></canvas>
@@ -579,8 +582,8 @@ body.view #home,body.view #plRot,body.view #bHome,body.view #steps,body.view #pa
 <!-- каталог профильных систем -->
 <div class="veil off" id="mCat">
   <div class="sheet tall" role="dialog" aria-labelledby="catT">
-    <h2 id="catT">Каталог профилей</h2>
-    <p class="np">Витрина профилей для показа заказчику. На замер и смету не влияет.</p>
+    <h2 id="catT">Каталог</h2>
+    <p class="np">Что ставим — показать заказчику. ✎ — свои фото и текст, «＋ Добавить» — новая позиция. На замер и смету не влияет.</p>
     <div class="chips" id="catTabs"></div>
     <div id="catList" class="catl"></div>
     <button class="btn acc" id="catOk">Закрыть</button>
@@ -704,7 +707,7 @@ body.view #home,body.view #plRot,body.view #bHome,body.view #steps,body.view #pa
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию или объект</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия 0f76ed74c8</p>
+    <p>Версия 1f3af77c42</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -715,6 +718,26 @@ body.view #home,body.view #plRot,body.view #bHome,body.view #steps,body.view #pa
       <div class="rlc" id="rlC" hidden><button data-rl="out">Фото</button><button data-rl="src">3D</button></div></div>
     <p id="rlN" role="status"></p>
     <div id="rlB"></div>
+  </div>
+</div>
+<!-- ссылка заказчику: Telegram, копировать, другое приложение -->
+<div class="veil off" id="mShare">
+  <div class="sheet" role="dialog" aria-labelledby="shrT">
+    <h2 id="shrT">Ссылка заказчику</h2>
+    <p class="np" id="shrSub"></p>
+    <input class="txt" id="shrUrl" readonly aria-label="Ссылка">
+    <div class="row2" style="margin-top:10px"><button class="btn acc" id="shrTg">Telegram</button><button class="btn" id="shrCopy">Копировать</button></div>
+    <button class="btn wide" id="shrMore">Другое приложение…</button>
+    <button class="btn wide" id="shrX">Закрыть</button>
+  </div>
+</div>
+<!-- значок заказчика: буквы или символ, цвет -->
+<div class="veil off" id="mAva">
+  <div class="sheet" role="dialog" aria-labelledby="avT">
+    <h2 id="avT">Значок заказчика</h2>
+    <h3>Значок</h3><div class="avp" id="avSym"></div>
+    <h3>Цвет</h3><div class="avp" id="avCol"></div>
+    <button class="btn wide acc" id="avX">Готово</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -793,7 +816,7 @@ var PIPE_SIZES = [27, 60, 100];   // ходовые диаметры труб, �
 
 /* Прайс по умолчанию, $. Своя цена на объекте правится прямо в смете. */
 var PRICE_ITEMS = [
-  ['canvas',      'Потолок с монтажом (полотно + простой багет)', 'м²', 14],
+  ['canvas',      'Полотно с монтажом', 'м²', 14],
   ['canvasWaste', 'Потолок из отхода', 'м²', 14],
   ['float',       'Парящий профиль', 'м', 6],
   ['shadow',      'Теневой ПВХ', 'м', 5],
@@ -828,10 +851,54 @@ var PK_NAMES = ['Однорядная', 'Двухрядная', 'Трёхряд�
 var PK_PRICES = { 'Однорядная': 3.5, 'Двухрядная': 4.5, 'Трёхрядная': 5.5, 'Ниша': 5 };
 function pkLabel(nm) { return /^ниша/i.test(nm) ? nm : 'Гардина ' + nm.toLowerCase(); }
 var DEFAULT_RATE = 12600;
-/* каталог — отдельная витрина, на замер не влияет. Реальные профили (КАТАЛОГ-исследование.md): раздел, имя, назначение, цвета, фото с сайта производителя, страница, производитель.
-   shortcut: фото грузятся с сайтов производителей — без интернета карточки без фото, сменят адрес — фото пропадёт */
-var CAT_SEC = [['shadow', 'Теневой'], ['float', 'Парящий'], ['line', 'Световые линии'], ['niche', 'Ниши и карнизы'], ['level', 'Уровни'], ['track', 'Треки'], ['bar', 'Брус и прочее']];
-var CATALOG = [["float", "Eco Pro", "Парящий профиль · подсветка по периметру", "черный", "https://potolok.uz/wp-content/uploads/2024/06/bez-imeni-1.jpg", "https://potolok.uz/", "potolok.uz"], ["shadow", "EuroKRAAB", "Теневой профиль · ровный зазор у стены", "черный", "https://kraab-systems.com/wp-content/uploads/2026/08/eurokraab_1750x1000.webp", "https://kraab-systems.com/", "KRAAB"], ["shadow", "EuroLumFer 02", "Теневой профиль", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/eurolumfer-02-vizual.jpg", "https://lumfer.ru/goods/profil-eurolumfer-02/", "LumFer"], ["line", "Double LumFer", "Теневой световой потолок", "черный, неокрашенный", "https://lumfer.ru/wp-content/uploads/2025/10/double-vizual-1.jpg", "https://lumfer.ru/goods/profil-double-lumfer/", "LumFer"], ["float", "LumFer Volat mini", "Безрамный «парящий» потолок", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/render-2-17-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-volat-mini/", "LumFer"], ["float", "LumFer Volat", "Безрамный «парящий» потолок", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/09/volat-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-volat/", "LumFer"], ["float", "LumFer BP03", "Безрамный парящий потолок", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/bp03-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-bp03/", "LumFer"], ["niche", "LumFer B01", "Ниша с рефлекторным освещением", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/b01-vizual-2.jpg", "https://lumfer.ru/goods/profil-lumfer-b01/", "LumFer"], ["line", "LumFer SV", "Световая линия", "неокрашенный", "https://lumfer.ru/wp-content/uploads/2025/10/sv-svetovaya-liniya-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-sv/", "LumFer"], ["niche", "LumFer SK Novus", "Скрытый карниз Novus", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/novus-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-sk-novus/", "LumFer"], ["niche", "LumFer SK Magnum", "Скрытый карниз Magnum", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/magnum-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-sk-magnum/", "LumFer"], ["niche", "LumFer Sputnik", "Карниз", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/render-1-23.jpg", "https://lumfer.ru/goods/profil-lumfer-sputnik/", "LumFer"], ["niche", "LumFer UK", "Универсальный карниз", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/render-1-24-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-uk/", "LumFer"], ["niche", "LumFer VMK01", "Мини карниз однорядный", "черный; белый", "https://lumfer.ru/wp-content/uploads/2025/10/un-belyj-minikarnizy-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-mk01-vmk01/", "LumFer"], ["niche", "LumFer SK03", "Теневой карниз", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/render-1-27-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-sk03/", "LumFer"], ["level", "LumFer EuroTop", "Двухуровневый потолок", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/render-2-28-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-eurotop/", "LumFer"], ["niche", "LumFer PDK60 NEW", "Переход для карниза", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/pdk60-new-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-pdk60-new/", "LumFer"], ["niche", "LumFer PDK80", "переход для карниза", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/render-2-30.jpg", "https://lumfer.ru/goods/profil-lumfer-pdk80/", "LumFer"], ["niche", "LumFer PDK100", "Переход для карниза", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/render-1-31-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-pdk100/", "LumFer"], ["niche", "LumFer UN", "Универсальная ниша", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/un-belyj-s-tenevym-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-un/", "LumFer"], ["track", "LumFer Track 23 Light", "встроенная трековая система Track 23 Light", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/render-2-35-scaled.jpg", "https://lumfer.ru/goods/sistema-lumfer-track-23-light/", "LumFer"], ["track", "LumFer Track 23", "Система Track 23 (48V)", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/track-23-vizual.jpg", "https://lumfer.ru/goods/sistema-lumfer-track-23/", "LumFer"], ["track", "LumFer Track 25 Light", "встроенная трековая система Track 25 Light", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/render-2-37-scaled.jpg", "https://lumfer.ru/goods/sistema-lumfer-track-25-light/", "LumFer"], ["track", "LumFer Track 25", "Система Track 25 (220V)", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/track-25-vizual.jpg", "https://lumfer.ru/goods/sistema-lumfer-track-25/", "LumFer"], ["bar", "LumFer Diffuser", "Щелевой диффузор", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/render-2-41-scaled.jpg", "https://lumfer.ru/goods/lumfer-diffuser/", "LumFer"], ["bar", "LumFer Diffuser", "Щелевой диффузор для ПВХ потолков", "черный, неокрашенный", "https://lumfer.ru/wp-content/uploads/2025/10/render-3-42-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-diffuser/", "LumFer"], ["bar", "LumFer BU", "Брус 2х3 см, универсальный", "неокрашенный", "https://lumfer.ru/wp-content/uploads/2025/10/bu-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-bu/", "LumFer"], ["bar", "LumFer BS", "Брус с контурной подсветкой", "неокрашенный", "https://lumfer.ru/wp-content/uploads/2025/10/bs-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-bs/", "LumFer"], ["bar", "LumFer BT", "Теневой брус", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/bt-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-bt/", "LumFer"], ["bar", "LumFer BT-U", "Теневой брус универсальный", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/bt-u-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-bt-u/", "LumFer"], ["bar", "LumFer TR", "Универсальный отбойник", "неокрашенный", "https://lumfer.ru/wp-content/uploads/2025/10/tr-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-tr/", "LumFer"], ["shadow", "LumFer TD", "Теневой держатель", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/render-3-47-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-td/", "LumFer"], ["bar", "Вставка алюминиевая", "Декоративный элемент", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/vizual.jpg", "https://lumfer.ru/goods/vstavka-alyuminievaya/", "LumFer"], ["shadow", "LumFer Clamp Теневой", "Теневой профиль для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/09/umbra-belyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp/", "LumFer"], ["shadow", "LumFer Clamp Теневой Top", "Теневая ниша для тканевых и ПВХ потолков", "черный", "https://lumfer.ru/wp-content/uploads/2025/12/umbra-top-vizual.jpg", "https://lumfer.ru/goods/profil-clamp-top/", "LumFer"], ["bar", "LumFer Clamp Теневой Box", "Теневой брус для тканевых и ПВХ потолков", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/umbra-box-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-box/", "LumFer"], ["float", "LumFer Clamp Supra", "«Парящий» для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/supra-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-supra/", "LumFer"], ["float", "LumFer Clamp Radium mini", "Безрамный «парящий» для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/09/radium-mini-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-radium-mini/", "LumFer"], ["float", "LumFer Clamp Radium", "Безрамный «парящий» для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/radium-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-radium/", "LumFer"], ["line", "LumFer Clamp Meduza 14", "Профиль LumFer Clamp Meduza 14", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/render-3-4-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-meduza-14/", "LumFer"], ["line", "LumFer Clamp Meduza 35", "Световая линия 35 мм для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/meduza-35-chernyj-bez-rasseivatelya-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-meduza-35/", "LumFer"], ["niche", "LumFer Clamp Cornice Uno", "Однорядный карниз", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/cornice-uno-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-cornice-uno/", "LumFer"], ["level", "LumFer Clamp Top", "Двухуровневый тканевый и ПВХ потолок", "белый", "https://lumfer.ru/wp-content/uploads/2025/10/top-belyjlevel-70-belyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-top/", "LumFer"], ["level", "LumFer Clamp Level 50", "Переход уровня 50 мм для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/level-50-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-level-50/", "LumFer"], ["level", "LumFer Clamp Level 70", "Переход уровня 70 мм для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/level-70-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-level-70/", "LumFer"], ["level", "LumFer Clamp Level LUX 70", "Переход уровня 70 мм с подсветкой для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/level-lux-70-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-level-lux-70/", "LumFer"], ["level", "LumFer Clamp Level 90", "Переход уровня 90 мм для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/level-90-chernyj-vizual.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-level-90/", "LumFer"], ["track", "LumFer Clamp Track 23", "Система Clamp Track 23 (48V) для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/track-23-chernyj-vizual.jpg", "https://lumfer.ru/goods/sistema-lumfer-clamp-track-23/", "LumFer"], ["track", "LumFer Clamp Track 25", "Система Clamp Track 25 (220V) для тканевых и ПВХ потолков", "черный, белый", "https://lumfer.ru/wp-content/uploads/2025/10/track-25-chernyj-vizual.jpg", "https://lumfer.ru/goods/sistema-lumfer-clamp-track-25/", "LumFer"], ["bar", "LumFer Clamp Diffuser", "Щелевой диффузор для тканевых и ПВХ потолков", "черный", "https://lumfer.ru/wp-content/uploads/2025/10/render-1-14-scaled.jpg", "https://lumfer.ru/goods/lumfer-clamp-diffuser/", "LumFer"], ["bar", "LumFer Clamp Diffuser", "Щелевой диффузор для тканевых и ПВХ потолков", "черный, неокрашенный", "https://lumfer.ru/wp-content/uploads/2025/10/render-1-15-scaled.jpg", "https://lumfer.ru/goods/profil-lumfer-clamp-diffuser/", "LumFer"]];
+/* каталог — витрина того, что ставим, для показа заказчику; на замер и смету не влияет. Карточка: раздел, название, описание, рисунок (catArt) */
+var CAT_SEC = [['pk', 'Карнизы'], ['niche', 'Ниши'], ['line', 'Световые линии'], ['shadow', 'Теневой'], ['float', 'Парящий'], ['track', 'Треки'], ['spot', 'Светильники']];
+var CATALOG = [
+  ['pk', 'Однорядный карниз', 'Скрытый карниз ПК-14 или ПК-15 в потолке. Один ряд — тюль или лёгкая штора.', 'pk1'],
+  ['pk', 'Двухрядный карниз', 'Скрытый карниз ПК-14 или ПК-15. Два ряда — тюль и штора.', 'pk2'],
+  ['pk', 'Трёхрядный карниз', 'Скрытый карниз ПК-14 или ПК-15. Три ряда — тюль, штора и блэкаут.', 'pk3'],
+  ['niche', 'Ниша для штор', 'Углубление в потолке вдоль окна: шторы уходят вверх, карниза не видно.', 'niche'],
+  ['niche', 'Ниша с подсветкой', 'Та же ниша со светодиодной лентой: шторы мягко подсвечены сверху.', 'nicheLed'],
+  ['line', 'Световая линия 3,5 см', 'Узкая полоса света прямо в полотне — основной свет или акцент.', 'line35'],
+  ['line', 'Каньон', 'Демпферная световая линия, премиум: свет утоплен в глубокий профиль, края ровные.', 'canyon'],
+  ['line', 'Широкая линия-ниша', 'Широкая световая ниша в потолке — заметный акцент над столом или диваном.', 'lineWide'],
+  ['shadow', 'Теневой алюминиевый', 'Ровный тёмный зазор у стены — потолок будто не касается её. Жёсткий профиль, чёткая линия.', 'shadowAl'],
+  ['shadow', 'Теневой ПВХ', 'Тот же теневой зазор у стены, дешевле: профиль из ПВХ.', 'shadowPvc'],
+  ['float', 'Парящий алюминиевый', 'Лента по периметру: свет стекает по стенам, потолок «парит». Ровная линия на длинных стенах.', 'floatAl'],
+  ['float', 'Парящий ПВХ', 'Та же подсветка по периметру, дешевле: профиль из ПВХ.', 'floatPvc'],
+  ['track', 'Трек гарпунный', 'Магнитный трек врезан в полотно: светильники двигаются и меняются без инструмента.', 'trackH'],
+  ['track', 'Трек демпферный', 'Трек в демпферном профиле: ровный край у полотна, премиальный вид.', 'trackD'],
+  ['track', 'Трек накладной', 'Трек крепится снизу на готовый потолок — без врезки в полотно.', 'trackS'],
+  ['spot', 'Точечный GX53', 'Самый ходовой: плоская лампа, меняется за секунду.', 'gx53'],
+  ['spot', 'Точечный бесщелевой', 'Полотно плавно уходит в светильник — без кольца и щели.', 'bh53'],
+  ['spot', 'Накладной', 'Цилиндр на потолке: направленный свет, подходит к любому полотну.', 'surf']
+];
+/* рисунок карточки — разрез «стена и потолок»: что стоит и где светит */
+function catArt(k) {
+  var D = '#0B0E12', L = '#E9EEF4', Y = '#FFD7A0', P = { Al: '#A9B4C2', Pvc: '#F4F3F0' };
+  function r(x, y, w, h, f, o) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (o ? ' opacity="' + o + '"' : '') + '/>'; }
+  function glow(x, w) { return '<ellipse cx="' + x + '" cy="96" rx="' + w + '" ry="30" fill="' + Y + '" opacity=".16"/>'; }
+  function line(a, b) { return '<path d="M' + a + ' 70H' + b + '" stroke="' + L + '" stroke-width="2"/>'; }
+  function rows(n) { var o = ''; for (var i = 0; i < n; i++) o += '<circle cx="' + (32 + i * 12) + '" cy="44" r="3" fill="' + L + '"/><path d="M' + (32 + i * 12) + ' 48V136" stroke="#8794A3" stroke-dasharray="3 3"/>'; return o; }
+  var m = /^(pk)(\d)$/.exec(k) || /^(shadow|float)(Al|Pvc)$/.exec(k), a = '';
+  if (m && m[1] === 'pk') { var cw = 14 + 12 * m[2]; a = rows(+m[2]) + r(22 + cw - 3, 60, 5, 12, P.Al) + line(22 + cw, 300); }
+  else if (m && m[1] === 'shadow') a = r(22, 60, 14, 12, D) + r(30, 56, 6, 14, P[m[2]]) + line(36, 300);
+  else if (m) a = '<path d="M22 70H64L22 136Z" fill="' + Y + '" opacity=".22"/>' + r(30, 56, 6, 14, P[m[2]]) + r(24, 66, 8, 4, Y) + line(36, 300);
+  else a = {
+    niche: r(92, 16, 4, 56, '#3A424D') + rows(2) + line(96, 300),
+    nicheLed: r(26, 18, 62, 14, Y, '.35') + r(92, 16, 4, 56, '#3A424D') + rows(2) + line(96, 300),
+    line35: line(22, 150) + line(160, 300) + r(150, 58, 10, 12, D) + r(150, 67, 10, 3, Y) + glow(155, 34),
+    canyon: line(22, 146) + line(164, 300) + r(146, 42, 18, 28, D) + r(149, 44, 12, 4, Y) + glow(155, 30),
+    lineWide: line(22, 138) + line(178, 300) + r(138, 52, 40, 18, D) + r(142, 54, 32, 4, Y) + glow(158, 50),
+    trackH: line(22, 140) + line(172, 300) + r(140, 60, 32, 10, D) + r(144, 70, 8, 16, '#141416') + r(160, 70, 8, 16, '#141416') + glow(156, 34),
+    trackD: line(22, 136) + line(176, 300) + r(136, 58, 40, 12, '#3A424D') + r(140, 60, 32, 10, D) + r(144, 70, 8, 16, '#141416') + r(160, 70, 8, 16, '#141416') + glow(156, 34),
+    trackS: line(22, 300) + r(134, 71, 44, 7, '#141416') + r(142, 78, 8, 14, '#141416') + r(162, 78, 8, 14, '#141416') + glow(156, 36),
+    gx53: line(22, 300) + r(140, 69, 30, 4, L) + glow(155, 36),
+    bh53: '<path d="M22 70H134Q140 70 142 62H168Q170 70 176 70H300" stroke="' + L + '" stroke-width="2" fill="none"/>' + r(146, 61, 18, 3, Y) + glow(155, 34),
+    surf: line(22, 300) + r(145, 71, 20, 26, P.Pvc) + r(147, 95, 16, 2, Y) + glow(155, 28)
+  }[k] || '';
+  return '<svg viewBox="0 0 300 140" aria-hidden="true">' + r(0, 0, 300, 16, '#2A313B') + r(0, 0, 22, 140, '#2A313B') + a + '</svg>';
+}
 /* DATA-END */
 
 /* SOLVE-START */
@@ -1193,6 +1260,11 @@ var CALC = (function () {
     return { pieces: Z, lines: L };
   }
   /* c — потолок: {pts, closed, walls[k]={type}, lights[], pk[{w,from,len,off}], waste} */
+  function clothArea(c, zn) {   // площадь полотна, м²: за обрывом ниши полотна нет
+    zn = zn || zones(c); var cl = zn.pieces.filter(function (z) { return !z.void; });
+    if (!(cl.length && cl.length < zn.pieces.length)) return c.closed && (c.pts || []).length > 2 ? area(outline(c).pts) : 0;
+    return cl.reduce(function (a, z) { return a + area(z.pts) - z.holes.reduce(function (s, h) { return s + area(h); }, 0); }, 0);
+  }
   function ceilingTotals(c) {
     var O = outline(c), pts = O.pts, n = (c.pts || []).length, closed = c.closed && n > 2;
     var fact = closed ? area(pts) : 0, mr = closed ? minRect(pts) : { w: 0, h: 0, area: 0 };
@@ -1205,9 +1277,9 @@ var CALC = (function () {
     var zn = zones(c), cloth = zn.pieces.filter(function (z) { return !z.void; });
     var rects = [mr];
     if (cloth.length && cloth.length < zn.pieces.length) {   // за обрывом ниши полотна и багета нет; по граням ригеля багет есть
-      fact = per = 0; prof = {}; var by = {}, edgeOf = function (L, t) { per += L; if (t && t !== 'normal') prof[t] = (prof[t] || 0) + L; };
+      fact = clothArea(c, zn); per = 0; prof = {}; var by = {}, edgeOf = function (L, t) { per += L; if (t && t !== 'normal') prof[t] = (prof[t] || 0) + L; };
       cloth.forEach(function (z) {
-        fact += area(z.pts) - z.holes.reduce(function (a, h) { return a + area(h); }, 0); by[z.comp] = (by[z.comp] || []).concat(z.pts);
+        by[z.comp] = (by[z.comp] || []).concat(z.pts);
         z.pts.forEach(function (p, j) {
           var q = z.pts[(j + 1) % z.pts.length], L = Math.hypot(q.x - p.x, q.y - p.y), k = z.w[j];
           if (k >= 0) edgeOf(L, ((c.walls || [])[k] || {}).type); else if (k < -1) edgeOf(L, zn.lines[-2 - k].pf);
@@ -1294,7 +1366,7 @@ var CALC = (function () {
     var sum0 = rows.reduce(function (a, r) { return a + r.s; }, 0), disc = Math.min(100, Math.max(0, Number(ov.disc) || 0));
     return { rows: rows, sum0: sum0, disc: disc, discSum: sum0 * disc / 100, sum: sum0 - sum0 * disc / 100 };   // скидка на заказ, %
   }
-  return { area: area, minRect: minRect, selfIntersects: selfIntersects, outline: outline, corners: corners, roundMax: roundMax, pathLen: pathLen, chains: chains, zones: zones, foot: foot, within: within, WALL_EPS: WALL_EPS,
+  return { area: area, minRect: minRect, selfIntersects: selfIntersects, outline: outline, corners: corners, roundMax: roundMax, pathLen: pathLen, chains: chains, zones: zones, foot: foot, within: within, WALL_EPS: WALL_EPS, clothArea: clothArea,
            ceilingTotals: ceilingTotals, objectTotals: objectTotals, estimate: estimate };
 })();
 /* CALC-END */
@@ -1402,7 +1474,6 @@ var saveT = null;
 function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
 function saveNow() {
   clearTimeout(saveT); saveT = null;
-  if (typeof VIEW !== 'undefined' && VIEW) return;   // ссылка заказчика: чужое не сохраняем
   if (foreign()) return;
   try { localStorage.setItem(K_DB, JSON.stringify(DB)); localStorage.setItem(K_SET, JSON.stringify(SET)); }
   catch (e) {
@@ -1792,7 +1863,7 @@ function drawPk(q, sel) {
   var ang = Math.atan2(uy, ux); if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
   g.save(); g.translate((A.x + B.x) / 2 + inX * 22, (A.y + B.y) / 2 + inY * 22); g.rotate(ang);
   g.font = '600 10px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = C.line;
-  g.fillText((q.name || 'Гардина') + ' · ' + fmt(q.len), 0, 0); g.restore();
+  if (EXPORT !== 'cut') g.fillText((q.name || 'Гардина') + ' · ' + fmt(q.len), 0, 0); g.restore();
   if (L > 40) {
     g.font = '600 10px ' + MONO; g.fillStyle = C.dim; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(Math.round(q.off * 100), B.x + ux * 10, (W0.y + B.y) / 2 + uy * 10);
@@ -2058,9 +2129,10 @@ function drawSegLight(l, sel) {
   }
   segDim(l);
 }
-function segDim(l) {
-  var A = toS(l), B = toS({ x: l.x2, y: l.y2 }), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy);
-  if (L > 30) dimBox((A.x + B.x) / 2 + dy / L * 14, (A.y + B.y) / 2 - dx / L * 14, Math.atan2(dy, dx), fmt(Math.hypot(l.x2 - l.x, l.y2 - l.y)), 11, C.gear, C.line);
+function segDim(l, away) {   // away — кусок, с которого цифру уводим (у ниши — на сторону полотна, а не на стену)
+  var A = toS(l), B = toS({ x: l.x2, y: l.y2 }), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), wl = Math.hypot(l.x2 - l.x, l.y2 - l.y) || 1, sg = 1;
+  if (away && CALC.within(away, { x: (l.x + l.x2) / 2 + (l.y2 - l.y) / wl * 0.05, y: (l.y + l.y2) / 2 - (l.x2 - l.x) / wl * 0.05 })) sg = -1;
+  if (L > 30) dimBox((A.x + B.x) / 2 + dy / L * 14 * sg, (A.y + B.y) / 2 - dx / L * 14 * sg, Math.atan2(dy, dx), fmt(Math.hypot(l.x2 - l.x, l.y2 - l.y)), 11, C.gear, C.line);
 }
 /* линия уровня, разделителя или обрыва: q — точки экрана, side — с какой стороны штрихи уровня */
 function strokeEdge(kind, q, side) {
@@ -2101,7 +2173,21 @@ function drawEye(e) {   // где стоим и куда смотрим
 function faceOut(l, a, b) {   // с какой стороны от грани a–b ригеля l — потолок: 1 или −1
   var h = (l.path.length - 1) >> 1, u = l.path[h], v = l.path[h + 1]; return (b.x - a.x) * ((u.y + v.y) / 2 - a.y) - (b.y - a.y) * ((u.x + v.x) / 2 - a.x) > 0 ? -1 : 1;
 }
-/* ригель делит потолок: под ним профиля стены нет, а стена у стыка — двумя размерами */
+/* где ригель упирается в стену: { i: [t1, t2] } — метры от угла i вдоль стены */
+function beamCuts(P) {
+  var n = P.length, out = {};
+  CALC.zones(S).pieces.forEach(function (z) {
+    if (!z.beam) return;
+    for (var i = 0; i < n; i++) {
+      if (S.arc[i]) continue;
+      var a = P[i], b = P[(i + 1) % n], L = dist(a, b) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, ts = [];
+      z.pts.forEach(function (p) { var t = (p.x - a.x) * ux + (p.y - a.y) * uy, d = Math.abs((p.x - a.x) * -uy + (p.y - a.y) * ux); if (d < 0.02 && t > 0.02 && t < L - 0.02) ts.push(t); });
+      if (ts.length >= 2) out[i] = [Math.min.apply(0, ts), Math.max.apply(0, ts)];
+    }
+  });
+  return out;
+}
+/* ригель делит потолок: под ним профиля стены нет, а стена у стыка — двумя размерами (на чертеже — внутри, дальше — на самой стене) */
 function beamJoints(P) {
   var Z = CALC.zones(S), n = P.length;
   Z.pieces.forEach(function (z) {
@@ -2109,6 +2195,7 @@ function beamJoints(P) {
     var q = z.pts.map(toS);
     g.save(); g.beginPath(); q.forEach(function (p, i) { i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }); g.closePath(); g.clip();
     g.fillStyle = C.fill; g.fill(); g.globalAlpha = 0.22; g.fillStyle = C.line; g.fill(); g.restore();
+    if (stage !== 'build' || EXPORT) return;
     for (var i = 0; i < n; i++) {
       var a = P[i], b = P[(i + 1) % n], L = dist(a, b) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, ts = [];
       z.pts.forEach(function (p) { var t = (p.x - a.x) * ux + (p.y - a.y) * uy, d = Math.abs((p.x - a.x) * -uy + (p.y - a.y) * ux); if (d < 0.02 && t > 0.02 && t < L - 0.02) ts.push(t); });
@@ -2121,7 +2208,7 @@ function beamJoints(P) {
       });
     }
   });
-  Z.lines.forEach(function (l) { if (l.kind === 'beam' && l.faces) l.faces.forEach(function (f) { strokeEdge('beam', f.map(toS)); if (l.pf) marks(f.map(toS), markOf(l.pf), faceOut(l, f[(f.length - 1) >> 1], f[((f.length - 1) >> 1) + 1]), C.side); }); });
+  Z.lines.forEach(function (l) { if (l.kind === 'beam' && l.faces) l.faces.forEach(function (f) { strokeEdge('beam', f.map(toS)); if (l.pf && EXPORT !== 'cut') marks(f.map(toS), markOf(l.pf), faceOut(l, f[(f.length - 1) >> 1], f[((f.length - 1) >> 1) + 1]), C.side); }); });
 }
 function drawZones(bm) {   // bm — ригели (под стенами и размерами, на всех этапах) или всё остальное
   var Z = CALC.zones(S);
@@ -2143,13 +2230,13 @@ function drawZones(bm) {   // bm — ригели (под стенами и ра
       l.faces.forEach(function (f) {
         var q = f.map(toS);
         if (l.idx.some(isSel)) { g.lineWidth = 10; g.lineCap = 'round'; g.strokeStyle = 'rgba(240,138,75,0.3)'; g.beginPath(); q.forEach(function (o, i) { i ? g.lineTo(o.x, o.y) : g.moveTo(o.x, o.y); }); g.stroke(); }
-        strokeEdge('beam', q); if (l.pf) marks(q, markOf(l.pf), faceOut(l, f[(f.length - 1) >> 1], f[((f.length - 1) >> 1) + 1]), C.side);
+        strokeEdge('beam', q); if (l.pf && EXPORT !== 'cut') marks(q, markOf(l.pf), faceOut(l, f[(f.length - 1) >> 1], f[((f.length - 1) >> 1) + 1]), C.side);
       });
       return;
     }
     if (l.idx.some(isSel)) { g.lineWidth = 12; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = 'rgba(240,138,75,0.3)'; g.beginPath(); p.forEach(function (o, i) { i ? g.lineTo(o.x, o.y) : g.moveTo(o.x, o.y); }); g.stroke(); }
     strokeEdge(l.kind, p, side);
-    if (l.kind !== 'beam') l.seg.forEach(function (k) { segDim(S.lights[k]); });
+    if (l.kind !== 'beam') l.seg.forEach(function (k) { segDim(S.lights[k], l.kind === 'brk' && z ? z.pts : null); });
   });
   Z.pieces.forEach(function (z) { if (z.line) zoneTag(z); });
   if (EXPORT) Z.lines.forEach(function (l) { drawOffsets(edgeOffsets(l)); });   // монтажнику: где линия
@@ -2170,7 +2257,9 @@ function edgeOffsets(l) {   // до ближних стен: островок �
   return Object.keys(by).map(function (x) { return by[x]; });
 }
 function zoneTag(z) {
-  var bp = z.beam && z.line.path, bh = bp && (bp.length - 1) >> 1, s = toS(z.beam && z.line.faces ? { x: (bp[bh].x + bp[bh + 1].x) / 2, y: (bp[bh].y + bp[bh + 1].y) / 2 } : roomiest(z.pts)), t = z.beam ? 'Ригель ' + (z.line.faces ? Math.round(z.line.w * 100) + '×' : '−') + Math.round(z.line.h * 100) : z.void ? 'Без полотна' : (z.dy > 0 ? '+' : z.dy < 0 ? '−' : '') + Math.round(Math.abs(z.dy) * 100) + ' см';
+  var bp = z.beam && z.line.path, bh = bp && (bp.length - 1) >> 1, rp = !z.beam && roomiest(z.pts);
+  if (rp && !CALC.within(z.pts, rp)) return;   // узкая полоса ниши: подписи негде встать, штриховка и так видна
+  var s = toS(z.beam && z.line.faces ? { x: (bp[bh].x + bp[bh + 1].x) / 2, y: (bp[bh].y + bp[bh + 1].y) / 2 } : rp || roomiest(z.pts)), t = z.beam ? 'Ригель ' + (z.line.faces ? Math.round(z.line.w * 100) + '×' : '−') + Math.round(z.line.h * 100) : z.void ? 'Без полотна' : (z.dy > 0 ? '+' : z.dy < 0 ? '−' : '') + Math.round(Math.abs(z.dy) * 100) + ' см';
   g.font = '700 11px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   var q = z.pts.map(toS), xs = q.map(function (p) { return p.x; }), ys = q.map(function (p) { return p.y; }), w = Math.max.apply(0, xs) - Math.min.apply(0, xs), h = Math.max.apply(0, ys) - Math.min.apply(0, ys);
   g.save(); g.translate(s.x, s.y); if (w < g.measureText(t).width && h > w) g.rotate(-Math.PI / 2);
@@ -2238,10 +2327,11 @@ function paint() {
   /* диагонали — только на чертеже, мелкими серыми точками */
   if ((SET.showDiags && stage !== 'calc' || EXPORT) && n > 2) S.diags.forEach(function (d, q) {
     if (EXPORT && !(d.len > 0)) return;
-    var dt = dimText(d.len, dist(P[d.i], P[d.j]));
-    var hit = wall(P[d.i], P[d.j], dt.t, { color: C.diag, textColor: dt.c, box: C.diag, dash: DOTS, width: 1.6, small: true, at: freeSpot(P[d.i], P[d.j]) });
+    var dt = dimText(d.len, dist(P[d.i], P[d.j])), dc = C.diag;
+    var hit = wall(P[d.i], P[d.j], dt.t, { color: dc, textColor: dt.c, box: dc, dash: DOTS, width: 1.6, small: true, at: freeSpot(P[d.i], P[d.j]) });
     if (hit) labels.push({ kind: 'diag', i: q, x: hit.x, y: hit.y, r: hit.r });
   });
+  var cuts = S.closed && n > 2 && beams() ? beamCuts(P) : {};
   for (var i = 0; i < segCount(); i++) {
     var a = P[i], b = P[(i + 1) % n], pr = profOf(i), dt = dimText(S.lens[i], segLen(i)), side = 1;
     if (S.closed) {
@@ -2249,30 +2339,43 @@ function paint() {
       side = contains(P, { x: m.x - (b.y - a.y) / L * e, y: m.y + (b.x - a.x) / L * e }) ? 1 : -1;
     }
     var opt = { path: S.closed ? O.path[i] : null, textColor: dt.c, tagSide: side, box: (B && nag && !(S.lens[i] > 0)) ? C.bad : null };
-    if (!B && pr) { opt.mark = markOf(S.walls[i].type); opt.tag = shortName(pr); }
+    if (!B && pr && EXPORT !== 'cut') { opt.mark = markOf(S.walls[i].type); opt.tag = shortName(pr); }   // на раскрое профилей нет
     if (stage === 'prof' && !EXPORT && (PF ? PF.w : wsel).indexOf(i) >= 0) opt.halo = true;
+    var bc = !B && cuts[i];
+    if (bc) {   // ригель делит стену: два потолка — две части, у каждой свой размер и профиль; под ригелем профиля нет
+      wall(a, b, '', { textColor: dt.c, halo: opt.halo });
+      var sL = segLen(i) || 1, at = function (t) { return { x: a.x + (b.x - a.x) * t / sL, y: a.y + (b.y - a.y) * t / sL }; };
+      [[0, bc[0]], [bc[1], sL]].forEach(function (r) {
+        if (r[1] - r[0] < 0.05) return;
+        var h2 = wall(at(r[0]), at(r[1]), fmt(r[1] - r[0]), Object.assign({}, opt, { path: null, halo: false }));
+        if (h2) labels.push({ kind: 'side', i: i, x: h2.x, y: h2.y, r: h2.r });
+      });
+      continue;
+    }
     var hit = wall(a, b, dt.t, opt);
     if (hit) labels.push({ kind: 'side', i: i, x: hit.x, y: hit.y, r: hit.r });
   }
   if (S.closed && n > 2 && beams()) beamJoints(P);
   if (S.closed && n > 2) drawCurves(O);
   pkHits = [];
-  if (!B && S.closed) S.pk.forEach(function (q, k) {
+  if (!B && S.closed && EXPORT !== 'cut') S.pk.forEach(function (q, k) {
     if (q.w < n) { var h = drawPk(q, stage === 'prof' && PK && PK.k === k); h.k = k; pkHits.push(h); }
   });
+  if (stage === 'build' && S.closed && !EXPORT && S.lights.some(function (l) { return l.kind === 'brk'; })) drawZones(false);   // ниша видна уже на чертеже
   if (stage === 'build' && S.closed && !EXPORT) S.lights.forEach(function (l, k) { if (ROOM_K[l.kind]) drawPointLight(l, isSel(k)); });
   if (stage === 'light' || EXPORT) {
     drawZones(false);
-    S.lights.forEach(function (l, k) { if (isSeg(l) && !LIGHTS[l.kind].edge) drawSegLight(l, isSel(k)); });
-    S.lights.forEach(function (l, k) { if (!isSeg(l)) drawPointLight(l, isSel(k)); });
+    var CUT = EXPORT === 'cut';   // раскрой: из света только двери и окна
+    S.lights.forEach(function (l, k) { if (!CUT && isSeg(l) && !LIGHTS[l.kind].edge) drawSegLight(l, isSel(k)); });
+    S.lights.forEach(function (l, k) { if (!isSeg(l) && (!CUT || ROOM_K[l.kind])) drawPointLight(l, isSel(k)); });
     S.lights.forEach(function (l) {   // решётка вентиляции на стенке перепада
-      if (l.kind !== 'lvl' || !(l.gr > 0) || l.x2 == null) return;
+      if (CUT || l.kind !== 'lvl' || !(l.gr > 0) || l.x2 == null) return;
       var a = toS(l), b = toS({ x: l.x2, y: l.y2 }), L = Math.hypot(b.x - a.x, b.y - a.y) || 1, hw = Math.min(l.gr * view.z, L) / 2;
       g.save(); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2); g.rotate(Math.atan2(b.y - a.y, b.x - a.x));
       g.fillStyle = C.bg; g.strokeStyle = C.gear; g.lineWidth = 1.2; g.fillRect(-hw, -5, hw * 2, 10); g.strokeRect(-hw, -5, hw * 2, 10);
       g.beginPath(); for (var t = -hw + 4; t < hw; t += 4) { g.moveTo(t, -3); g.lineTo(t, 3); } g.stroke(); g.restore();
     });
-    if (EXPORT) S.lights.forEach(function (l) { if (isBox(l)) drawOffsets(offsets(l)); });   // монтажнику: где резать
+    if (EXPORT === true) S.lights.forEach(function (l) { if (isBox(l)) drawOffsets(offsets(l)); });   // монтажнику: где резать
     if (segDraft) drawSegLight(segDraft, true);
     drawOffsets(selOffsets());
     if (!EXPORT && (SET.showDiags || ruler || tape)) drawTapes();
@@ -2994,6 +3097,7 @@ document.getElementById('mSh').addEventListener('mousedown', function (e) { if (
 document.getElementById('shModes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && SH) SH.again(b.dataset.m); });
 document.getElementById('shQuick').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
+  if (SH && SH.kind === 'niche') return openNiche(+b.dataset.q, SH.sh, document.getElementById('shIn').value);
   document.getElementById('shIn').value = b.dataset.q; applySheet();
 });
 /* Размер по остальным сторонам: при прямых углах стены «туда» и «обратно» в сумме равны. null — сказать нельзя */
@@ -3050,6 +3154,11 @@ function openAngle(i, mode) {
 function applySheet() {
   if (!SH) return;
   var v = num(document.getElementById('shIn').value), i = SH.i, k = SH.kind;
+  if (k === 'niche') {
+    if (!(v >= 1 && v <= 300)) return shErr('Отступ — от 1 до 300 см');
+    nicheCm = v; if (!placeNiche(i, SH.sh, v / 100)) return shErr('Так ниша не встаёт: попробуй другую стену, форму или отступ поменьше');
+    closeSheet(); return;
+  }
   if (k === 'angle') {
     if (!(v > 0 && v < 360)) return shErr('Нужен угол от 0 до 360°');
     push(); S.ang[i] = v; S.angFix[i] = true; relax();
@@ -3324,6 +3433,44 @@ function renderBeam(ch, z) {
   id('lSub').textContent = !ch.ok ? 'Ригель не на потолке. Перетащи его или удали.' :
     (ar.length > 1 ? 'Потолков стало ' + ar.length + ': ' + ar.join(' + ') + ' м². ' : 'Полотно без ригеля: ' + ar[0] + ' м². ') +
     (off.length ? (off[1] ? 'До ' + to(off[1].b) + ' ' + fmt(off[1].len) + ' м. ' : '') + 'Ниже — расстояние от ' + to(off[0].b) + ' до ригеля.' : '') + ' Профиль — по граням ригеля.';
+}
+/* Ниша на чертеже: обрыв идёт вдоль 1, 2 (Г) или 3 (П) стен с отступом; полотно — до обрыва, полоса у стены — без полотна */
+var nicheCm = 15;
+function nicheWall() {   // у окна, иначе — самая длинная стена
+  var w = S.lights.filter(function (l) { return l.kind === 'win'; }).map(function (l) { return CALC.foot(S.pts, l).i; })[0];
+  if (w != null) return w;
+  for (var k = 1, best = 0; k < S.pts.length; k++) if (segLen(k) > segLen(best)) best = k;
+  return best;
+}
+function openNiche(i, sh, val) {
+  var n = S.pts.length;
+  openSheet({ kind: 'niche', i: i, sh: sh, unit: 'см', hi: { w: i }, title: 'Ниша у стены ' + sideName(i), val: val || String(nicheCm), ok: 'Поставить',
+    sub: 'Отступ обрыва от стены, см. Форма — вдоль скольких стен идёт ниша: Г — ещё и следующая, П — обе соседние.',
+    modes: [['1', 'Прямая'], ['2', 'Г-образная'], ['3', 'П-образная']], mode: String(sh),
+    again: function (m) { openNiche(SH.i, +m, document.getElementById('shIn').value); },
+    quick: S.pts.map(function (p, k) { return [k, (k === i ? '✓ ' : '') + sideName(k)]; }).slice(0, n) });
+}
+function placeNiche(i, sh, d) {
+  var P = S.pts, n = P.length, ws = sh === 1 ? [i] : sh === 2 ? [i, (i + 1) % n] : [(i - 1 + n) % n, i, (i + 1) % n];
+  var L = ws.map(function (k) {   // линия стены k, сдвинутая внутрь на d
+    var a = P[k], b = P[(k + 1) % n], len = dist(a, b) || 1, u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, nn = { x: -u.y, y: u.x };
+    if (!contains(P, { x: m.x + nn.x * 0.05, y: m.y + nn.y * 0.05 })) nn = { x: u.y, y: -u.x };
+    return { p: { x: a.x + nn.x * d, y: a.y + nn.y * d }, m: { x: m.x + nn.x * d, y: m.y + nn.y * d }, u: u };
+  });
+  var pts = [];
+  for (var j = 1; j < L.length; j++) {   // угол ниши — где сходятся соседние сдвинутые линии
+    var A = L[j - 1], B = L[j], den = A.u.x * B.u.y - A.u.y * B.u.x; if (Math.abs(den) < 1e-6) return false;
+    var t = ((B.p.x - A.p.x) * B.u.y - (B.p.y - A.p.y) * B.u.x) / den; pts.push({ x: A.p.x + A.u.x * t, y: A.p.y + A.u.y * t });
+  }
+  var f = L[0], e = L[L.length - 1], s0 = pts.length ? pts[0] : f.m, s1 = pts.length ? pts[pts.length - 1] : f.m;
+  var t0 = ray(s0, { x: -f.u.x, y: -f.u.y }, true), t1 = ray(s1, e.u, true);
+  if (!isFinite(t0 + t1) || pts.some(function (q) { return !contains(P, q); })) return false;
+  pts = [{ x: s0.x - f.u.x * t0, y: s0.y - f.u.y * t0 }].concat(pts, [{ x: s1.x + e.u.x * t1, y: s1.y + e.u.y * t1 }]);
+  push();
+  var gid = uid();   // отрезки одной ниши — одна линия
+  for (j = 1; j < pts.length; j++) S.lights.push({ kind: 'brk', x: pts[j - 1].x, y: pts[j - 1].y, x2: pts[j].x, y2: pts[j].y, g: gid });
+  save(); draw(); toast('Ниша: обрыв в ' + Math.round(d * 100) + ' см от стены. Двигать и удалять — на этапе «Свет», как линию');
+  return true;
 }
 /* новый ригель: поперёк длинной стороны, посередине самого большого куска */
 function addBeam() {
@@ -3615,7 +3762,7 @@ function renderCalc() {
        '<div class="fld"><span>Курс на этом объекте, сум за $1</span><input data-rate="1" inputmode="decimal" value="' + rate() + '"></div>' +
        '<div class="fld"><span>Скидка на заказ, %</span><input data-disc="1" inputmode="decimal" value="' + (d.est.disc || 0) + '"></div></div>';
   h += '<div class="card"><h3>Отправить</h3><div class="seg" style="margin-top:0"><button data-act="pdf">PDF сметы</button>' +
-       '<button data-act="photos">Фото на раскрой</button><button data-act="copy">Текстом</button></div></div>';
+       '<button data-act="cut">Чертёж на раскрой</button><button data-act="copy">Текстом</button></div></div>';
   var box = document.getElementById('calc'), top = box.scrollTop;
   box.innerHTML = h; box.scrollTop = top;
   renderCalcTop();
@@ -3627,8 +3774,8 @@ document.getElementById('calc').addEventListener('click', function (e) {
   if (b.dataset.waste != null) { var c = OBJ.ceilings[+b.dataset.waste]; c.waste = !c.waste; save(); return renderCalc(); }
   if (b.dataset.row) return openRow(b.dataset.row);
   if (b.dataset.extra) { OBJ.est.extra.push({ name: '', qty: 1, unit: 'шт', price: 0 }); return openRow('x' + (OBJ.est.extra.length - 1), true); }
-  if (b.dataset.act === 'pdf') sharePdf();
-  else if (b.dataset.act === 'photos') sharePhotos();
+  if (b.dataset.act === 'pdf') openPdfView();
+  else if (b.dataset.act === 'cut') shareCut(OBJ.ceilings.filter(function (c) { return ready(c); }));
   else if (b.dataset.act === 'copy') copyEstimate();
 });
 document.getElementById('calc').addEventListener('input', function (e) {
@@ -3744,10 +3891,10 @@ function copyEstimate() {
    КАРТИНКИ И PDF. Чертёж рисуется той же функцией paint(), что и экран,
    только на белом листе и без кнопок — так фото на раскрой совпадает с замером.
    ============================================================ */
-function drawCeilingOn(ctx, c, x, y, w, h) {
+function drawCeilingOn(ctx, c, x, y, w, h, cut) {   // cut — чистый чертёж на раскрой
   var keep = { g: g, W: W, H: H, view: Object.assign({}, view), S: S, C: C, stage: stage, selL: selL, PF: PF, PK: PK, labels: labels, pkHits: pkHits };
   try {
-    g = ctx; S = c; C = C_PRINT; EXPORT = true; stage = 'prof'; selL = -1; PF = null; PK = null;
+    g = ctx; S = c; C = C_PRINT; EXPORT = cut ? 'cut' : true; stage = 'prof'; selL = -1; PF = null; PK = null;
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y);
     W = w; H = h;
     var all = c.pts.concat(CALC.outline(c).pts), xs = all.map(function (p) { return p.x; }), ys = all.map(function (p) { return p.y; });
@@ -3770,19 +3917,6 @@ function txt(ctx, s, x, y, size, opt) {
   if (opt.max) while (s.length > 1 && ctx.measureText(s).width > opt.max) s = s.slice(0, -2) + '…';
   ctx.fillText(s, x, y);
 }
-function ceilingCanvas(c) {   // фото на раскрой: один потолок, белый лист 1600×1600
-  var k = 2, w = 800, h = 800, cv2 = document.createElement('canvas');
-  cv2.width = w * k; cv2.height = h * k;
-  var ctx = cv2.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0);
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-  var t = CALC.ceilingTotals(c);
-  txt(ctx, c.name, 24, 38, 22, { w: 700 });
-  txt(ctx, 'Факт ' + t.fact.toFixed(2) + ' м² · габарит ' + rectText(t) + ' м · периметр ' + t.per.toFixed(2) + ' м', 24, 62, 13, { c: '#5A6573' });
-  txt(ctx, [OBJ.client.name, OBJ.client.address].filter(Boolean).join(' · '), w - 24, 38, 12, { a: 'right', c: '#5A6573', max: 330 });
-  drawCeilingOn(ctx, c, 0, 76, w, h - 76);
-  return cv2;
-}
-function blobOf(canvas, type, q) { return new Promise(function (res) { canvas.toBlob(res, type, q); }); }
 function shareFiles(files, title) {
   if (navigator.canShare && navigator.canShare({ files: files })) {
     return navigator.share({ files: files, title: title }).catch(function (e) { if (e && e.name !== 'AbortError') toast('Не получилось отправить: ' + e.message); });
@@ -3799,23 +3933,38 @@ function saveFiles(files) {
 }
 function safeName(s) { return s.replace(/[\\/:*?"<>|]+/g, ' ').trim(); }
 function fileBase() { return safeName(OBJ.client.name || OBJ.client.address || 'объект').slice(0, 40); }
-function sharePhotos() {
-  var ok = OBJ.ceilings.filter(function (c) { return ready(c); });
-  if (!ok.length) { toast('Нет построенных потолков'); return; }
-  Promise.all(ok.map(function (c, i) {
-    return blobOf(ceilingCanvas(c), 'image/png').then(function (b) { return new File([b], fileBase() + ' — ' + (i + 1) + ' ' + safeName(c.name) + '.png', { type: 'image/png' }); });
-  })).then(function (files) { return shareFiles(files, 'Раскрой: ' + fileBase()); });
-}
 
+/* Лист A4 (595×842 pt, ×2.5): внизу каждой страницы — замерщик, его контакты и номер страницы */
+var A4 = { k: 2.5, W: 595, H: 842, M: 40 };
+function a4Page(pages) {
+  var me = SET.me, c = document.createElement('canvas'), ctx = c.getContext('2d'), W = A4.W, H = A4.H, M = A4.M;
+  c.width = Math.round(W * A4.k); c.height = Math.round(H * A4.k);
+  ctx.setTransform(A4.k, 0, 0, A4.k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  pages.push(c);
+  var l1 = [me.name, me.phone, me.company].filter(Boolean), l2 = [me.tg ? 'Telegram ' + me.tg : '', me.ig ? 'Instagram ' + me.ig : '', me.address].filter(Boolean);
+  if (l1.length) txt(ctx, 'Замерщик: ' + l1.join(' · '), M, H - (l2.length ? 30 : 22), 9, { c: '#5A6573', w: 600, max: W - M * 2 - 50 });
+  if (l2.length) txt(ctx, l2.join(' · '), M, H - 19, 8.5, { c: '#8A94A3', max: W - M * 2 - 50 });
+  txt(ctx, 'стр. ' + pages.length, W - M, H - 19, 9, { a: 'right', c: '#8A94A3' });
+  return ctx;
+}
+/* водяной знак замерщика поверх всего листа: смету и чертёж не выдать за чужую работу */
+function stampPages(pages) {
+  var me = SET.me, t = [me.name || me.company, me.phone].filter(Boolean).join(' · ');
+  if (!t) return pages;
+  pages.forEach(function (c) {
+    var ctx = c.getContext('2d'); ctx.save(); ctx.setTransform(A4.k, 0, 0, A4.k, 0, 0);
+    ctx.globalAlpha = 0.06; ctx.fillStyle = '#14181F'; ctx.font = '700 18px ' + SANS; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.translate(A4.W / 2, A4.H / 2); ctx.rotate(-Math.PI / 6);
+    var step = ctx.measureText(t).width + 90;
+    for (var r = -5; r <= 5; r++) for (var x = -800 + (r % 2 ? step / 2 : 0); x <= 800; x += step) ctx.fillText(t, x, r * 120);
+    ctx.restore();
+  });
+  return pages;
+}
 /* Лист сметы A4: шапка замерщика, клиент, потолки, позиции, итог в $ и сумах */
-function estimatePages() {
-  var d = calcData(), me = SET.me, cl = OBJ.client, k = 2.5, PW = 595, PH = 842, M = 40, pages = [], ctx, y;
-  function page() {
-    var c = document.createElement('canvas'); c.width = Math.round(PW * k); c.height = Math.round(PH * k);
-    ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH);
-    pages.push(c); y = M;
-    txt(ctx, 'стр. ' + pages.length, PW - M, PH - 22, 9, { a: 'right', c: '#8A94A3' });
-  }
+function estimatePages(pics) {   // pics — картинки комнат из pdfPics
+  var d = calcData(), me = SET.me, cl = OBJ.client, PW = A4.W, PH = A4.H, M = A4.M, pages = [], ctx, y;
+  function page() { ctx = a4Page(pages); y = M; }
   function need(h) { if (y + h > PH - 50) page(); }
   function rule(c) { ctx.strokeStyle = c || '#E3E7EC'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(PW - M, y); ctx.stroke(); }
   page();
@@ -3870,25 +4019,86 @@ function estimatePages() {
       if (line) { y += 15; need(15); txt(ctx, line, M, y, 10.5); ctx.font = '400 10.5px ' + SANS; }
     });
   }
-  /* чертежи — по два на лист */
+  /* каждый потолок — свой лист: чертёж, под ним 3D снизу вверх и от двери */
+  pics = pics || [];
   d.ok.forEach(function (c, i) {
-    if (i % 2 === 0) { page(); txt(ctx, 'Чертежи', M, y + 6, 14, { w: 700 }); y += 20; }
-    var bh = (PH - M - 70) / 2, top = y + (i % 2) * bh, t = CALC.ceilingTotals(c);
-    txt(ctx, c.name + ' · ' + t.billed.toFixed(2) + ' м²', M, top + 14, 11.5, { w: 700 });
-    drawCeilingOn(ctx, c, M, top + 20, PW - M * 2, bh - 28);
+    var t = CALC.ceilingTotals(c), v = pics[i] || [], dh = v.length ? 420 : PH - M - 110, w = (PW - M * 2 - 12) / 2;
+    page(); txt(ctx, c.name + ' · ' + t.billed.toFixed(2) + ' м²', M, y + 10, 13, { w: 700 });
+    drawCeilingOn(ctx, c, M, y + 18, PW - M * 2, dh); y += dh + 34;
+    v.forEach(function (p, j) { var x = M + j * (w + 12); txt(ctx, p.name, x, y, 9, { c: '#5A6573' }); ctx.drawImage(p.img, x, y + 6, w, w * p.img.height / p.img.width); });
   });
-  return pages;
+  var ks = plRooms().filter(function (k) { return d.ok.indexOf(OBJ.ceilings[k]) >= 0; });
+  if (ks.length > 1) {
+    page(); txt(ctx, 'План объекта', M, y + 6, 14, { w: 700 }); y += 24;
+    planInit(ks);
+    var all = []; ks.forEach(function (k) { all = all.concat(plPts(k)); });
+    var b = plBox(all), z = Math.min((PW - M * 2) / (b.x2 - b.x1 || 1), (PH - y - 80) / (b.y2 - b.y1 || 1)), ox = M + (PW - M * 2 - (b.x2 - b.x1) * z) / 2 - b.x1 * z, oy = y + 6 - b.y1 * z;
+    ks.forEach(function (k) {
+      var P = plPts(k).map(function (p) { return { x: p.x * z + ox, y: p.y * z + oy }; }), q = plBox(P), cx = (q.x1 + q.x2) / 2, cy = (q.y1 + q.y2) / 2;
+      ctx.beginPath(); P.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }); ctx.closePath();
+      ctx.fillStyle = '#F3F6FA'; ctx.fill(); ctx.strokeStyle = '#14181F'; ctx.lineWidth = 1.2; ctx.stroke();
+      txt(ctx, OBJ.ceilings[k].name, cx, cy, 8.5, { a: 'center', w: 700, max: q.x2 - q.x1 - 4 });
+      txt(ctx, CALC.clothArea(OBJ.ceilings[k]).toFixed(2) + ' м²', cx, cy + 11, 8, { a: 'center', c: '#5A6573' });
+    });
+  }
+  return stampPages(pages);
+}
+/* Чертёж на раскрой: один PDF, каждый потолок — свой лист. Стены с размерами, двери, окна, замеренные диагонали; профилей нет */
+function cutPages(list) {
+  var pages = [], M = A4.M, W = A4.W, H = A4.H;
+  list.forEach(function (c) {
+    var ctx = a4Page(pages), t = CALC.ceilingTotals(c);
+    txt(ctx, c.name, M, M + 12, 16, { w: 700, max: 300 });
+    txt(ctx, 'Габарит ' + rectText(t) + ' м · ' + t.billed.toFixed(2) + ' м²', M, M + 30, 10.5, { c: '#5A6573' });
+    txt(ctx, [OBJ.client.name, OBJ.client.address].filter(Boolean).join(' · '), W - M, M + 12, 10, { a: 'right', c: '#5A6573', max: 230 });
+    drawCeilingOn(ctx, c, M - 10, M + 44, W - M * 2 + 20, H - M * 2 - 70, true);
+  });
+  return stampPages(pages);
+}
+function pdfFile(pages, name) {
+  return new File([PDF.make(pages.map(function (c) { return { bytes: b64bytes(c.toDataURL('image/jpeg', 0.9)), w: c.width, h: c.height }; }))], name + '.pdf', { type: 'application/pdf' });
+}
+function shareCut(list) {
+  if (!list.length) { toast('Нет построенных потолков'); return; }
+  var one = list.length === 1 ? ' — ' + safeName(list[0].name) : '';
+  shareFiles([pdfFile(cutPages(list), 'Раскрой — ' + fileBase() + one)], 'Раскрой: ' + fileBase());
+}
+/* картинки потолков для PDF: 3D снизу вверх и от двери, по два на потолок */
+var PICS = {};   // вид комнаты + ракурс → кадр: тот же вид второй раз не рисуем
+var PIC_VIEWS = ['Снизу вверх', 'От двери'];
+function roomKey(c) { return JSON.stringify([c.v3, c.name, c.pts, c.rnd, c.arc, c.lights, c.walls, c.pk, c.eye]); }
+function withRoom(c, f) { var keep = S; S = c; try { return f(); } finally { S = keep; } }
+function pdfPics() {
+  if (!v3Ready()) return Promise.resolve([]);
+  var list = calcData().ok, chain = Promise.resolve();
+  list.forEach(function (c) {
+    PIC_VIEWS.forEach(function (nm) {
+      var k = roomKey(c) + nm;
+      chain = chain.then(function () {
+        if (PICS[k]) return;
+        var a = withRoom(c, function () { var o = v3(); return [v3Room(), v3HasLight() ? o : Object.assign({}, o, { on: false })]; });   // света нет — днём
+        return V3D.still(a[0], a[1], 1200, 900, nm).then(function (f) { if (f) PICS[k] = f; });
+      });
+    });
+  });
+  return chain.then(function () {
+    v3for = null;   // 3D на экране откроется заново с первого ракурса
+    return Promise.all(list.map(function (c) {
+      var fs = PIC_VIEWS.map(function (nm) { return PICS[roomKey(c) + nm]; }).filter(Boolean);
+      fs = fs.filter(function (f, i) { return fs.map(function (x) { return x.name; }).indexOf(f.name) === i; });   // двери нет — второй кадр не повторяем
+      return Promise.all(fs.map(function (f) { return createImageBitmap(f.blob).then(function (img) { return { name: f.name, img: img }; }); }));
+    }));
+  });
 }
 function b64bytes(dataUrl) {
   var bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), u = new Uint8Array(bin.length);
   for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   return u;
 }
+var PV_PAGES = null, PV_RUN = null;   // листы последнего просмотра: «Поделиться» отдаёт их сразу, иначе телефон не даст открыть меню
 function sharePdf() {
   if (!OBJ.ceilings.some(function (c) { return ready(c); })) { toast('Нет построенных потолков'); return; }
-  var pages = estimatePages().map(function (c) { return { bytes: b64bytes(c.toDataURL('image/jpeg', 0.9)), w: c.width, h: c.height }; });
-  var file = new File([PDF.make(pages)], 'Смета — ' + fileBase() + '.pdf', { type: 'application/pdf' });
-  shareFiles([file], 'Смета: ' + fileBase());
+  shareFiles([pdfFile(PV_PAGES || estimatePages(), 'Смета — ' + fileBase())], 'Смета: ' + fileBase());
 }
 
 /* PDF-START */
@@ -3964,10 +4174,10 @@ function renderHome() {
       (d.ok.length ? sumUzs(d.est.sum, o) : '—') + '</b></span></div></div>';
   }).join('') : '<div class="empty">' + (q ? 'Ничего не нашлось.' : 'Заказов пока нет.<br>«＋ Создать заказ» — клиент, адрес и сколько потолков.') + '</div>';
 }
-/* значок заказчика: сам — первые буквы имени на своём цвете; тап — следующий значок */
+/* значок заказчика: сам — первые буквы имени на своём цвете; тап — выбрать значок и цвет, они закрепляются за заказом */
 var AVA_COL = ['#E0795A', '#5B8DEF', '#3FB68B', '#B07CE8', '#E3A13B', '#E25C8A', '#3BB3C3', '#8A94A6'];
 var AVA_SYM = ['', '🏠', '🏢', '💼', '🏬', '⭐', '🔑', '❤'];
-function avaColor(o) { var h = 0; String(o.id).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return AVA_COL[h % AVA_COL.length]; }
+function avaColor(o) { if (o.col != null) return AVA_COL[o.col % AVA_COL.length]; var h = 0; String(o.id).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return AVA_COL[h % AVA_COL.length]; }
 function avaText(o) {
   var sym = AVA_SYM[(o.ico || 0) % AVA_SYM.length]; if (sym) return sym;
   var w = (o.client.name || o.client.address || '?').trim().split(/\s+/).filter(function (x) { return /[0-9A-Za-zА-Яа-яЁё]/.test(x[0]); });
@@ -3976,10 +4186,24 @@ function avaText(o) {
 document.getElementById('hList').addEventListener('click', function (e) {
   if (e.target.closest('a')) return;
   var ic = e.target.closest('[data-ico]');
-  if (ic) { var ob = DB.objs.filter(function (x) { return x.id === ic.dataset.ico; })[0]; if (ob) { ob.ico = ((ob.ico || 0) + 1) % AVA_SYM.length; save(); renderHome(); } return; }
+  if (ic) { var ob = DB.objs.filter(function (x) { return x.id === ic.dataset.ico; })[0]; if (ob) avaPick(ob); return; }
   var b = e.target.closest('[data-obj]'); if (b) openObj(b.dataset.obj);
 });
 document.getElementById('hSearch').addEventListener('input', renderHome);
+var AVO = null;
+function avaPick(o) {
+  AVO = o; var c = avaColor(o), t = avaText(Object.assign({}, o, { ico: 0 }));
+  document.getElementById('avSym').innerHTML = AVA_SYM.map(function (x, i) { return '<button class="oav' + ((o.ico || 0) === i ? ' on' : '') + '" data-as="' + i + '" style="background:' + c + '" aria-label="' + (x ? 'Значок ' + x : 'Буквы имени') + '">' + (x || t) + '</button>'; }).join('');
+  document.getElementById('avCol').innerHTML = AVA_COL.map(function (x, i) { return '<button class="oav' + (c === x ? ' on' : '') + '" data-ac="' + i + '" style="background:' + x + '" aria-label="Цвет ' + (i + 1) + '"></button>'; }).join('');
+  document.getElementById('mAva').classList.remove('off');
+}
+document.getElementById('mAva').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!AVO) return;
+  if (b && b.dataset.as != null) AVO.ico = +b.dataset.as;
+  else if (b && b.dataset.ac != null) AVO.col = +b.dataset.ac;
+  else if (b || e.target === e.currentTarget) { e.currentTarget.classList.add('off'); AVO = null; return; }
+  save(); renderHome(); avaPick(AVO);
+});
 function openObj(id) {
   OBJ = DB.objs.filter(function (o) { return o.id === id; })[0];
   if (!OBJ) return goHome();
@@ -4038,7 +4262,7 @@ document.getElementById('oInfoP').addEventListener('input', function (e) {
 document.getElementById('oInfoP').addEventListener('change', function (e) { if (e.target.dataset.cl) redraw('oInfoP', renderInfo); });
 document.getElementById('oInfoP').addEventListener('click', function (e) {
   if (e.target.closest('[data-oplan]')) return openPlan();
-  if (e.target.closest('[data-oshare]')) return shareFiles([new File([BACKUP.one(OBJ)], 'Замер объект ' + (OBJ.client.name || 'без имени').replace(/[\\/:*?"<>|]/g, '') + '.txt', { type: 'text/plain' })], 'Объект «Замер»');
+  if (e.target.closest('[data-oshare]')) { var ks = plRooms(); if (!ks.length) return toast('Нет построенных потолков'); planInit(ks); return shareView(ks.map(function (k) { return OBJ.ceilings[k]; }), 'Весь объект: план и 3D потолков — ' + ks.length + '.'); }
   if (!e.target.closest('[data-odel]')) return;
   if (!confirm('Удалить заказ «' + (OBJ.client.name || 'Без имени') + '» со всеми потолками? Вернуть будет нельзя.')) return;
   DB.objs = DB.objs.filter(function (o) { return o !== OBJ; }); goHome();
@@ -4053,7 +4277,7 @@ function renderCeilTab() {
     var t = c.closed && c.pts.length > 2 ? CALC.ceilingTotals(c) : null;
     return '<div class="card cc" data-cc="' + i + '"><div class="cn">' + (i + 1) + '. ' + esc(c.name) + (c.waste ? ' · из отхода' : '') + '</div><div class="ccb">' +
       '<button class="pv" data-edit="' + i + '" aria-label="Открыть чертёж «' + esc(c.name) + '»">' + (c.pts.length > 1 ? ceilSvg(c, 260, 136) : 'Не начерчен — тап, чтобы начертить') + '</button>' +
-      '<div class="cci"><button class="ib2" data-share="' + i + '" aria-label="Фото на раскрой"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>' +
+      '<div class="cci"><button class="ib2" data-share="' + i + '" aria-label="Чертёж на раскрой"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>' +
       '<button class="ib2" data-dup="' + i + '" aria-label="Копия потолка"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>' +
       '<button class="ib2 bad" data-del="' + i + '" aria-label="Удалить потолок"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>' +
       '<div class="tri"><div><b>' + (t ? t.fact.toFixed(1) : '—') + '</b><small>м² площадь</small></div><div><b>' + (t ? t.per.toFixed(1) : '—') +
@@ -4089,7 +4313,7 @@ document.getElementById('oCeilP').addEventListener('click', function (e) {
   if (b.dataset.share != null) {
     var c = OBJ.ceilings[+b.dataset.share];
     if (!ready(c)) { toast('«' + c.name + '» ещё не построен'); return; }
-    return blobOf(ceilingCanvas(c), 'image/png').then(function (bl) { return shareFiles([new File([bl], fileBase() + ' — ' + safeName(c.name) + '.png', { type: 'image/png' })], 'Раскрой: ' + c.name); });
+    return shareCut([c]);
   }
   if (b.dataset.dup != null) {
     var k = +b.dataset.dup, cp = JSON.parse(JSON.stringify(OBJ.ceilings[k])); cp.name = cp.name + ' (копия)';
@@ -4148,9 +4372,8 @@ document.getElementById('calcTop').addEventListener('click', function (e) {
 
 /* полоска стен: на чертеже — размеры сторон и углы, на «Сторонах» — профиль */
 function renderWch() {
-  var n = segCount(), h = '', B = stage === 'build';
+  var n = segCount(), h = '', B = stage === 'build', add = B && ready() ? '<div class="wadd"><button class="pch" data-beam="1">＋ Ригель</button><button class="pch" data-niche="1">＋ Ниша</button></div>' : '';
   if (B) {
-    if (ready()) h = '<button class="pch" data-beam="1">＋ Ригель</button>';
     for (var k = 0; k < n; k++) h += '<button class="pch' + (S.lens[k] > 0 ? '' : ' todo') + '" data-w="' + k + '">' + letter(k) + letter((k + 1) % n) + ' ' + (S.lens[k] > 0 ? fmt(S.lens[k]) : '?') + '</button>';
     for (k = 0; k < n; k++) { var q = S.rnd[k]; h += '<button class="pch" data-cr="' + k + '">Угол ' + letter(k) + (q ? (q.r ? ' R ' + fmt(q.r) : ' кривая') : '') + '</button>'; }
     n = 0;
@@ -4159,18 +4382,25 @@ function renderWch() {
     var w = S.walls[i];
     h += '<button class="pch' + ((PF ? PF.w : wsel).indexOf(i) >= 0 ? ' on' : '') + '" data-w="' + i + '">' + (wsel.indexOf(i) >= 0 ? '✓ ' : '') + (w && PROFILES[w.type] ? markSvg(markOf(w.type)) : '') + letter(i) + letter((i + 1) % S.pts.length) + '</button>';
   }
+  h = add + '<div class="wrow">' + h + '</div>';
   var box = document.getElementById('wch'); if (box.innerHTML !== h) box.innerHTML = h;
 }
-document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.beam) addBeam(); else if (b.dataset.cr) openAngle(+b.dataset.cr); else if (stage === 'build') openSide(+b.dataset.w); else sideTap(+b.dataset.w); });
+document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.beam) addBeam(); else if (b.dataset.niche) openNiche(nicheWall(), 1); else if (b.dataset.cr) openAngle(+b.dataset.cr); else if (stage === 'build') openSide(+b.dataset.w); else sideTap(+b.dataset.w); });
 onHold(document.getElementById('wch'), '[data-w]', function (b) { if (stage === 'prof') sideHold(+b.dataset.w); else openSide(+b.dataset.w); });
 function sideHold(i) { if (wsel.indexOf(i) < 0) wsel.push(i); draw(); }
 
 /* PDF: сначала показываем, потом отправляем или печатаем */
 function openPdfView() {
   if (!OBJ.ceilings.some(function (c) { return ready(c) && !c.skip; })) { toast('Нет построенных потолков в смете'); return; }
-  var box = document.getElementById('pvPages'); box.innerHTML = '';
-  estimatePages().forEach(function (c, i) { var im = new Image(); im.alt = 'Страница ' + (i + 1); im.src = c.toDataURL('image/jpeg', 0.85); box.appendChild(im); });
-  show('pdfv'); box.scrollTop = 0;
+  var box = document.getElementById('pvPages'), me = PV_RUN = {}; PV_PAGES = null;
+  box.innerHTML = '<p class="np" style="padding:24px;text-align:center">Рисую 3D потолков…</p>';
+  show('pdfv');
+  pdfPics().then(function (pics) {
+    if (PV_RUN !== me) return;   // пока считали, открыли PDF заново
+    PV_PAGES = estimatePages(pics); box.innerHTML = '';
+    PV_PAGES.forEach(function (c, i) { var im = new Image(); im.alt = 'Страница ' + (i + 1); im.src = c.toDataURL('image/jpeg', 0.85); box.appendChild(im); });
+    box.scrollTop = 0;
+  });
 }
 document.getElementById('pvBack').onclick = function () { openOrder('calc'); };
 document.getElementById('pvShare').onclick = function () { sharePdf(); };
@@ -4199,19 +4429,79 @@ function renderObjCeil() {
   }).join('') + '<button class="btn" data-cadd="1" style="margin-top:8px;width:100%">+ Потолок</button>';
 }
 document.getElementById('hNew').onclick = function () { openObjSheet('new'); };
-var catSec = 'shadow';
+/* Каталог: свои карточки (SET.cat) — название, описание, до 3 фото. Пока ничего не правили — карточки по умолчанию из CATALOG.
+   Фото хранятся в IndexedDB этого телефона (в localStorage не влезут), в карточке — только их ключи. */
+var IDB = (function () {
+  var db = null;
+  function open() {
+    return db || (db = new Promise(function (res, rej) {
+      var r = indexedDB.open('zamer-photos', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('p'); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    }));
+  }
+  function tx(mode, f) {
+    return open().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('p', mode), q = f(t.objectStore('p')); t.oncomplete = function () { res(q.result); }; t.onerror = function () { rej(t.error); }; }); });
+  }
+  return { get: function (k) { return tx('readonly', function (o) { return o.get(k); }); }, put: function (k, v) { return tx('readwrite', function (o) { return o.put(v, k); }); }, del: function (k) { return tx('readwrite', function (o) { return o.delete(k); }); } };
+})();
+var catSec = 'pk', catEd = null, PHU = {};   // PHU — ключ фото → адрес картинки
+function catCards() { return SET.cat || CATALOG.map(function (x, i) { return { id: 'c' + i, sec: x[0], name: x[1], desc: x[2], art: x[3], ph: [] }; }); }
+function catOwn() { if (!SET.cat) SET.cat = catCards(); return SET.cat; }
+function catById(id) { return catOwn().filter(function (c) { return c.id === id; })[0]; }
+function phSrc(k) {
+  if (!PHU[k]) { PHU[k] = ''; IDB.get(k).then(function (b) { if (b) { PHU[k] = URL.createObjectURL(b); renderCat(); } }); }
+  return PHU[k];
+}
+function shrink(file) {   // фото с камеры — до 1280 px по большой стороне, JPEG: ~150 КБ вместо 5 МБ
+  return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bm) {
+    var k = Math.min(1, 1280 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.82); });
+  });
+}
 function renderCat() {
   document.getElementById('catTabs').innerHTML = CAT_SEC.map(function (x) { var on = x[0] === catSec; return '<button class="pch' + (on ? ' on' : '') + '" data-cs="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('');
-  document.getElementById('catList').innerHTML = CATALOG.filter(function (x) { return x[0] === catSec; }).map(function (x) {
-    var dots = x[3].split(/,\s*|;\s*/).map(function (c) { var col = /черн/.test(c) ? '#111' : /бел/.test(c) ? '#fff' : '#B8BCC2'; return '<span><i style="background:' + col + '"></i>' + esc(c.replace('черный', 'чёрный')) + '</span>'; }).join('');
-    return '<div class="catc"><div class="ph"><img src="' + esc(x[4]) + '" alt="' + esc(x[1]) + '" loading="lazy" onerror="this.remove()"><em>' + esc(x[6]) + '</em></div>' +
-      '<div class="cb"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small><div class="cdots">' + dots + '</div>' +
-      '<a href="' + esc(x[5]) + '" target="_blank" rel="noopener">Подробнее у производителя ↗</a></div></div>';
+  var sec = CAT_SEC.filter(function (x) { return x[0] === catSec; })[0][1];
+  var h = '<div class="cath"><b>' + sec + '</b><button class="pch" data-cnew="1" aria-label="Добавить позицию в раздел ' + sec + '">＋ Добавить</button></div>';
+  h += catCards().filter(function (c) { return c.sec === catSec; }).map(function (c) {
+    if (c.id === catEd) {
+      var sl = ''; for (var j = 0; j < 3; j++) sl += c.ph[j] ? '<div class="slot"><img src="' + phSrc(c.ph[j]) + '" alt=""><button data-pdel="' + j + '" aria-label="Убрать фото ' + (j + 1) + '">✕</button></div>'
+        : j === c.ph.length ? '<label class="slot add">＋ Фото<input type="file" accept="image/*" data-padd="1" hidden></label>' : '<div class="slot"></div>';
+      return '<div class="catc ed"><div class="phed">' + sl + '</div><div class="cb"><input class="txt" data-cf="name" maxlength="60" placeholder="Название" value="' + esc(c.name) + '">' +
+        '<textarea class="txt" data-cf="desc" rows="3" maxlength="400" placeholder="Описание для заказчика">' + esc(c.desc) + '</textarea>' +
+        '<div class="row2"><button class="btn bad" data-cdel="1">Удалить</button><button class="btn acc" data-cdone="1">Готово</button></div></div></div>';
+    }
+    var ph = c.ph.length ? '<div class="ph phs">' + c.ph.map(function (k) { return '<img src="' + phSrc(k) + '" alt="">'; }).join('') + '</div>' : '<div class="ph">' + catArt(c.art) + '</div>';
+    return '<div class="catc">' + ph + (c.ph.length > 1 ? '<div class="phn">' + c.ph.length + ' фото — листай</div>' : '') +
+      '<div class="cb"><div class="cbt"><b>' + esc(c.name || 'Без названия') + '</b><button class="ib2" data-ced="' + c.id + '" aria-label="Изменить «' + esc(c.name) + '»">✎</button></div><small>' + esc(c.desc) + '</small></div></div>';
   }).join('');
+  document.getElementById('catList').innerHTML = h;
 }
+document.getElementById('catList').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var c = catEd && catById(catEd);
+  if (b.dataset.cnew) { var n = { id: uid(), sec: catSec, name: '', desc: '', art: '', ph: [] }; catOwn().push(n); catEd = n.id; save(); renderCat(); var f = document.querySelector('[data-cf="name"]'); if (f) f.focus(); return; }
+  if (b.dataset.ced) { catEd = b.dataset.ced; return renderCat(); }
+  if (b.dataset.cdone) { catEd = null; return renderCat(); }
+  if (b.dataset.cdel && c) {
+    if (!confirm('Удалить «' + (c.name || 'без названия') + '» из каталога?')) return;
+    c.ph.forEach(function (k) { IDB.del(k); }); SET.cat = catOwn().filter(function (x) { return x !== c; }); catEd = null; save(); return renderCat();
+  }
+  if (b.dataset.pdel != null && c) { IDB.del(c.ph[+b.dataset.pdel]); c.ph.splice(+b.dataset.pdel, 1); save(); return renderCat(); }
+});
+document.getElementById('catList').addEventListener('input', function (e) {
+  var f = e.target.dataset.cf, c = f && catEd && catById(catEd); if (c) { c[f] = e.target.value; save(); }
+});
+document.getElementById('catList').addEventListener('change', function (e) {
+  var c = e.target.dataset.padd && catEd && catById(catEd), file = c && e.target.files[0]; if (!file) return;
+  var k = 'p' + uid();
+  shrink(file).then(function (b) { return IDB.put(k, b); }).then(function () { c.ph.push(k); save(); renderCat(); })
+    .catch(function (er) { toast('Фото не сохранилось: ' + (er && er.message || 'ошибка')); });
+});
 document.getElementById('hCat').onclick = function () { renderCat(); document.getElementById('mCat').classList.remove('off'); };
-document.getElementById('catOk').onclick = function () { document.getElementById('mCat').classList.add('off'); };
-document.getElementById('catTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-cs]'); if (b) { catSec = b.dataset.cs; renderCat(); } });
+document.getElementById('catOk').onclick = function () { catEd = null; document.getElementById('mCat').classList.add('off'); };
+document.getElementById('catTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-cs]'); if (b) { catSec = b.dataset.cs; catEd = null; renderCat(); } });
 
 /* план объекта: каждый потолок — свой чертёж; здесь их расставляют пальцем. OBJ.plan[k] = { x, y, r } — сдвиг в метрах и поворот r×90° */
 var PL = { sel: -1, drag: null, view: null }, PL_GAP = 0.12, PL_SNAP = 0.3;   // зазор под стену, прилипание
@@ -4221,10 +4511,13 @@ function plPts(k) {
 }
 function plBox(P) { var xs = P.map(function (p) { return p.x; }), ys = P.map(function (p) { return p.y; }); return { x1: Math.min.apply(0, xs), x2: Math.max.apply(0, xs), y1: Math.min.apply(0, ys), y2: Math.max.apply(0, ys) }; }
 function plRooms() { return OBJ.ceilings.map(function (c, k) { return ready(c) ? k : -1; }).filter(function (k) { return k >= 0; }); }
-function openPlan() {
-  var ks = plRooms(); if (!ks.length) return toast('План появится, когда построен хотя бы один потолок');
+function planInit(ks) {   // комнаты без места на плане — в ряд правее
   OBJ.plan = OBJ.plan || {}; var x0 = 0;
   ks.forEach(function (k) { if (!OBJ.plan[k]) { OBJ.plan[k] = { x: 0, y: 0, r: 0 }; var b = plBox(plPts(k)); OBJ.plan[k].x = x0 - b.x1; OBJ.plan[k].y = -b.y1; } x0 = plBox(plPts(k)).x2 + 0.5; });
+}
+function openPlan() {
+  var ks = plRooms(); if (!ks.length) return toast('План появится, когда построен хотя бы один потолок');
+  planInit(ks);
   PL.sel = -1; PL.view = null; document.getElementById('mPlan').classList.remove('off'); drawPlan();
 }
 function drawPlan() {
@@ -4233,8 +4526,13 @@ function drawPlan() {
   ks.forEach(function (k) { all = all.concat(plPts(k)); });
   if (!PL.view) { var b = plBox(all), z = Math.min((w - 40) / (b.x2 - b.x1 || 1), (h - 40) / (b.y2 - b.y1 || 1)); PL.view = { z: z, ox: (w - (b.x2 - b.x1) * z) / 2 - b.x1 * z, oy: (h - (b.y2 - b.y1) * z) / 2 - b.y1 * z }; }
   var V = PL.view, S2 = function (p) { return { x: p.x * V.z + V.ox, y: p.y * V.z + V.oy }; };
+  var st = V.z > 70 ? 0.5 : V.z > 18 ? 1 : 5;   // клетка, м: мелкий план — крупнее
+  c.lineWidth = 1; c.strokeStyle = 'rgba(233,238,244,0.07)'; c.beginPath();
+  for (var gx = Math.ceil(-V.ox / V.z / st) * st; gx * V.z + V.ox < w; gx += st) { c.moveTo(Math.round(gx * V.z + V.ox) + 0.5, 0); c.lineTo(Math.round(gx * V.z + V.ox) + 0.5, h); }
+  for (var gy = Math.ceil(-V.oy / V.z / st) * st; gy * V.z + V.oy < h; gy += st) { c.moveTo(0, Math.round(gy * V.z + V.oy) + 0.5); c.lineTo(w, Math.round(gy * V.z + V.oy) + 0.5); }
+  c.stroke();
   ks.forEach(function (k) {
-    var P = plPts(k).map(S2), cc = OBJ.ceilings[k], q = OBJ.plan[k], f = CALC.ceilingTotals(cc).fact; tot += f;
+    var P = plPts(k).map(S2), cc = OBJ.ceilings[k], q = OBJ.plan[k], f = CALC.clothArea(cc); tot += f;
     c.beginPath(); P.forEach(function (p, i) { i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); }); c.closePath();
     c.fillStyle = k === PL.sel ? 'rgba(242,140,78,0.16)' : 'rgba(143,180,232,0.08)'; c.fill(); c.lineWidth = 2; c.strokeStyle = k === PL.sel ? '#F28C4E' : '#8FB4E8'; c.stroke();
     var tr = function (p) { var x = p.x, y = p.y; for (var i = 0; i < q.r % 4; i++) { var t = x; x = -y; y = t; } return S2({ x: x + q.x, y: y + q.y }); };
@@ -4245,7 +4543,7 @@ function drawPlan() {
     var m = S2({ x: (plBox(plPts(k)).x1 + plBox(plPts(k)).x2) / 2, y: (plBox(plPts(k)).y1 + plBox(plPts(k)).y2) / 2 });
     c.fillStyle = '#E9EEF4'; c.font = '700 12px Inter,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(cc.name, m.x, m.y - 2); c.font = '11px Inter,system-ui,sans-serif'; c.fillStyle = '#98A2AF'; c.fillText(f.toFixed(2) + ' м²', m.x, m.y + 13);
   });
-  document.getElementById('plSub').textContent = VIEW ? 'Всего ' + tot.toFixed(2) + ' м². Тапни комнату — откроется её 3D. Двумя пальцами — ближе и дальше.' : 'Комнат: ' + ks.length + ', всего ' + tot.toFixed(2) + ' м². Тяни комнату — прилипнет к соседней; тап — выбрать, «Повернуть» — на 90°.';
+  document.getElementById('plSub').textContent = (VIEW ? 'Всего ' + tot.toFixed(2) + ' м². Тапни комнату — откроется её 3D.' : 'Комнат: ' + ks.length + ', всего ' + tot.toFixed(2) + ' м². Тяни комнату — прилипнет к соседней; тап — выбрать, «Повернуть» — на 90°.') + ' Двумя пальцами — ближе и дальше. Клетка — ' + String(st).replace('.', ',') + ' м.';
 }
 function plHit(sx, sy) {
   var V = PL.view, p = { x: (sx - V.ox) / V.z, y: (sy - V.oy) / V.z }, ks = plRooms();
@@ -4275,21 +4573,26 @@ function plSnap(k) {   // край комнаты рядом с краем со�
     t.x = e.clientX; t.y = e.clientY;
   }
   function vUp(e) {
-    var t = T[e.pointerId]; delete T[e.pointerId]; if (!t || moved || Object.keys(T).length) return;
+    var t = T[e.pointerId]; delete T[e.pointerId]; if (!VIEW || !t || moved || Object.keys(T).length) return;
     var r = cv.getBoundingClientRect(), k = plHit(e.clientX - r.left, e.clientY - r.top);
     if (k >= 0) { document.getElementById('mPlan').classList.add('off'); switchCeil(k, 'd3'); }
   }
-  cv.addEventListener('pointercancel', function (e) { delete T[e.pointerId]; });
-  cv.addEventListener('wheel', function (e) { if (!VIEW) return; e.preventDefault(); var r = cv.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  cv.addEventListener('pointercancel', function (e) { delete T[e.pointerId]; drop(); });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); var r = cv.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  function drop() { if (PL.drag) { plSnap(PL.drag.k); PL.drag = null; save(); drawPlan(); } }
   cv.addEventListener('pointerdown', function (e) {
-    if (VIEW) return vDown(e);
+    vDown(e); if (VIEW) return;
+    if (Object.keys(T).length > 1) return drop();   // второй палец — масштаб, комнату отпускаем
     var r = cv.getBoundingClientRect(), k = plHit(e.clientX - r.left, e.clientY - r.top);
     PL.sel = k;
-    if (k >= 0) { PL.drag = { k: k, sx: e.clientX, sy: e.clientY, x: OBJ.plan[k].x, y: OBJ.plan[k].y }; cv.setPointerCapture(e.pointerId); }
+    if (k >= 0) PL.drag = { k: k, sx: e.clientX, sy: e.clientY, x: OBJ.plan[k].x, y: OBJ.plan[k].y };
     drawPlan();
   });
-  cv.addEventListener('pointermove', function (e) { if (VIEW) return vMove(e); var d = PL.drag; if (!d) return; OBJ.plan[d.k].x = d.x + (e.clientX - d.sx) / PL.view.z; OBJ.plan[d.k].y = d.y + (e.clientY - d.sy) / PL.view.z; drawPlan(); });
-  cv.addEventListener('pointerup', function (e) { if (VIEW) return vUp(e); if (PL.drag) { plSnap(PL.drag.k); PL.drag = null; save(); drawPlan(); } });
+  cv.addEventListener('pointermove', function (e) {
+    var d = PL.drag; if (VIEW || !d) return vMove(e);
+    OBJ.plan[d.k].x = d.x + (e.clientX - d.sx) / PL.view.z; OBJ.plan[d.k].y = d.y + (e.clientY - d.sy) / PL.view.z; drawPlan();
+  });
+  cv.addEventListener('pointerup', function (e) { vUp(e); drop(); });
 })();
 document.getElementById('plRot').onclick = function () {
   if (PL.sel < 0) return toast('Сначала тапни комнату');
@@ -4487,10 +4790,9 @@ document.getElementById('tClearD').onclick = function () {
     if (!(S.tapes || []).length) { toast('Замеров рулеткой нет'); return; }
     push(); var nT = S.tapes.length; S.tapes = []; draw(); toast('Убрано замеров: ' + nT + '. «Отменить» вернёт'); return;
   }
-  var free = S.diags.filter(function (d) { return !(d.len > 0); }).length;
-  if (!free) { toast(S.diags.length ? 'Остались только замеренные — их убирай тапом по цифре' : 'Диагоналей нет'); return; }
-  push(); S.diags = S.diags.filter(function (d) { return d.len > 0; }); draw();
-  toast('Убрано диагоналей: ' + free + '. Замеренные оставлены.');
+  if (!S.diags.length) { toast('Диагоналей нет'); return; }
+  push(); var nD = S.diags.length; S.diags = []; save(); draw();
+  toast('Убрано диагоналей: ' + nD + '. «Отменить» вернёт');
 };
 document.getElementById('warn').onclick = function () { push(); relax(); draw(); toast('Чертёж пересчитан по замерам'); };
 
@@ -5451,6 +5753,15 @@ var V3D = (function () {
     cvs.width = z[0]; cvs.height = z[1]; tw = spin = null; paint(z[0], z[1]);
     return new Promise(function (ok) { cvs.toBlob(function (f) { ok(f && { blob: f, size: z.join('x') }); }, 'image/jpeg', 0.92); wake(); });
   }
+  /* кадр комнаты для PDF: ракурс по имени (нет такого — первый другой), w×h — размер картинки; на экране ничего не меняется */
+  function still(r, o, w, h, name) {
+    if (!gl || gl.isContextLost()) return Promise.resolve(null);
+    live = false; R = room(r); opt = o; makeViews(); build();
+    var v = views.filter(function (x) { return x.name === name; })[0] || views.filter(function (x) { return x.name !== 'Снизу вверх'; })[0] || views[0];
+    if (!scene || !v) return Promise.resolve(null);
+    vi = views.indexOf(v); go(v); cvs.width = w; cvs.height = h; tw = spin = null; paint(w, h);
+    return new Promise(function (ok) { cvs.toBlob(function (b) { ok(b && { blob: b, name: v.name }); }, 'image/jpeg', 0.88); });
+  }
   function frame(now) {
     raf = 0; if (!live || !gl || !scene || gl.isContextLost()) return;
     var more = false;
@@ -5570,7 +5881,7 @@ var V3D = (function () {
   }
   return { init: init, open: open, stop: function () { live = false; }, CEIL: CEIL, WALL: WALL, FLOOR: FLOOR, doorWall: function (r) { return doorWall(room(r)); }, lite: function () { return lite; }, onMove: function (f) { onMove = f; }, cam: cam,
            next: function () { vi = (vi + 1) % views.length; go(views[vi], 800); return views[vi].name; },
-           wake: wake, shot: shot, test: { shotSize: shotSize, tri: tri, area2: area2, room: room, sees: sees, sources: sources, bake: bake, inside: inside, doorOf: doorOf, stand: function (r, x, z) { R = r; return stand(x, z); } } };
+           wake: wake, shot: shot, still: still, test: { shotSize: shotSize, tri: tri, area2: area2, room: room, sees: sees, sources: sources, bake: bake, inside: inside, doorOf: doorOf, stand: function (r, x, z) { R = r; return stand(x, z); } } };
 })();
 /* V3D-END */
 
@@ -5627,7 +5938,7 @@ function v3Room() {
   }) };
 }
 function v3HasLight() { return S.lights.some(function (l) { return /^(spot|lamp|bra|line|track)$/.test(l.kind); }) || v3Room().glow.some(Boolean); }
-/* ссылка заказчику: план и потолки сжаты (тот же код, что был в #v=…) и лежат записью в базе «Замера» (view_links), в адресе — только #s=номер.
+/* ссылка заказчику (страница v/, см. view.js): план и потолки сжаты (тот же код, что был в #v=…) и лежат записью в базе «Замера» (view_links), в адресе — только #s=номер.
    Телефона, адреса, цен и заметок в ней нет. Нет связи с базой — отдаём длинную ссылку #v=…, она открывается без сервера.
    shortcut: ссылку нельзя отозвать; понадобится — удалять запись в view_links */
 var VIEW = false;
@@ -5640,41 +5951,37 @@ function ownWork() { var d = load(K_DB); return !!(d && Array.isArray(d.objs) &&
 function b64u(buf) { var a = new Uint8Array(buf), t = ''; for (var i = 0; i < a.length; i++) t += String.fromCharCode(a[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function unb64u(x) { var b = atob(x.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 function pipeZ(data, stream) { return new Response(new Blob([data]).stream().pipeThrough(stream)); }
-document.getElementById('v3Link').onclick = function () {
+/* ссылка заказчику на страницу v/: cs — потолки; окно с Telegram — на компьютере системное «Поделиться» его не предлагает */
+var SHR = null;
+function shareView(cs, sub) {
   if (!window.CompressionStream) return toast('Этот браузер не умеет делать ссылку — обнови его');
   var c = [], pl = [];
-  OBJ.ceilings.forEach(function (x, k) { if (!ready(x)) return; var y = JSON.parse(JSON.stringify(x)), d0 = newCeiling(''); delete y.note;
+  cs.forEach(function (x) { var y = JSON.parse(JSON.stringify(x)), d0 = newCeiling(''); delete y.note;
     Object.keys(d0).forEach(function (q) { if (q !== 'name' && JSON.stringify(y[q]) === JSON.stringify(d0[q])) delete y[q]; });   // умолчания вернёт fixObj
-    c.push(y); pl.push(OBJ.plan && OBJ.plan[k] || null); });
+    c.push(y); pl.push(OBJ.plan && OBJ.plan[OBJ.ceilings.indexOf(x)] || null); });
+  SHR = null; el('shrSub').textContent = sub; el('shrUrl').value = 'Делаю ссылку…'; el('mShare').classList.remove('off');
   // числа до мм: ссылка короче, мессенджеры её не ломают
   pipeZ(JSON.stringify({ z: 1, c: c, p: pl.every(Boolean) && pl.length > 1 ? pl : null }, function (k, v) { return typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; }), new CompressionStream('deflate-raw')).arrayBuffer().then(function (b) {
-    var base = location.href.split('#')[0].split('?')[0], code = b64u(b);
+    var base = new URL('../v/', location.href).href, code = b64u(b);
     return linkRpc('put_link', { d: code }).then(function (k) { return base + '#s=' + k; }, function () { return base + '#v=' + code; });
-  }).then(function (url) {
-    if (navigator.share) return navigator.share({ title: '3D потолка', url: url }).catch(function () {});
-    return navigator.clipboard.writeText(url).then(function () { toast('Ссылка скопирована — отправь заказчику'); });
-  }).catch(function (e) { toast('Не получилось: ' + e.message); });
+  }).then(function (url) { SHR = url; el('shrUrl').value = url; }, function (e) { el('shrUrl').value = 'Не получилось: ' + e.message; });
+}
+el('v3Link').onclick = function () { shareView([S], 'Только этот потолок — «' + S.name + '»: 3D и свет.'); };
+el('shrTg').onclick = function () { if (SHR) window.open('https://t.me/share/url?url=' + encodeURIComponent(SHR) + '&text=' + encodeURIComponent('Ваш потолок в 3D'), '_blank', 'noopener'); };
+el('shrCopy').onclick = function () {
+  if (!SHR) return; el('shrUrl').select();
+  (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(SHR) : Promise.reject()).catch(function () { document.execCommand('copy'); }).then(function () { toast('Ссылка скопирована — вставь в чат'); });
 };
-function openView(code) {
-  var mine = ownWork(); VIEW = true; save = function () {}; document.body.classList.add('view'); v3tab = 'light'; p3mini = false;
-  var bad = function () { localStorage.removeItem('z3:view'); DB.objs = []; goHome(); toast('Ссылка повреждена — попроси прислать заново'); };
-  if (!window.DecompressionStream) return bad();
-  try { var raw = unb64u(code); } catch (e) { return bad(); }
-  pipeZ(raw, new DecompressionStream('deflate-raw')).text().then(function (t) {
-    var d = JSON.parse(t);
-    if (!d || d.z !== 1 || !Array.isArray(d.c) || !d.c.length || !okCeils({ ceilings: d.c })) return bad();
-    d.c.forEach(function (c) { c.lights = c.lights.filter(function (l) { return l && LIGHTS[l.kind]; }); });
-    var o = fixObj({ id: 'view', created: Date.now(), client: {}, ceilings: d.c, ci: 0, stage: 'ceil', est: { qty: {}, price: {}, extra: [] }, rate: null });
-    var okP = Array.isArray(d.p) && d.p.length === d.c.length && d.p.every(function (q) { return q && isFinite(q.x) && isFinite(q.y); });
-    if (okP) o.plan = d.p.map(function (q) { return { x: +q.x, y: +q.y, r: (q.r | 0) & 3 }; });
-    if (!mine) localStorage.setItem('z3:view', code);   // телефон заказчика: зашёл на сайт снова — опять его 3D, не приложение
-    DB.objs = [o]; openObj('view'); switchCeil(0, 'd3');
-    if (okP) { document.getElementById('v3Plan').hidden = false; openPlan(); }
-  }).catch(bad);
+el('shrMore').hidden = !navigator.share;
+el('shrMore').onclick = function () { if (SHR) navigator.share({ title: 'Ваш потолок в 3D', url: SHR }).catch(function () {}); };
+el('shrX').onclick = function () { el('mShare').classList.add('off'); };
+el('mShare').addEventListener('click', function (e) { if (e.target === this) this.classList.add('off'); });
+function v3Ready() {
+  if (v3ok === null) { try { v3ok = V3D.init(document.getElementById('cv3'), document.getElementById('mini3')); } catch (e) { v3ok = false; console.error(e); } }
+  return v3ok;
 }
 function v3Open(fresh) {
-  if (v3ok === null) { try { v3ok = V3D.init(document.getElementById('cv3'), document.getElementById('mini3')); } catch (e) { v3ok = false; console.error(e); } }
-  document.getElementById('no3').hidden = v3ok;
+  document.getElementById('no3').hidden = v3Ready();
   if (!v3ok) return;
   var o = v3(); if (!v3HasLight()) o = Object.assign({}, o, { on: false });   // света нет — показываем днём
   renderPal3(); V3D.open(v3Room(), o, fresh);
@@ -5832,18 +6139,13 @@ function realGo() {
   });
 }
 function realSend() {
-  var me = RL, fd = new FormData(), ab = new AbortController(), tick, stop, lock;
+  var me = RL, ab = new AbortController(), tick, stop, lock;
   me.msg = '';
   if (!AI_URL) { me.st = 'off'; return realView(); }
   if (!SET.aiPass) { me.st = 'pass'; return realView(); }
-  fd.append('image', me.src, 'room.jpg'); fd.append('size', me.size); fd.append('facts', me.facts); fd.append('pass', SET.aiPass);
   me.st = 'work'; me.t0 = Date.now(); me.seen = false; tick = setInterval(realTick, 1000); stop = setTimeout(function () { ab.abort(); }, 170000); realView();
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (me.st === 'work') lock = l; else l.release(); }, function () {});   // экран погаснет — оплаченное фото потеряется
-  fetch(AI_URL, { method: 'POST', body: fd, signal: ab.signal }).then(function (r) {
-    if (r.ok) return r.blob();
-    return r.json().catch(function () { return {}; }).then(function (j) { throw Object.assign(new Error(j.error || 'Сервер ответил ошибкой ' + r.status), { code: r.status }); });
-  }).then(function (b) {
-    if (!/^image\//.test(b.type)) throw new Error('Вместо фото пришло что-то другое');
+  aiReq(me.src, me.size, me.facts, ab.signal).then(function (b) {
     if (me.outU) URL.revokeObjectURL(me.outU);
     me.out = b; me.outU = URL.createObjectURL(b); me.side = 'out'; me.st = 'done';
   }).catch(function (e) {
@@ -5852,6 +6154,16 @@ function realSend() {
   }).then(function () {
     clearInterval(tick); clearTimeout(stop); if (lock) lock.release(); realView();
     if (el('mReal').classList.contains('off')) toast(me.st === 'done' ? 'Фото готово — нажми кнопку внизу справа' : 'Фото не получилось'); else me.seen = true;
+  });
+}
+function aiReq(img, size, facts, signal) {   // кадр 3D → фото от ИИ (blob)
+  var fd = new FormData(); fd.append('image', img, 'room.jpg'); fd.append('size', size); fd.append('facts', facts); fd.append('pass', SET.aiPass);
+  return fetch(AI_URL, { method: 'POST', body: fd, signal: signal }).then(function (r) {
+    if (r.ok) return r.blob();
+    return r.json().catch(function () { return {}; }).then(function (j) { throw Object.assign(new Error(j.error || 'Сервер ответил ошибкой ' + r.status), { code: r.status }); });
+  }).then(function (b) {
+    if (!/^image\//.test(b.type)) throw new Error('Вместо фото пришло что-то другое');
+    return b;
   });
 }
 function realTick() {
@@ -5895,12 +6207,6 @@ el('mReal').addEventListener('click', function (e) {
 /* Кнопка «Назад» на Android: шаг назад внутри приложения, а не выход из него */
 function goBack() {   // false — уже некуда
   var id = function (x) { return document.getElementById(x); }, v = [].slice.call(document.querySelectorAll('.veil:not(.off)')).pop();
-  if (VIEW) {   // заказчик: из 3D — на план, с плана — вон с сайта; в само приложение не попасть
-    if (v) { if (v.id === 'mPlan') return false; v.classList.add('off'); return true; }
-    if (id('v3Full').classList.contains('on')) { id('v3Full').click(); return true; }
-    if (OBJ && OBJ.plan && !id('v3Plan').hidden) { openPlan(); return true; }
-    return false;
-  }
   var b = v ? id({ mGrid: 'gCancel', mObj: 'oCancel', mPipe: 'pCancel', mPrice: 'prDone', mMe: 'meDone' }[v.id]) || v
     : !id('pdfv').hidden ? id('pvBack') : !id('work').hidden ? id(id('v3Full').classList.contains('on') ? 'v3Full' : 'bHome') : !id('order').hidden ? id('oBack') : null;
   if (b) b.click();
@@ -5915,10 +6221,8 @@ if (/Android/.test(navigator.userAgent)) {
 window.addEventListener('resize', function () { resize(); if (autoFit && S && S.closed && !mode) fit(); });
 syncEye();
 (function () {
-  var hv = /^#v=([\w-]+)$/.exec(location.hash), kept = !ownWork() && localStorage.getItem('z3:view');
-  var hs = /^#s=([\w-]{4,20})$/.exec(location.hash);
-  if (hs) { VIEW = true; document.body.classList.add('view'); return linkRpc('get_link', { k: hs[1] }).then(function (c) { openView(c || '!'); }, function () { openView(kept || '!'); if (!kept) toast('Нет интернета — открой ссылку, когда появится связь'); }); }
-  if (hv) return openView(hv[1]); if (kept) return openView(kept);
+  var hl = /^#[sv]=[\w-]+$/.test(location.hash);   // старые ссылки вели сюда; заказчик, зашедший без ссылки, — к своему 3D
+  if (hl || (!ownWork() && localStorage.getItem('z3:view'))) return location.replace('../v/' + (hl ? location.hash : ''));
   var q = new URLSearchParams(location.search).get('screen');
   if (!q) { if (DB.objs.some(function (o) { return o.id === DB.cur; })) openObj(DB.cur); else goHome(); return; }
   save = function () {};   // витрина: только показываем
