@@ -137,6 +137,7 @@ details h4{margin:12px 0 4px;font-size:12px;color:var(--dim);font-weight:600}
 .ceils .pch i{font-style:normal;color:#6FD49A}
 .lbl{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dim)}
 .inrow2{display:flex;gap:8px}
+.card.lic{display:block;width:100%;text-align:left;color:var(--text);font:inherit;padding:12px 14px;border-color:rgba(242,140,78,.45)}.card.lic b{color:#F69A61}
 textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:vertical;font:inherit;line-height:1.4}
 .inrow2 .txt{flex:1;min-width:0}
 .obj{width:100%;text-align:left;display:block;font:inherit;color:inherit;cursor:pointer}
@@ -384,6 +385,7 @@ body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
   <div class="scroll">
     <button class="card prof" id="hMe"><span class="ava" id="hAva">З</span><span class="pn"><b id="hName">Профиль</b><small id="hSub"></small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
     <label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="hSearch" placeholder="Поиск заказов" autocomplete="off" aria-label="Поиск заказов"></label>
+    <button class="card lic" id="hLic" hidden></button>
     <div id="hList" style="display:flex;flex-direction:column;gap:12px"></div>
   </div>
   <button class="fab" id="hNew">＋ Создать заказ</button>
@@ -707,7 +709,11 @@ body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
     <p>Заказы хранятся только на этом устройстве. Копия нужна, чтобы их не потерять и чтобы перенести на другой телефон или компьютер.</p>
     <div class="row2"><button class="btn" id="bkSave">Сохранить копию</button><button class="btn" id="bkLoad">Загрузить копию или объект</button></div>
     <input type="file" id="bkFile" hidden>
-    <p>Версия f357a3094f</p>
+    <h3>Подписка</h3>
+    <p id="licSt"></p>
+    <div class="inrow2"><input class="txt" id="licKey" maxlength="20" placeholder="ZAM-XXXX-XXXX" autocapitalize="characters" autocomplete="off" aria-label="Ключ подписки"><button class="btn" id="licGo">Активировать</button></div>
+    <p id="licHow"></p>
+    <p>Версия 338a68575b</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -840,6 +846,7 @@ var PRICE_ITEMS = [
   ['lvl',         'Второй уровень', 'м', 0],
   ['div',         'Теневой разделитель', 'м', 0],
   ['brk',         'Обрыв ниши', 'м', 5],
+  ['wpf',         'Профиль на шкаф (корона)', 'м', 0],
   ['ac',          'Кондиционер потолочный', 'шт', 0],
   ['diff',        'Диффузор круглый или квадратный', 'шт', 0],
   ['diffRect',    'Диффузор прямоугольный', 'шт', 0],
@@ -1154,7 +1161,7 @@ var CALC = (function () {
       var N = [], deg = [], q = lights[ch.idx[0]], left = ch.idx.slice(), at;
       function node(x, y) { for (var i = 0; i < N.length; i++) if (Math.hypot(N[i].x - x, N[i].y - y) < 1e-3) return i; N.push({ x: x, y: y }); deg.push(0); return N.length - 1; }
       var E = {}; ch.idx.forEach(function (k) { var l = lights[k]; E[k] = [node(l.x, l.y), node(l.x2, l.y2)]; deg[E[k][0]]++; deg[E[k][1]]++; });
-      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.up = !!q.up; ch.fl = !!q.fl;
+      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.wd = Number(q.wd) || 0; ch.up = !!q.up; ch.fl = !!q.fl;
       at = deg.indexOf(1); ch.closed = at < 0; if (at < 0) at = E[left[0]][0];
       ch.pts = [N[at]]; ch.seg = []; ch.rev = [];
       for (;;) {
@@ -1302,8 +1309,8 @@ var CALC = (function () {
       if (ck && !rnd[ci]) corner[ck] = (corner[ck] || 0) + 1;
     }
     var billed = rects.reduce(function (a, r) { return a + r.area; }, 0);
-    var lights = c.lights || [], gear = {}, box = {}, pipes = {}, ex = {}, spot = 0, lamp = 0, bra = 0, line = 0, track = 0, edge = { lvl: 0, div: 0, brk: 0, beam: 0 };
-    zn.lines.forEach(function (l) { edge[l.kind] += l.len; });
+    var lights = c.lights || [], gear = {}, box = {}, pipes = {}, ex = {}, spot = 0, lamp = 0, bra = 0, line = 0, track = 0, edge = { lvl: 0, div: 0, brk: 0, beam: 0, wpf: 0 };
+    zn.lines.forEach(function (l) { edge[l.wd ? 'wpf' : l.kind] += l.len; });   // обрыв со шкафом — профиль на корону шкафа
     lights.forEach(function (l) {
       var d = LIGHTS[l.kind]; if (!d) return;
       function x(k, v) { ex[k] = (ex[k] || 0) + v; }
@@ -1321,7 +1328,7 @@ var CALC = (function () {
     var pk = 0, pkBy = {};   // гардины по видам: ПК-14, двухрядная… — вид пишет замерщик
     (c.pk || []).forEach(function (q) { var L = Number(q.len) || 0, nm = q.name || 'Гардина'; pk += L; pkBy[nm] = (pkBy[nm] || 0) + L; });
     return { fact: fact, rects: rects, billed: billed, waste: Math.max(0, billed - fact), per: per, prof: prof, corner: corner, pk: pk, pkBy: pkBy,
-             spot: spot, lamp: lamp, bra: bra, line: line, track: track, lvl: edge.lvl, div: edge.div, brk: edge.brk, gear: gear, box: box, pipes: pipes, ex: ex, bad: closed && selfIntersects(pts) };
+             spot: spot, lamp: lamp, bra: bra, line: line, track: track, lvl: edge.lvl, div: edge.div, brk: edge.brk, wpf: edge.wpf, gear: gear, box: box, pipes: pipes, ex: ex, bad: closed && selfIntersects(pts) };
   }
   function cornerKind(t) {   // 'cornerFloat' | 'cornerShadow' | ''
     var p = t && PROFILES[t]; if (!p) return '';
@@ -1329,13 +1336,13 @@ var CALC = (function () {
     return t === 'shadow' || t === 'shadowAl' || t === 'contour' || (p.custom && /тенев|контур/i.test(p.name)) ? 'cornerShadow' : '';
   }
   function objectTotals(cs) {
-    var t = { canvas: 0, canvasWaste: 0, wasteFree: 0, fact: 0, per: 0, prof: {}, corner: {}, pipes: {}, ex: {}, pk: 0, pkBy: {}, spot: 0, lamp: 0, bra: 0, line: 0, track: 0, lvl: 0, div: 0, brk: 0, gear: {}, box: {}, rooms: [] };
+    var t = { canvas: 0, canvasWaste: 0, wasteFree: 0, fact: 0, per: 0, prof: {}, corner: {}, pipes: {}, ex: {}, pk: 0, pkBy: {}, spot: 0, lamp: 0, bra: 0, line: 0, track: 0, lvl: 0, div: 0, brk: 0, wpf: 0, gear: {}, box: {}, rooms: [] };
     cs.forEach(function (c, i) {
       var r = ceilingTotals(c);
       if (c.waste) t.canvasWaste += r.billed; else { t.canvas += r.billed; t.wasteFree += r.waste; }
       t.fact += r.fact;
       Object.keys(r.prof).forEach(function (k) { t.prof[k] = (t.prof[k] || 0) + r.prof[k]; });
-      ['per', 'pk', 'spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk'].forEach(function (k) { t[k] += r[k]; });
+      ['per', 'pk', 'spot', 'lamp', 'bra', 'line', 'track', 'lvl', 'div', 'brk', 'wpf'].forEach(function (k) { t[k] += r[k]; });
       Object.keys(r.pkBy).forEach(function (k) { t.pkBy[k] = (t.pkBy[k] || 0) + r.pkBy[k]; });
       ['gear', 'box', 'corner', 'pipes', 'ex'].forEach(function (g) { Object.keys(r[g]).forEach(function (k) { t[g][k] = (t[g][k] || 0) + r[g][k]; }); });
       t.rooms.push({ i: i, name: c.name, waste: !!c.waste, t: r });
@@ -1361,7 +1368,7 @@ var CALC = (function () {
     Object.keys(t.pkBy || {}).forEach(function (nm) { add('pk:' + nm, t.pkBy[nm], 'м', 'pk14'); });
     add('spot', t.spot, 'шт'); add('lamp', t.lamp, 'шт'); add('bra', t.bra, 'шт');
     add('line', t.line, 'м'); add('track', t.track, 'м');
-    add('lvl', t.lvl, 'м'); add('div', t.div, 'м'); add('brk', t.brk, 'м');
+    add('lvl', t.lvl, 'м'); add('div', t.div, 'м'); add('brk', t.brk, 'м'); add('wpf', t.wpf, 'м');
     Object.keys(t.box).forEach(function (k) { add(k, t.box[k], 'шт', boxPrice(k)); });
     Object.keys(t.gear).forEach(function (k) { add('hole:' + k, t.gear[k], 'шт', 'hole'); });
     Object.keys(t.pipes || {}).forEach(function (k) { add(k, t.pipes[k], 'шт', 'pipe'); });
@@ -2274,7 +2281,7 @@ function edgeOffsets(l) {   // до ближних стен: островок �
 function zoneTag(z) {
   var bp = z.beam && z.line.path, bh = bp && (bp.length - 1) >> 1, rp = !z.beam && roomiest(z.pts);
   if (rp && !CALC.within(z.pts, rp)) return;   // узкая полоса ниши: подписи негде встать, штриховка и так видна
-  var s = toS(z.beam && z.line.faces ? { x: (bp[bh].x + bp[bh + 1].x) / 2, y: (bp[bh].y + bp[bh + 1].y) / 2 } : rp || roomiest(z.pts)), t = z.beam ? 'Ригель ' + (z.line.faces ? Math.round(z.line.w * 100) + '×' : '−') + Math.round(z.line.h * 100) : z.void ? 'Без полотна' : (z.dy > 0 ? '+' : z.dy < 0 ? '−' : '') + Math.round(Math.abs(z.dy) * 100) + ' см';
+  var s = toS(z.beam && z.line.faces ? { x: (bp[bh].x + bp[bh + 1].x) / 2, y: (bp[bh].y + bp[bh + 1].y) / 2 } : rp || roomiest(z.pts)), t = z.beam ? 'Ригель ' + (z.line.faces ? Math.round(z.line.w * 100) + '×' : '−') + Math.round(z.line.h * 100) : z.void ? (z.line.wd ? 'Шкаф · корона ' + z.line.wd : 'Без полотна') : (z.dy > 0 ? '+' : z.dy < 0 ? '−' : '') + Math.round(Math.abs(z.dy) * 100) + ' см';
   g.font = '700 11px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   var q = z.pts.map(toS), xs = q.map(function (p) { return p.x; }), ys = q.map(function (p) { return p.y; }), w = Math.max.apply(0, xs) - Math.min.apply(0, xs), h = Math.max.apply(0, ys) - Math.min.apply(0, ys);
   g.save(); g.translate(s.x, s.y); if (w < g.measureText(t).width && h > w) g.rotate(-Math.PI / 2);
@@ -3112,7 +3119,7 @@ document.getElementById('mSh').addEventListener('mousedown', function (e) { if (
 document.getElementById('shModes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && SH) SH.again(b.dataset.m); });
 document.getElementById('shQuick').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
-  if (SH && SH.kind === 'niche') return openNiche(+b.dataset.q, SH.sh, document.getElementById('shIn').value);
+  if (SH && SH.kind === 'niche') return openNiche(+b.dataset.q, SH.sh, document.getElementById('shIn').value, SH.wd);
   document.getElementById('shIn').value = b.dataset.q; applySheet();
 });
 /* Размер по остальным сторонам: при прямых углах стены «туда» и «обратно» в сумме равны. null — сказать нельзя */
@@ -3170,8 +3177,9 @@ function applySheet() {
   if (!SH) return;
   var v = num(document.getElementById('shIn').value), i = SH.i, k = SH.kind;
   if (k === 'niche') {
-    if (!(v >= 1 && v <= 300)) return shErr('Отступ — от 1 до 300 см');
-    nicheCm = v; if (!placeNiche(i, SH.sh, v / 100)) return shErr('Так ниша не встаёт: попробуй другую стену, форму или отступ поменьше');
+    if (!(v >= 1 && v <= 300)) return shErr((SH.wd ? 'Глубина' : 'Отступ') + ' — от 1 до 300 см');
+    if (SH.wd) wardCm = v; else nicheCm = v;
+    if (!placeNiche(i, SH.sh, v / 100, SH.wd)) return shErr(SH.wd ? 'Так шкаф не встаёт: попробуй другую стену, форму или глубину поменьше' : 'Так ниша не встаёт: попробуй другую стену, форму или отступ поменьше');
     closeSheet(); return;
   }
   if (k === 'angle') {
@@ -3426,7 +3434,7 @@ function renderEdge() {
   if (ch.kind === 'beam') return renderBeam(ch, z);
   id('lShape').hidden = !lvl; id('lSizes').hidden = id('lErr').hidden = true; id('lDim').hidden = ch.bad; id('lClose').textContent = 'Готово';
   if (lvl) id('lShape').innerHTML = [['', 'Ниже потолка'], ['1', 'Выше потолка']].map(function (q) { return '<button class="' + (ch.up === !!q[0] ? 'on' : '') + '" data-up="' + q[0] + '" aria-pressed="' + (ch.up === !!q[0]) + '">' + q[1] + '</button>'; }).join('');
-  id('lAL').hidden = div; id('lBL').hidden = ch.pts.length < 3; id('lRot').hidden = div || ch.closed || !ch.ok;
+  id('lAL').hidden = div || !!ch.wd; id('lBL').hidden = ch.pts.length < 3; id('lRot').hidden = div || ch.closed || !ch.ok;
   id('lAT').textContent = lvl ? 'Перепад, см' : 'До базового, см'; id('lBT').textContent = 'Радиус углов, см'; id('lRot').textContent = 'Другая сторона';
   if (id('lAL').hidden && id('lBL').hidden && id('lRot').hidden) id('lDim').hidden = true;
   [['lA', ch.h], ['lB', ch.r]].forEach(function (q) { if (document.activeElement !== id(q[0])) id(q[0]).value = String(Math.round(q[1] * 1000) / 10); });
@@ -3450,22 +3458,23 @@ function renderBeam(ch, z) {
     (off.length ? (off[1] ? 'До ' + to(off[1].b) + ' ' + fmt(off[1].len) + ' м. ' : '') + 'Ниже — расстояние от ' + to(off[0].b) + ' до ригеля.' : '') + ' Профиль — по граням ригеля.';
 }
 /* Ниша на чертеже: обрыв идёт вдоль 1, 2 (Г) или 3 (П) стен с отступом; полотно — до обрыва, полоса у стены — без полотна */
-var nicheCm = 15;
-function nicheWall() {   // у окна, иначе — самая длинная стена
-  var w = S.lights.filter(function (l) { return l.kind === 'win'; }).map(function (l) { return CALC.foot(S.pts, l).i; })[0];
+var nicheCm = 15, wardCm = 60, WARD_CR = 15;   // шкаф до потолка: глубина, см; корона — планка над шкафом, на неё крепится профиль
+function nicheWall(any) {   // у окна, иначе — самая длинная стена
+  var w = any ? null : S.lights.filter(function (l) { return l.kind === 'win'; }).map(function (l) { return CALC.foot(S.pts, l).i; })[0];
   if (w != null) return w;
   for (var k = 1, best = 0; k < S.pts.length; k++) if (segLen(k) > segLen(best)) best = k;
   return best;
 }
-function openNiche(i, sh, val) {
+function openNiche(i, sh, val, wd) {   // wd — шкаф до потолка: та же полоса у стены, профиль — на его корону
   var n = S.pts.length;
-  openSheet({ kind: 'niche', i: i, sh: sh, unit: 'см', hi: { w: i }, title: 'Ниша у стены ' + sideName(i), val: val || String(nicheCm), ok: 'Поставить',
-    sub: 'Отступ обрыва от стены, см. Форма — вдоль скольких стен идёт ниша: Г — ещё и следующая, П — обе соседние.',
-    modes: [['1', 'Прямая'], ['2', 'Г-образная'], ['3', 'П-образная']], mode: String(sh),
-    again: function (m) { openNiche(SH.i, +m, document.getElementById('shIn').value); },
+  openSheet({ kind: 'niche', wd: wd, i: i, sh: sh, unit: 'см', hi: { w: i }, title: (wd ? 'Шкаф у стены ' : 'Ниша у стены ') + sideName(i), val: val || String(wd ? wardCm : nicheCm), ok: 'Поставить',
+    sub: wd ? 'Глубина шкафа с фасадом, см. Полотно кончается на шкафу, профиль крепится к короне ' + WARD_CR + ' см. Форма: Г — шкаф и по следующей стене, П — и по обеим соседним.'
+      : 'Отступ обрыва от стены, см. Форма — вдоль скольких стен идёт ниша: Г — ещё и следующая, П — обе соседние.',
+    modes: wd ? [['1', 'Прямой'], ['2', 'Г-образный'], ['3', 'П-образный']] : [['1', 'Прямая'], ['2', 'Г-образная'], ['3', 'П-образная']], mode: String(sh),
+    again: function (m) { openNiche(SH.i, +m, document.getElementById('shIn').value, SH.wd); },
     quick: S.pts.map(function (p, k) { return [k, (k === i ? '✓ ' : '') + sideName(k)]; }).slice(0, n) });
 }
-function placeNiche(i, sh, d) {
+function placeNiche(i, sh, d, wd) {
   var P = S.pts, n = P.length, ws = sh === 1 ? [i] : sh === 2 ? [i, (i + 1) % n] : [(i - 1 + n) % n, i, (i + 1) % n];
   var L = ws.map(function (k) {   // линия стены k, сдвинутая внутрь на d
     var a = P[k], b = P[(k + 1) % n], len = dist(a, b) || 1, u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, nn = { x: -u.y, y: u.x };
@@ -3483,8 +3492,8 @@ function placeNiche(i, sh, d) {
   pts = [{ x: s0.x - f.u.x * t0, y: s0.y - f.u.y * t0 }].concat(pts, [{ x: s1.x + e.u.x * t1, y: s1.y + e.u.y * t1 }]);
   push();
   var gid = uid();   // отрезки одной ниши — одна линия
-  for (j = 1; j < pts.length; j++) S.lights.push({ kind: 'brk', x: pts[j - 1].x, y: pts[j - 1].y, x2: pts[j].x, y2: pts[j].y, g: gid });
-  save(); draw(); toast('Ниша: обрыв в ' + Math.round(d * 100) + ' см от стены. Двигать и удалять — на этапе «Свет», как линию');
+  for (j = 1; j < pts.length; j++) S.lights.push(Object.assign({ kind: 'brk', x: pts[j - 1].x, y: pts[j - 1].y, x2: pts[j].x, y2: pts[j].y, g: gid }, wd ? { wd: WARD_CR } : {}));
+  save(); draw(); toast((wd ? 'Шкаф: глубина ' : 'Ниша: обрыв в ') + Math.round(d * 100) + ' см от стены. Двигать и удалять — на этапе «Свет», как линию');
   return true;
 }
 /* новый ригель: поперёк длинной стороны, посередине самого большого куска */
@@ -3537,7 +3546,7 @@ function openLight(k, fresh) {
   var l = S.lights[k]; if (!l) return;
   selL = k; boxL = isBox(l) ? l : null; boxDirty = !!fresh; edgeK = LIGHTS[l.kind].edge && isSeg(l) ? k : -1;
   renderOff(null);   // поля отступов — только для точки, ниже покажем заново
-  document.getElementById('lT').textContent = LIGHTS[l.kind].name;
+  document.getElementById('lT').textContent = l.wd ? 'Шкаф до потолка' : LIGHTS[l.kind].name;
   var row = document.getElementById('lLenRow'), sub = document.getElementById('lSub');
   var gi = grpOf(k);
   if (gi.length > 1) {
@@ -4387,7 +4396,7 @@ document.getElementById('calcTop').addEventListener('click', function (e) {
 
 /* полоска стен: на чертеже — размеры сторон и углы, на «Сторонах» — профиль */
 function renderWch() {
-  var n = segCount(), h = '', B = stage === 'build', add = B && ready() ? '<div class="wadd"><button class="pch" data-beam="1">＋ Ригель</button><button class="pch" data-niche="1">＋ Ниша</button></div>' : '';
+  var n = segCount(), h = '', B = stage === 'build', add = B && ready() ? '<div class="wadd"><button class="pch" data-beam="1">＋ Ригель</button><button class="pch" data-niche="1">＋ Ниша</button><button class="pch" data-ward="1">＋ Шкаф</button></div>' : '';
   if (B) {
     for (var k = 0; k < n; k++) h += '<button class="pch' + (S.lens[k] > 0 ? '' : ' todo') + '" data-w="' + k + '">' + letter(k) + letter((k + 1) % n) + ' ' + (S.lens[k] > 0 ? fmt(S.lens[k]) : '?') + '</button>';
     for (k = 0; k < n; k++) { var q = S.rnd[k]; h += '<button class="pch" data-cr="' + k + '">Угол ' + letter(k) + (q ? (q.r ? ' R ' + fmt(q.r) : ' кривая') : '') + '</button>'; }
@@ -4400,7 +4409,7 @@ function renderWch() {
   h = add + '<div class="wrow">' + h + '</div>';
   var box = document.getElementById('wch'); if (box.innerHTML !== h) box.innerHTML = h;
 }
-document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.beam) addBeam(); else if (b.dataset.niche) openNiche(nicheWall(), 1); else if (b.dataset.cr) openAngle(+b.dataset.cr); else if (stage === 'build') openSide(+b.dataset.w); else sideTap(+b.dataset.w); });
+document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.beam) addBeam(); else if (b.dataset.niche) openNiche(nicheWall(), 1); else if (b.dataset.ward) openNiche(nicheWall(true), 1, '', 1); else if (b.dataset.cr) openAngle(+b.dataset.cr); else if (stage === 'build') openSide(+b.dataset.w); else sideTap(+b.dataset.w); });
 onHold(document.getElementById('wch'), '[data-w]', function (b) { if (stage === 'prof') sideHold(+b.dataset.w); else openSide(+b.dataset.w); });
 function sideHold(i) { if (wsel.indexOf(i) < 0) wsel.push(i); draw(); }
 
@@ -4443,7 +4452,7 @@ function renderObjCeil() {
     return '<div class="crow"><input class="txt" data-cn="' + k + '" maxlength="40" value="' + esc(c.name) + '"><button class="btn bad" data-cd="' + k + '" aria-label="Удалить ' + esc(c.name) + '">✕</button></div>';
   }).join('') + '<button class="btn" data-cadd="1" style="margin-top:8px;width:100%">+ Потолок</button>';
 }
-document.getElementById('hNew').onclick = function () { openObjSheet('new'); };
+document.getElementById('hNew').onclick = function () { if (!licOk()) return licOpen(); openObjSheet('new'); };
 /* Каталог: свои карточки (SET.cat) — название, описание, до 3 фото. Пока ничего не правили — карточки по умолчанию из CATALOG.
    Фото хранятся в IndexedDB этого телефона (в localStorage не влезут), в карточке — только их ключи. */
 var IDB = (function () {
@@ -5549,6 +5558,19 @@ var V3D = (function () {
       bar(dw0, dr.t1 - 0.095, dr.t1 - 0.05, 0.02, 0.032, 0.86, 1.08, MT); bar(dw0, dr.t1 - 0.2, dr.t1 - 0.06, 0.055, 0.07, 1.0, 1.018, MT); bar(dw0, dr.t1 - 0.08, dr.t1 - 0.062, 0.03, 0.07, 1.0, 1.018, MT);
       bar(dw0, (dr.t0 + dr.t1) / 2 - 0.012, (dr.t0 + dr.t1) / 2 + 0.012, 0.02, 0.028, 1.5, 1.524, MT);   // глазок
     });
+    R.zn.forEach(function (z) {   // шкаф до потолка: стенки по краю полосы, сверху светлая корона — на ней профиль
+      if (!(z.void && z.line && z.line.wd)) return;
+      var P = z.pts, cx = 0, cy = 0, h = R.h, c = h - z.line.wd / 100; P.forEach(function (p) { cx += p.x / P.length; cy += p.y / P.length; });
+      P.forEach(function (p, i) {
+        var r = P[(i + 1) % P.length], L = Math.hypot(r.x - p.x, r.y - p.y) || 1, n = [(r.y - p.y) / L, 0, -(r.x - p.x) / L];
+        if (n[0] * ((p.x + r.x) / 2 - cx) + n[2] * ((p.y + r.y) / 2 - cy) < 0) n = [-n[0], 0, -n[2]];
+        var o = function (t, d, y) { return [p.x + (r.x - p.x) * t / L + n[0] * d, y, p.y + (r.y - p.y) * t / L + n[2] * d]; }, nd = Math.max(1, Math.round(L / 0.6)), k;
+        face(A, [o(0, 0, 0), o(L, 0, 0), o(L, 0, c), o(0, 0, c)], n, [0.88, 0.86, 0.82]);
+        face(A, [o(0, 0.01, c), o(L, 0.01, c), o(L, 0.01, h), o(0, 0.01, h)], n, [0.95, 0.94, 0.92]);   // корона чуть выступает
+        face(A, [o(0, 0.004, c - 0.008), o(L, 0.004, c - 0.008), o(L, 0.004, c), o(0, 0.004, c)], n, [0.12, 0.11, 0.1]);
+        for (k = 1; k < nd; k++) face(A, [o(L * k / nd - 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, c - 0.01), o(L * k / nd - 0.003, 0.003, c - 0.01)], n, [0.12, 0.11, 0.1]);   // швы дверей
+      });
+    });
     winsOf(R).forEach(function (f) {
       var w = f.w;
       {
@@ -5811,13 +5833,14 @@ var V3D = (function () {
     x.fillStyle = 'rgba(240,138,75,.35)'; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 26, a - 0.5, a + 0.5); x.closePath(); x.fill(); x.restore();
     x.fillStyle = '#F08A4B'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); x.stroke();
   }
-  function stand(x, z) {   // не ближе 30 см к стене и только внутри
-    if (!inside(R.pts, x, z)) return null;
+  function inWard(x, z) { return R.zn.some(function (q) { return q.void && q.line && q.line.wd && inside(q.pts, x, z); }); }
+  function stand(x, z) {   // не ближе 30 см к стене и только внутри, не в шкафу
+    if (!inside(R.pts, x, z) || inWard(x, z)) return null;
     for (var i = 0; i < 4; i++) R.W.forEach(function (w) {
       var t = (x - w.a.x) * w.ux + (z - w.a.y) * w.uz, n = (x - w.a.x) * w.nx + (z - w.a.y) * w.nz;
       if (t > -0.3 && t < w.L + 0.3 && n >= 0 && n < 0.3) { x += w.nx * (0.3 - n); z += w.nz * (0.3 - n); }
     });
-    return inside(R.pts, x, z) ? { x: x, z: z } : { x: R.C.x, z: R.C.z };
+    return inside(R.pts, x, z) && !inWard(x, z) ? { x: x, z: z } : null;
   }
   function makeViews() {
     var P = R.base || R.pts, n = P.length, s = area2(P) > 0 ? 1 : -1; views = [];
@@ -5990,6 +6013,50 @@ el('shrMore').hidden = !navigator.share;
 el('shrMore').onclick = function () { if (SHR) navigator.share({ title: 'Ваш потолок в 3D', url: SHR }).catch(function () {}); };
 el('shrX').onclick = function () { el('mShare').classList.add('off'); };
 el('mShare').addEventListener('click', function (e) { if (e.target === this) this.classList.add('off'); });
+/* подписка: TRIAL дней пробно, дальше ключ от продавца. Ключи — таблица licenses в базе «Замера», выдаёт владелец вручную;
+   функция check_license привязывает ключ к устройству (не больше max_dev) и отдаёт «оплачено до». Без связи верим последней проверке.
+   shortcut: проверка в браузере и код открыт — знающий человек обойдёт; закрывать по-настоящему — закрытый репозиторий и проверка на сервере */
+var K_LIC = 'z3:lic', TRIAL = 14, SELL_TG = '';   // SELL_TG — Telegram продавца без @, пусто — ссылки нет
+var LIC = load(K_LIC) || {};
+if (!LIC.dev) LIC.dev = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+if (!LIC.t0) LIC.t0 = Date.now();
+function licSave() { try { localStorage.setItem(K_LIC, JSON.stringify(LIC)); } catch (e) {} }
+licSave();
+function licLeft() { return Math.max(0, Math.ceil(TRIAL - (Date.now() - LIC.t0) / 864e5)); }
+function licPaid() { return !!LIC.until && LIC.until >= new Date().toISOString().slice(0, 10); }
+function licOk() { return VIEW || licPaid() || licLeft() > 0; }
+function licDate(d) { return d.split('-').reverse().join('.'); }
+function licCheck(key) {
+  return linkRpc('check_license', { k: key, dev: LIC.dev }).then(function (r) {
+    if (r.err === 'nokey' && key === LIC.key) { delete LIC.key; delete LIC.until; }   // ключ отозван
+    else if (r.until) { LIC.key = key; LIC.until = r.until; }
+    LIC.chk = Date.now(); licSave(); licRender(); return r;
+  });
+}
+function licRender() {
+  var paid = licPaid(), left = licLeft(), b = el('hLic');
+  el('licSt').textContent = paid ? 'Оплачено до ' + licDate(LIC.until) + '. Ключ ' + LIC.key + '.' :
+    LIC.until ? 'Подписка закончилась ' + licDate(LIC.until) + '. Продли у продавца — ключ останется тем же.' :
+    left ? 'Пробный период: осталось ' + left + ' дн. Всё работает без ограничений.' : 'Пробный период закончился. Старые заказы открываются, новые — после ввода ключа.';
+  el('licHow').innerHTML = 'Ключ выдаёт продавец «Замера» после оплаты. Один ключ — на 2 устройства.' +
+    (SELL_TG ? ' <a href="https://t.me/' + SELL_TG + '" target="_blank" rel="noopener">Написать продавцу</a>' : '');
+  var soon = paid && (new Date(LIC.until) - Date.now()) / 864e5 < 5;
+  b.hidden = paid && !soon;
+  b.innerHTML = paid ? 'Подписка до <b>' + licDate(LIC.until) + '</b> — продли заранее' : left ? 'Пробный период: <b>осталось ' + left + ' дн.</b>' : '<b>Пробный период закончился.</b> Введи ключ, чтобы создавать заказы';
+}
+function licOpen() { el('hMe').click(); setTimeout(function () { el('licKey').focus(); }, 300); }
+el('hLic').onclick = licOpen;
+el('licGo').onclick = function () {
+  var k = el('licKey').value.trim().toUpperCase();
+  if (!/^ZAM-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k)) return toast('Ключ выглядит так: ZAM-XXXX-XXXX');
+  licCheck(k).then(function (r) {
+    toast(r.err === 'nokey' ? 'Такого ключа нет — проверь буквы' : r.err === 'devices' ? 'Ключ уже на двух устройствах — напиши продавцу' :
+      r.err === 'expired' ? 'Ключ просрочен (' + licDate(r.until) + ') — продли у продавца' : 'Готово: оплачено до ' + licDate(r.until));
+    if (!r.err) el('licKey').value = '';
+  }, function () { toast('Нет связи с сервером — попробуй позже'); });
+};
+licRender();
+if (LIC.key && !(Date.now() - (LIC.chk || 0) < 864e5)) licCheck(LIC.key).catch(function () {});   // раз в сутки
 function v3Ready() {
   if (v3ok === null) { try { v3ok = V3D.init(document.getElementById('cv3'), document.getElementById('mini3')); } catch (e) { v3ok = false; console.error(e); } }
   return v3ok;
@@ -6136,7 +6203,7 @@ function realFacts() {   // что на потолке — словами для
   if (glow) f.push('floating ceiling profile on ' + glow + ' of ' + S.pts.length + ' walls: a thin continuous LED glow along the ceiling edge washing down the wall');
   if (R0.bend.some(Boolean)) f.push('some walls or corners of the room and the ceiling edge are smoothly curved, keep the curves');
   var zl = CALC.zones(S);
-  zl.pieces.forEach(function (z) { if (z.line) f.push(z.beam ? 'a solid white plastered structural concrete beam' + (z.line.faces ? ' ' + Math.round(z.line.w * 100) + ' cm wide' : '') + ' runs across the room and hangs ' + Math.round(z.line.h * 100) + ' cm below the stretch ceiling, flat bottom, sharp edges, no lights in it; the stretch ceiling is separate on each side of it, keep the beam exactly where it is' : z.void ? 'part of the ceiling ends in an open niche: the stretch ceiling stops at a clean straight edge and behind it the raw structural ceiling is visible ' + Math.round(z.dy * 100) + ' cm higher' : 'two-level ceiling: one area is ' + Math.round(Math.abs(z.dy) * 100) + ' cm ' + (z.dy > 0 ? 'higher (recessed)' : 'lower') + ' than the rest, same stretch ceiling material, keep its exact outline and the vertical step'); });
+  zl.pieces.forEach(function (z) { if (z.line) f.push(z.beam ? 'a solid white plastered structural concrete beam' + (z.line.faces ? ' ' + Math.round(z.line.w * 100) + ' cm wide' : '') + ' runs across the room and hangs ' + Math.round(z.line.h * 100) + ' cm below the stretch ceiling, flat bottom, sharp edges, no lights in it; the stretch ceiling is separate on each side of it, keep the beam exactly where it is' : z.void && z.line.wd ? 'a built-in wardrobe with flat white doors stands along the wall from floor to ceiling, the stretch ceiling ends exactly at its top front edge' : z.void ? 'part of the ceiling ends in an open niche: the stretch ceiling stops at a clean straight edge and behind it the raw structural ceiling is visible ' + Math.round(z.dy * 100) + ' cm higher' : 'two-level ceiling: one area is ' + Math.round(Math.abs(z.dy) * 100) + ' cm ' + (z.dy > 0 ? 'higher (recessed)' : 'lower') + ' than the rest, same stretch ceiling material, keep its exact outline and the vertical step'); });
   if (zl.lines.some(function (l) { return l.kind === 'div'; })) f.push('a flush black shadow-gap divider line exactly 1 cm wide across the ceiling');
   if (S.pk.length) f.push(o.rc + ' curtain rail recessed into the ceiling');
   return f.join('; ');

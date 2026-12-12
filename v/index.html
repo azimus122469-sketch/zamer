@@ -137,6 +137,7 @@ details h4{margin:12px 0 4px;font-size:12px;color:var(--dim);font-weight:600}
 .ceils .pch i{font-style:normal;color:#6FD49A}
 .lbl{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dim)}
 .inrow2{display:flex;gap:8px}
+.card.lic{display:block;width:100%;text-align:left;color:var(--text);font:inherit;padding:12px 14px;border-color:rgba(242,140,78,.45)}.card.lic b{color:#F69A61}
 textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:vertical;font:inherit;line-height:1.4}
 .inrow2 .txt{flex:1;min-width:0}
 .obj{width:100%;text-align:left;display:block;font:inherit;color:inherit;cursor:pointer}
@@ -713,7 +714,7 @@ var CALC = (function () {
       var N = [], deg = [], q = lights[ch.idx[0]], left = ch.idx.slice(), at;
       function node(x, y) { for (var i = 0; i < N.length; i++) if (Math.hypot(N[i].x - x, N[i].y - y) < 1e-3) return i; N.push({ x: x, y: y }); deg.push(0); return N.length - 1; }
       var E = {}; ch.idx.forEach(function (k) { var l = lights[k]; E[k] = [node(l.x, l.y), node(l.x2, l.y2)]; deg[E[k][0]]++; deg[E[k][1]]++; });
-      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.up = !!q.up; ch.fl = !!q.fl;
+      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.wd = Number(q.wd) || 0; ch.up = !!q.up; ch.fl = !!q.fl;
       at = deg.indexOf(1); ch.closed = at < 0; if (at < 0) at = E[left[0]][0];
       ch.pts = [N[at]]; ch.seg = []; ch.rev = [];
       for (;;) {
@@ -1709,6 +1710,19 @@ var V3D = (function () {
       bar(dw0, dr.t1 - 0.095, dr.t1 - 0.05, 0.02, 0.032, 0.86, 1.08, MT); bar(dw0, dr.t1 - 0.2, dr.t1 - 0.06, 0.055, 0.07, 1.0, 1.018, MT); bar(dw0, dr.t1 - 0.08, dr.t1 - 0.062, 0.03, 0.07, 1.0, 1.018, MT);
       bar(dw0, (dr.t0 + dr.t1) / 2 - 0.012, (dr.t0 + dr.t1) / 2 + 0.012, 0.02, 0.028, 1.5, 1.524, MT);   // глазок
     });
+    R.zn.forEach(function (z) {   // шкаф до потолка: стенки по краю полосы, сверху светлая корона — на ней профиль
+      if (!(z.void && z.line && z.line.wd)) return;
+      var P = z.pts, cx = 0, cy = 0, h = R.h, c = h - z.line.wd / 100; P.forEach(function (p) { cx += p.x / P.length; cy += p.y / P.length; });
+      P.forEach(function (p, i) {
+        var r = P[(i + 1) % P.length], L = Math.hypot(r.x - p.x, r.y - p.y) || 1, n = [(r.y - p.y) / L, 0, -(r.x - p.x) / L];
+        if (n[0] * ((p.x + r.x) / 2 - cx) + n[2] * ((p.y + r.y) / 2 - cy) < 0) n = [-n[0], 0, -n[2]];
+        var o = function (t, d, y) { return [p.x + (r.x - p.x) * t / L + n[0] * d, y, p.y + (r.y - p.y) * t / L + n[2] * d]; }, nd = Math.max(1, Math.round(L / 0.6)), k;
+        face(A, [o(0, 0, 0), o(L, 0, 0), o(L, 0, c), o(0, 0, c)], n, [0.88, 0.86, 0.82]);
+        face(A, [o(0, 0.01, c), o(L, 0.01, c), o(L, 0.01, h), o(0, 0.01, h)], n, [0.95, 0.94, 0.92]);   // корона чуть выступает
+        face(A, [o(0, 0.004, c - 0.008), o(L, 0.004, c - 0.008), o(L, 0.004, c), o(0, 0.004, c)], n, [0.12, 0.11, 0.1]);
+        for (k = 1; k < nd; k++) face(A, [o(L * k / nd - 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, c - 0.01), o(L * k / nd - 0.003, 0.003, c - 0.01)], n, [0.12, 0.11, 0.1]);   // швы дверей
+      });
+    });
     winsOf(R).forEach(function (f) {
       var w = f.w;
       {
@@ -1971,13 +1985,14 @@ var V3D = (function () {
     x.fillStyle = 'rgba(240,138,75,.35)'; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 26, a - 0.5, a + 0.5); x.closePath(); x.fill(); x.restore();
     x.fillStyle = '#F08A4B'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); x.stroke();
   }
-  function stand(x, z) {   // не ближе 30 см к стене и только внутри
-    if (!inside(R.pts, x, z)) return null;
+  function inWard(x, z) { return R.zn.some(function (q) { return q.void && q.line && q.line.wd && inside(q.pts, x, z); }); }
+  function stand(x, z) {   // не ближе 30 см к стене и только внутри, не в шкафу
+    if (!inside(R.pts, x, z) || inWard(x, z)) return null;
     for (var i = 0; i < 4; i++) R.W.forEach(function (w) {
       var t = (x - w.a.x) * w.ux + (z - w.a.y) * w.uz, n = (x - w.a.x) * w.nx + (z - w.a.y) * w.nz;
       if (t > -0.3 && t < w.L + 0.3 && n >= 0 && n < 0.3) { x += w.nx * (0.3 - n); z += w.nz * (0.3 - n); }
     });
-    return inside(R.pts, x, z) ? { x: x, z: z } : { x: R.C.x, z: R.C.z };
+    return inside(R.pts, x, z) && !inWard(x, z) ? { x: x, z: z } : null;
   }
   function makeViews() {
     var P = R.base || R.pts, n = P.length, s = area2(P) > 0 ? 1 : -1; views = [];
