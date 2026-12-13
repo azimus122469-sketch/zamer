@@ -714,7 +714,7 @@ var CALC = (function () {
       var N = [], deg = [], q = lights[ch.idx[0]], left = ch.idx.slice(), at;
       function node(x, y) { for (var i = 0; i < N.length; i++) if (Math.hypot(N[i].x - x, N[i].y - y) < 1e-3) return i; N.push({ x: x, y: y }); deg.push(0); return N.length - 1; }
       var E = {}; ch.idx.forEach(function (k) { var l = lights[k]; E[k] = [node(l.x, l.y), node(l.x2, l.y2)]; deg[E[k][0]]++; deg[E[k][1]]++; });
-      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.wd = Number(q.wd) || 0; ch.up = !!q.up; ch.fl = !!q.fl;
+      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.wd = Number(q.wd) || 0; ch.wr = q.wr || null; ch.up = !!q.up; ch.fl = !!q.fl;
       at = deg.indexOf(1); ch.closed = at < 0; if (at < 0) at = E[left[0]][0];
       ch.pts = [N[at]]; ch.seg = []; ch.rev = [];
       for (;;) {
@@ -1710,17 +1710,28 @@ var V3D = (function () {
       bar(dw0, dr.t1 - 0.095, dr.t1 - 0.05, 0.02, 0.032, 0.86, 1.08, MT); bar(dw0, dr.t1 - 0.2, dr.t1 - 0.06, 0.055, 0.07, 1.0, 1.018, MT); bar(dw0, dr.t1 - 0.08, dr.t1 - 0.062, 0.03, 0.07, 1.0, 1.018, MT);
       bar(dw0, (dr.t0 + dr.t1) / 2 - 0.012, (dr.t0 + dr.t1) / 2 + 0.012, 0.02, 0.028, 1.5, 1.524, MT);   // глазок
     });
-    R.zn.forEach(function (z) {   // шкаф до потолка: стенки по краю полосы, сверху светлая корона — на ней профиль
+    R.zn.forEach(function (z) {   // шкаф до потолка: по линии обрыва — фасад с дверями и ручками, сверху корона, на ней профиль; у стен граней нет
       if (!(z.void && z.line && z.line.wd)) return;
-      var P = z.pts, cx = 0, cy = 0, h = R.h, c = h - z.line.wd / 100; P.forEach(function (p) { cx += p.x / P.length; cy += p.y / P.length; });
+      var P = z.pts, h = R.h, c = h - z.line.wd / 100, dp = z.line.wr ? z.line.wr.d : 0;
+      var CW = [0.94, 0.93, 0.91], DR = [0.80, 0.68, 0.54], GP = [0.16, 0.14, 0.12], MT = [0.30, 0.30, 0.32];
       P.forEach(function (p, i) {
-        var r = P[(i + 1) % P.length], L = Math.hypot(r.x - p.x, r.y - p.y) || 1, n = [(r.y - p.y) / L, 0, -(r.x - p.x) / L];
-        if (n[0] * ((p.x + r.x) / 2 - cx) + n[2] * ((p.y + r.y) / 2 - cy) < 0) n = [-n[0], 0, -n[2]];
-        var o = function (t, d, y) { return [p.x + (r.x - p.x) * t / L + n[0] * d, y, p.y + (r.y - p.y) * t / L + n[2] * d]; }, nd = Math.max(1, Math.round(L / 0.6)), k;
-        face(A, [o(0, 0, 0), o(L, 0, 0), o(L, 0, c), o(0, 0, c)], n, [0.88, 0.86, 0.82]);
-        face(A, [o(0, 0.01, c), o(L, 0.01, c), o(L, 0.01, h), o(0, 0.01, h)], n, [0.95, 0.94, 0.92]);   // корона чуть выступает
-        face(A, [o(0, 0.004, c - 0.008), o(L, 0.004, c - 0.008), o(L, 0.004, c), o(0, 0.004, c)], n, [0.12, 0.11, 0.1]);
-        for (k = 1; k < nd; k++) face(A, [o(L * k / nd - 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, c - 0.01), o(L * k / nd - 0.003, 0.003, c - 0.01)], n, [0.12, 0.11, 0.1]);   // швы дверей
+        if (z.w[i] >= 0) return;   // эта грань — по стене комнаты
+        var r = P[(i + 1) % P.length], L = Math.hypot(r.x - p.x, r.y - p.y); if (L < 0.02) return;
+        var n = [(r.y - p.y) / L, 0, -(r.x - p.x) / L];
+        if (inside(P, (p.x + r.x) / 2 + n[0] * 0.02, (p.y + r.y) / 2 + n[2] * 0.02)) n = [-n[0], 0, -n[2]];   // наружу, в комнату
+        var o = function (t, d, y) { return [p.x + (r.x - p.x) * t / L + n[0] * d, y, p.y + (r.y - p.y) * t / L + n[2] * d]; };
+        var box = function (t0, t1, d, y0, y1, col) { face(A, [o(t0, d, y0), o(t1, d, y0), o(t1, d, y1), o(t0, d, y1)], n, col); };
+        box(0, L, 0, 0, h, GP);   // тёмная основа — видна в щелях между дверями
+        box(0, L, 0.012, c, h, CW);   // корона
+        box(0.01, L - 0.01, 0.004, 0, 0.08, [0.28, 0.27, 0.26]);   // цоколь
+        if (dp && Math.abs(L - dp) < 0.03) { box(0.004, L - 0.004, 0.006, 0.08, c - 0.004, CW); return; }   // торец шкафа — боковина
+        var nd = Math.max(1, Math.round(L / 0.5)), dw = L / nd, k, t0, hy0 = Math.min(1.0, c * 0.45), hy1 = Math.min(c - 0.15, hy0 + 0.4);
+        for (k = 0; k < nd; k++) {
+          t0 = k * dw;
+          box(t0 + 0.004, t0 + dw - 0.004, 0.01, 0.085, c - 0.006, DR);   // дверь
+          var ht = k % 2 ? t0 + 0.05 : t0 + dw - 0.05; if (nd === 1) ht = t0 + dw - 0.05;
+          if (dw > 0.2) { box(ht - 0.008, ht + 0.008, 0.035, hy0, hy1, MT); face(A, [o(ht - 0.008, 0.01, hy1), o(ht + 0.008, 0.01, hy1), o(ht + 0.008, 0.035, hy1), o(ht - 0.008, 0.035, hy1)], [0, 1, 0], MT); }   // ручка
+        }
       });
     });
     winsOf(R).forEach(function (f) {

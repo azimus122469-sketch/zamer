@@ -486,6 +486,7 @@ body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
     <div id="shPic"></div>
     <div class="seg" id="shModes"></div>
     <div class="chips" id="shQuick"></div>
+    <div class="grid3" id="shF" style="margin:0 0 10px"></div>
     <div class="inrow">
       <label><span class="sr" id="shLbl">Значение</span><input id="shIn" inputmode="decimal" autocomplete="off" enterkeyhint="next"><span class="u" id="shU">м</span></label>
       <label id="shB"><span class="sr" id="shLbl2">Второе значение</span><input id="shIn2" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="u" id="shU2">м</span></label>
@@ -713,7 +714,7 @@ body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
     <p id="licSt"></p>
     <div class="inrow2"><input class="txt" id="licKey" maxlength="20" placeholder="ZAM-XXXX-XXXX" autocapitalize="characters" autocomplete="off" aria-label="Ключ подписки"><button class="btn" id="licGo">Активировать</button></div>
     <p id="licHow"></p>
-    <p>Версия 338a68575b</p>
+    <p>Версия 7359c19e72</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -1161,7 +1162,7 @@ var CALC = (function () {
       var N = [], deg = [], q = lights[ch.idx[0]], left = ch.idx.slice(), at;
       function node(x, y) { for (var i = 0; i < N.length; i++) if (Math.hypot(N[i].x - x, N[i].y - y) < 1e-3) return i; N.push({ x: x, y: y }); deg.push(0); return N.length - 1; }
       var E = {}; ch.idx.forEach(function (k) { var l = lights[k]; E[k] = [node(l.x, l.y), node(l.x2, l.y2)]; deg[E[k][0]]++; deg[E[k][1]]++; });
-      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.wd = Number(q.wd) || 0; ch.up = !!q.up; ch.fl = !!q.fl;
+      var bm = ch.kind === 'beam'; ch.h = q.h > 0 ? Math.min(bm ? 2 : 1, Number(q.h)) : bm ? 0.3 : 0.1; if (bm) { ch.w = q.w > 0 ? Math.min(2, Number(q.w)) : 0.3; ch.pf = q.pf || ''; } ch.r = q.r > 0 ? Math.min(5, Number(q.r)) : 0; ch.wd = Number(q.wd) || 0; ch.wr = q.wr || null; ch.up = !!q.up; ch.fl = !!q.fl;
       at = deg.indexOf(1); ch.closed = at < 0; if (at < 0) at = E[left[0]][0];
       ch.pts = [N[at]]; ch.seg = []; ch.rev = [];
       for (;;) {
@@ -3104,6 +3105,7 @@ function openSheet(o) {
   id('shQuick').innerHTML = (o.quick || []).map(function (q) { return '<button class="pch" data-q="' + q[0] + '">' + q[1] + '</button>'; }).join('');
   inp.value = o.val; inp.placeholder = o.ph || ''; id('shU').textContent = o.unit;
   id('shB').hidden = !two; id('shIn2').value = o.val2 || ''; id('shU2').textContent = id('shLbl2').textContent = o.unit2 || '';
+  id('shF').hidden = !o.fields; id('shF').innerHTML = (o.fields || []).map(function (f) { return '<label><span>' + esc(f[1]) + '</span><input data-k="' + f[0] + '" inputmode="decimal" autocomplete="off" value="' + esc(f[2]) + '" placeholder="' + esc(f[3]) + '"></label>'; }).join('');
   id('shOk').textContent = o.ok || 'OK';
   id('shDel').hidden = !o.del; id('shDel').textContent = o.del || '';
   id('mSh').classList.remove('off');
@@ -3119,7 +3121,7 @@ document.getElementById('mSh').addEventListener('mousedown', function (e) { if (
 document.getElementById('shModes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && SH) SH.again(b.dataset.m); });
 document.getElementById('shQuick').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
-  if (SH && SH.kind === 'niche') return openNiche(+b.dataset.q, SH.sh, document.getElementById('shIn').value, SH.wd);
+  if (SH && SH.kind === 'niche') return openNiche(+b.dataset.q, SH.sh, document.getElementById('shIn').value, SH.wd, SH.F && { cr: SH.F.cr, g: SH.F.g });
   document.getElementById('shIn').value = b.dataset.q; applySheet();
 });
 /* Размер по остальным сторонам: при прямых углах стены «туда» и «обратно» в сумме равны. null — сказать нельзя */
@@ -3178,8 +3180,26 @@ function applySheet() {
   var v = num(document.getElementById('shIn').value), i = SH.i, k = SH.kind;
   if (k === 'niche') {
     if (!(v >= 1 && v <= 300)) return shErr((SH.wd ? 'Глубина' : 'Отступ') + ' — от 1 до 300 см');
-    if (SH.wd) wardCm = v; else nicheCm = v;
-    if (!placeNiche(i, SH.sh, v / 100, SH.wd)) return shErr(SH.wd ? 'Так шкаф не встаёт: попробуй другую стену, форму или глубину поменьше' : 'Так ниша не встаёт: попробуй другую стену, форму или отступ поменьше');
+    var ex = null;
+    if (SH.wd) {
+      var fv = function (k) { var e = document.querySelector('#shF [data-k="' + k + '"]'), t = e ? e.value.trim() : ''; return t === '' ? null : num(t); };
+      var fa = fv('a'), fb = fv('b'), cr = fv('cr'), n = S.pts.length, sh = SH.sh, wl = function (k) { return segLen((k + n) % n); };
+      if ([fa, fb, cr].some(function (x) { return x !== null && !(x >= 0); })) return shErr('Размеры — числа, например 1.80');
+      if (cr !== null && cr > 60) return shErr('Корона — до 60 см');
+      if (fa !== null && fa < 0.2) return shErr('Шкаф короче 20 см не бывает');
+      if (sh === 1) {
+        var off = fb || 0, end = fa === null ? null : off + fa;
+        if (off >= wl(i) - 0.2 || (end !== null && end > wl(i) + 0.005)) return shErr('Не помещается: стена ' + sideName(i) + ' — ' + fmt(wl(i)) + ' м');
+        ex = { s0: off > 0.005 ? off : null, s1: end !== null && end < wl(i) - 0.005 ? end : null };
+      } else {
+        var w0 = sh === 2 ? i : i - 1;
+        if ((fa !== null && fa > wl(w0) + 0.005) || (fb !== null && fb > wl(i + 1) + 0.005)) return shErr('Длина больше стены');
+        ex = { s0: fa !== null && fa < wl(w0) - 0.005 ? wl(w0) - fa : null, s1: fb !== null && fb < wl(i + 1) - 0.005 ? fb : null };
+      }
+      ex.g = SH.F && SH.F.g; ex.wr = { i: i, sh: sh, d: v / 100, a: fa, b: fb }; ex.cr = cr === null ? WARD_CR : Math.round(cr);
+      wardCm = v;
+    } else nicheCm = v;
+    if (!placeNiche(i, SH.sh, v / 100, SH.wd, ex)) return shErr(SH.wd ? 'Так шкаф не встаёт: попробуй другую стену, форму или глубину поменьше' : 'Так ниша не встаёт: попробуй другую стену, форму или отступ поменьше');
     closeSheet(); return;
   }
   if (k === 'angle') {
@@ -3236,6 +3256,7 @@ document.getElementById('mSh').addEventListener('click', function (e) { if (e.ta
 document.getElementById('shDel').onclick = function () {
   if (!SH) return;
   var i = SH.i, k = SH.kind;
+  if (k === 'niche') { var g = SH.F && SH.F.g; if (g) { push(); S.lights = S.lights.filter(function (m) { return m.g !== g; }); save(); } closeSheet(); return; }   // «Убрать шкаф»
   if (k === 'side' && !(S.lens[i] > 0)) {   // «Пропустить»: дальше по порядку, без второго круга
     var nx = nextSide(i);
     if (nx > i) openSide(nx); else closeSheet();
@@ -3465,35 +3486,54 @@ function nicheWall(any) {   // у окна, иначе — самая длинн
   for (var k = 1, best = 0; k < S.pts.length; k++) if (segLen(k) > segLen(best)) best = k;
   return best;
 }
-function openNiche(i, sh, val, wd) {   // wd — шкаф до потолка: та же полоса у стены, профиль — на его корону
-  var n = S.pts.length;
-  openSheet({ kind: 'niche', wd: wd, i: i, sh: sh, unit: 'см', hi: { w: i }, title: (wd ? 'Шкаф у стены ' : 'Ниша у стены ') + sideName(i), val: val || String(wd ? wardCm : nicheCm), ok: 'Поставить',
-    sub: wd ? 'Глубина шкафа с фасадом, см. Полотно кончается на шкафу, профиль крепится к короне ' + WARD_CR + ' см. Форма: Г — шкаф и по следующей стене, П — и по обеим соседним.'
+function wardFields(i, sh, F) {   // длины шкафа по стенам; пусто — до угла
+  var n = S.pts.length, nx = (i + 1) % n, pv = (i - 1 + n) % n, f = F || {}, A = sh === 1 ? [['a', 'Длина, м', segLen(i)], ['b', 'От угла ' + letter(i) + ', м', 0]]
+    : [['a', 'По ' + sideName(sh === 2 ? i : pv) + ' от угла, м', segLen(sh === 2 ? i : pv)], ['b', 'По ' + sideName(nx) + ' от угла, м', segLen(nx)]];
+  return A.map(function (q) { return [q[0], q[1], f[q[0]] != null ? fmt(f[q[0]]) : '', fmt(q[2])]; }).concat([['cr', 'Корона, см', f.cr != null ? String(f.cr) : '', String(WARD_CR)]]);
+}
+function wardChips() {   // поставленные шкафы — поправить размеры
+  var seen = {}; return S.lights.filter(function (m) { if (!m.wr || seen[m.g]) return false; seen[m.g] = 1; return true; })
+    .map(function (m) { return '<button class="pch" data-wg="' + esc(m.g) + '">✎ Шкаф ' + (m.wr.i < S.pts.length ? sideName(m.wr.i) : '') + '</button>'; }).join('');
+}
+function openWard(g) {   // поправить поставленный шкаф: тот же лист с его размерами
+  var l = S.lights.filter(function (m) { return m.g === g && m.wr; })[0]; if (!l) return;
+  var w = l.wr; openNiche(Math.min(w.i, S.pts.length - 1), w.sh, String(Math.round(w.d * 100)), 1, { a: w.a, b: w.b, cr: l.wd, g: g });
+}
+function openNiche(i, sh, val, wd, F) {   // wd — шкаф до потолка: та же полоса у стены, профиль — на его корону; F — его размеры и g, если правим
+  var n = S.pts.length, kept = F && { cr: F.cr, g: F.g };
+  openSheet({ kind: 'niche', wd: wd, F: F, i: i, sh: sh, unit: wd ? 'см глубина' : 'см', hi: { w: i }, title: (wd ? (F && F.g ? 'Шкаф: размеры, стена ' : 'Шкаф у стены ') : 'Ниша у стены ') + sideName(i), val: val || String(wd ? wardCm : nicheCm), ok: wd && F && F.g ? 'Сохранить' : 'Поставить',
+    sub: wd ? 'Глубина шкафа с фасадом — в большом поле. Длины меряй от угла, пусто — шкаф до самого угла. Полотно кончается на шкафу, профиль — на короне.'
       : 'Отступ обрыва от стены, см. Форма — вдоль скольких стен идёт ниша: Г — ещё и следующая, П — обе соседние.',
+    fields: wd ? wardFields(i, sh, F) : null, del: wd && F && F.g ? 'Убрать шкаф' : '',
     modes: wd ? [['1', 'Прямой'], ['2', 'Г-образный'], ['3', 'П-образный']] : [['1', 'Прямая'], ['2', 'Г-образная'], ['3', 'П-образная']], mode: String(sh),
-    again: function (m) { openNiche(SH.i, +m, document.getElementById('shIn').value, SH.wd); },
+    again: function (m) { openNiche(SH.i, +m, document.getElementById('shIn').value, SH.wd, kept); },
     quick: S.pts.map(function (p, k) { return [k, (k === i ? '✓ ' : '') + sideName(k)]; }).slice(0, n) });
 }
-function placeNiche(i, sh, d, wd) {
+function placeNiche(i, sh, d, wd, ex) {   // ex.s0 / ex.s1 — шкаф начинается / кончается на первой / последней стене (м от её начала), null — до угла
   var P = S.pts, n = P.length, ws = sh === 1 ? [i] : sh === 2 ? [i, (i + 1) % n] : [(i - 1 + n) % n, i, (i + 1) % n];
   var L = ws.map(function (k) {   // линия стены k, сдвинутая внутрь на d
     var a = P[k], b = P[(k + 1) % n], len = dist(a, b) || 1, u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, nn = { x: -u.y, y: u.x };
     if (!contains(P, { x: m.x + nn.x * 0.05, y: m.y + nn.y * 0.05 })) nn = { x: u.y, y: -u.x };
-    return { p: { x: a.x + nn.x * d, y: a.y + nn.y * d }, m: { x: m.x + nn.x * d, y: m.y + nn.y * d }, u: u };
+    return { a: a, len: len, nn: nn, p: { x: a.x + nn.x * d, y: a.y + nn.y * d }, m: { x: m.x + nn.x * d, y: m.y + nn.y * d }, u: u };
   });
   var pts = [];
   for (var j = 1; j < L.length; j++) {   // угол ниши — где сходятся соседние сдвинутые линии
     var A = L[j - 1], B = L[j], den = A.u.x * B.u.y - A.u.y * B.u.x; if (Math.abs(den) < 1e-6) return false;
     var t = ((B.p.x - A.p.x) * B.u.y - (B.p.y - A.p.y) * B.u.x) / den; pts.push({ x: A.p.x + A.u.x * t, y: A.p.y + A.u.y * t });
   }
-  var f = L[0], e = L[L.length - 1], s0 = pts.length ? pts[0] : f.m, s1 = pts.length ? pts[pts.length - 1] : f.m;
-  var t0 = ray(s0, { x: -f.u.x, y: -f.u.y }, true), t1 = ray(s1, e.u, true);
-  if (!isFinite(t0 + t1) || pts.some(function (q) { return !contains(P, q); })) return false;
-  pts = [{ x: s0.x - f.u.x * t0, y: s0.y - f.u.y * t0 }].concat(pts, [{ x: s1.x + e.u.x * t1, y: s1.y + e.u.y * t1 }]);
+  var f = L[0], e = L[L.length - 1], X = ex || {}, at = function (w, s, k) { return { x: w.a.x + w.u.x * s + w.nn.x * k, y: w.a.y + w.u.y * s + w.nn.y * k }; };
+  var oA = X.s0 != null ? at(f, X.s0, d) : null, oB = X.s1 != null ? at(e, X.s1, d) : null, head, tail;
+  if (oA && (X.s0 < 0 || (pts.length ? (pts[0].x - oA.x) * f.u.x + (pts[0].y - oA.y) * f.u.y : oB ? X.s1 - X.s0 : 1) < 0.05)) return false;
+  if (oB && (X.s1 > e.len || (pts.length && (oB.x - pts[pts.length - 1].x) * e.u.x + (oB.y - pts[pts.length - 1].y) * e.u.y < 0.05))) return false;
+  if (oA) head = [at(f, X.s0, 0), oA]; else { var s0 = pts[0] || oB || f.m, t0 = ray(s0, { x: -f.u.x, y: -f.u.y }, true); head = [{ x: s0.x - f.u.x * t0, y: s0.y - f.u.y * t0 }]; }
+  if (oB) tail = [oB, at(e, X.s1, 0)]; else { var s1 = pts[pts.length - 1] || oA || f.m, t1 = ray(s1, e.u, true); tail = [{ x: s1.x + e.u.x * t1, y: s1.y + e.u.y * t1 }]; }
+  if (!head.concat(tail).every(function (q) { return isFinite(q.x + q.y); }) || pts.concat(oA ? [oA] : [], oB ? [oB] : []).some(function (q) { return !contains(P, q); })) return false;
+  pts = head.concat(pts, tail);
   push();
-  var gid = uid();   // отрезки одной ниши — одна линия
-  for (j = 1; j < pts.length; j++) S.lights.push(Object.assign({ kind: 'brk', x: pts[j - 1].x, y: pts[j - 1].y, x2: pts[j].x, y2: pts[j].y, g: gid }, wd ? { wd: WARD_CR } : {}));
-  save(); draw(); toast((wd ? 'Шкаф: глубина ' : 'Ниша: обрыв в ') + Math.round(d * 100) + ' см от стены. Двигать и удалять — на этапе «Свет», как линию');
+  if (X.g) S.lights = S.lights.filter(function (m) { return m.g !== X.g; });   // правим шкаф — старый убираем в том же шаге
+  var gid = X.g || uid();   // отрезки одной ниши — одна линия
+  for (j = 1; j < pts.length; j++) S.lights.push(Object.assign({ kind: 'brk', x: pts[j - 1].x, y: pts[j - 1].y, x2: pts[j].x, y2: pts[j].y, g: gid }, wd ? { wd: X.cr || WARD_CR, wr: X.wr } : {}));
+  save(); draw(); toast(wd ? 'Шкаф: глубина ' + Math.round(d * 100) + ' см. Поправить размеры — кнопка «Шкаф» под чертежом' : 'Ниша: обрыв в ' + Math.round(d * 100) + ' см от стены. Двигать и удалять — на этапе «Свет», как линию');
   return true;
 }
 /* новый ригель: поперёк длинной стороны, посередине самого большого куска */
@@ -4396,7 +4436,7 @@ document.getElementById('calcTop').addEventListener('click', function (e) {
 
 /* полоска стен: на чертеже — размеры сторон и углы, на «Сторонах» — профиль */
 function renderWch() {
-  var n = segCount(), h = '', B = stage === 'build', add = B && ready() ? '<div class="wadd"><button class="pch" data-beam="1">＋ Ригель</button><button class="pch" data-niche="1">＋ Ниша</button><button class="pch" data-ward="1">＋ Шкаф</button></div>' : '';
+  var n = segCount(), h = '', B = stage === 'build', add = B && ready() ? '<div class="wadd"><button class="pch" data-beam="1">＋ Ригель</button><button class="pch" data-niche="1">＋ Ниша</button><button class="pch" data-ward="1">＋ Шкаф</button>' + wardChips() + '</div>' : '';
   if (B) {
     for (var k = 0; k < n; k++) h += '<button class="pch' + (S.lens[k] > 0 ? '' : ' todo') + '" data-w="' + k + '">' + letter(k) + letter((k + 1) % n) + ' ' + (S.lens[k] > 0 ? fmt(S.lens[k]) : '?') + '</button>';
     for (k = 0; k < n; k++) { var q = S.rnd[k]; h += '<button class="pch" data-cr="' + k + '">Угол ' + letter(k) + (q ? (q.r ? ' R ' + fmt(q.r) : ' кривая') : '') + '</button>'; }
@@ -4409,7 +4449,7 @@ function renderWch() {
   h = add + '<div class="wrow">' + h + '</div>';
   var box = document.getElementById('wch'); if (box.innerHTML !== h) box.innerHTML = h;
 }
-document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.beam) addBeam(); else if (b.dataset.niche) openNiche(nicheWall(), 1); else if (b.dataset.ward) openNiche(nicheWall(true), 1, '', 1); else if (b.dataset.cr) openAngle(+b.dataset.cr); else if (stage === 'build') openSide(+b.dataset.w); else sideTap(+b.dataset.w); });
+document.getElementById('wch').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.beam) addBeam(); else if (b.dataset.niche) openNiche(nicheWall(), 1); else if (b.dataset.ward) openNiche(nicheWall(true), 1, '', 1); else if (b.dataset.wg) openWard(b.dataset.wg); else if (b.dataset.cr) openAngle(+b.dataset.cr); else if (stage === 'build') openSide(+b.dataset.w); else sideTap(+b.dataset.w); });
 onHold(document.getElementById('wch'), '[data-w]', function (b) { if (stage === 'prof') sideHold(+b.dataset.w); else openSide(+b.dataset.w); });
 function sideHold(i) { if (wsel.indexOf(i) < 0) wsel.push(i); draw(); }
 
@@ -5558,17 +5598,28 @@ var V3D = (function () {
       bar(dw0, dr.t1 - 0.095, dr.t1 - 0.05, 0.02, 0.032, 0.86, 1.08, MT); bar(dw0, dr.t1 - 0.2, dr.t1 - 0.06, 0.055, 0.07, 1.0, 1.018, MT); bar(dw0, dr.t1 - 0.08, dr.t1 - 0.062, 0.03, 0.07, 1.0, 1.018, MT);
       bar(dw0, (dr.t0 + dr.t1) / 2 - 0.012, (dr.t0 + dr.t1) / 2 + 0.012, 0.02, 0.028, 1.5, 1.524, MT);   // глазок
     });
-    R.zn.forEach(function (z) {   // шкаф до потолка: стенки по краю полосы, сверху светлая корона — на ней профиль
+    R.zn.forEach(function (z) {   // шкаф до потолка: по линии обрыва — фасад с дверями и ручками, сверху корона, на ней профиль; у стен граней нет
       if (!(z.void && z.line && z.line.wd)) return;
-      var P = z.pts, cx = 0, cy = 0, h = R.h, c = h - z.line.wd / 100; P.forEach(function (p) { cx += p.x / P.length; cy += p.y / P.length; });
+      var P = z.pts, h = R.h, c = h - z.line.wd / 100, dp = z.line.wr ? z.line.wr.d : 0;
+      var CW = [0.94, 0.93, 0.91], DR = [0.80, 0.68, 0.54], GP = [0.16, 0.14, 0.12], MT = [0.30, 0.30, 0.32];
       P.forEach(function (p, i) {
-        var r = P[(i + 1) % P.length], L = Math.hypot(r.x - p.x, r.y - p.y) || 1, n = [(r.y - p.y) / L, 0, -(r.x - p.x) / L];
-        if (n[0] * ((p.x + r.x) / 2 - cx) + n[2] * ((p.y + r.y) / 2 - cy) < 0) n = [-n[0], 0, -n[2]];
-        var o = function (t, d, y) { return [p.x + (r.x - p.x) * t / L + n[0] * d, y, p.y + (r.y - p.y) * t / L + n[2] * d]; }, nd = Math.max(1, Math.round(L / 0.6)), k;
-        face(A, [o(0, 0, 0), o(L, 0, 0), o(L, 0, c), o(0, 0, c)], n, [0.88, 0.86, 0.82]);
-        face(A, [o(0, 0.01, c), o(L, 0.01, c), o(L, 0.01, h), o(0, 0.01, h)], n, [0.95, 0.94, 0.92]);   // корона чуть выступает
-        face(A, [o(0, 0.004, c - 0.008), o(L, 0.004, c - 0.008), o(L, 0.004, c), o(0, 0.004, c)], n, [0.12, 0.11, 0.1]);
-        for (k = 1; k < nd; k++) face(A, [o(L * k / nd - 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, 0.08), o(L * k / nd + 0.003, 0.003, c - 0.01), o(L * k / nd - 0.003, 0.003, c - 0.01)], n, [0.12, 0.11, 0.1]);   // швы дверей
+        if (z.w[i] >= 0) return;   // эта грань — по стене комнаты
+        var r = P[(i + 1) % P.length], L = Math.hypot(r.x - p.x, r.y - p.y); if (L < 0.02) return;
+        var n = [(r.y - p.y) / L, 0, -(r.x - p.x) / L];
+        if (inside(P, (p.x + r.x) / 2 + n[0] * 0.02, (p.y + r.y) / 2 + n[2] * 0.02)) n = [-n[0], 0, -n[2]];   // наружу, в комнату
+        var o = function (t, d, y) { return [p.x + (r.x - p.x) * t / L + n[0] * d, y, p.y + (r.y - p.y) * t / L + n[2] * d]; };
+        var box = function (t0, t1, d, y0, y1, col) { face(A, [o(t0, d, y0), o(t1, d, y0), o(t1, d, y1), o(t0, d, y1)], n, col); };
+        box(0, L, 0, 0, h, GP);   // тёмная основа — видна в щелях между дверями
+        box(0, L, 0.012, c, h, CW);   // корона
+        box(0.01, L - 0.01, 0.004, 0, 0.08, [0.28, 0.27, 0.26]);   // цоколь
+        if (dp && Math.abs(L - dp) < 0.03) { box(0.004, L - 0.004, 0.006, 0.08, c - 0.004, CW); return; }   // торец шкафа — боковина
+        var nd = Math.max(1, Math.round(L / 0.5)), dw = L / nd, k, t0, hy0 = Math.min(1.0, c * 0.45), hy1 = Math.min(c - 0.15, hy0 + 0.4);
+        for (k = 0; k < nd; k++) {
+          t0 = k * dw;
+          box(t0 + 0.004, t0 + dw - 0.004, 0.01, 0.085, c - 0.006, DR);   // дверь
+          var ht = k % 2 ? t0 + 0.05 : t0 + dw - 0.05; if (nd === 1) ht = t0 + dw - 0.05;
+          if (dw > 0.2) { box(ht - 0.008, ht + 0.008, 0.035, hy0, hy1, MT); face(A, [o(ht - 0.008, 0.01, hy1), o(ht + 0.008, 0.01, hy1), o(ht + 0.008, 0.035, hy1), o(ht - 0.008, 0.035, hy1)], [0, 1, 0], MT); }   // ручка
+        }
       });
     });
     winsOf(R).forEach(function (f) {
