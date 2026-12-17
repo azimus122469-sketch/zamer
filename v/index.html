@@ -87,6 +87,7 @@ header .btn{height:38px;padding:0 10px;font-size:13px}
 .note{font-size:12.5px;color:#F0C04B;line-height:1.45;margin:0}
 .note+.note{margin-top:6px}
 .fld{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.fld.p2{grid-template-columns:1fr 70px 70px}.fld.hd{font-size:11px;color:var(--dim);padding:0}.fld.hd span+span{text-align:center}
 .fld input,.fld select{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);
   padding:0 10px;font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 details summary{cursor:pointer;font-weight:600;font-size:14px;padding:2px 0}
@@ -131,10 +132,6 @@ details h4{margin:12px 0 4px;font-size:12px;color:var(--dim);font-weight:600}
   opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 .sr{position:absolute;left:-9999px}
-.ceils{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;scrollbar-width:none}
-.ceils::-webkit-scrollbar{display:none}
-.ceils .pch{flex:none;min-height:34px}
-.ceils .pch i{font-style:normal;color:#6FD49A}
 .lbl{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dim)}
 .inrow2{display:flex;gap:8px}
 .card.lic{display:block;width:100%;text-align:left;color:var(--text);font:inherit;padding:12px 14px;border-color:rgba(242,140,78,.45)}.card.lic b{color:#F69A61}
@@ -171,11 +168,10 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 .tabs .tab.on i{background:var(--pill);color:#CFE0FF}
 /* этапы потолка — сверху, по шагам 1-2-3-4, как в первом варианте */
 #steps{padding:0 10px 8px}
-#steps{grid-template-columns:repeat(5,auto);gap:4px}
+#steps{grid-template-columns:repeat(3,1fr);gap:5px}
 #steps .step{font:600 11.5px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;border-radius:12px;height:38px}
 #steps .step.on b{background:var(--accent);color:#fff}
 @media (max-width:350px){#steps .step b{display:none}}
-#work .ceils{padding:0 10px 8px}
 /* этап 5 — 3D */
 #cv3{touch-action:none;cursor:grab}
 #stage3{margin:0}
@@ -230,10 +226,9 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 .num3{flex:none;font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace}
 .sw3{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
 .sw3.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--bg) inset}
-#work.full3 .top,#work.full3 .subl,#work.full3 .ceils,#work.full3 #steps,#work.full3 #pal3{display:none}
+#work.full3 .top,#work.full3 .subl,#work.full3 #steps,#work.full3 #pal3{display:none}
 .fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 80px);height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--accent);color:#fff;
   font:700 14.5px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer;z-index:5}
-.prof{display:flex;align-items:center;gap:14px;padding:14px;color:var(--text);text-align:left;font:inherit;cursor:pointer;width:100%}
 .ava{width:52px;height:52px;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font:700 22px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;flex:none}
 .pn{flex:1;min-width:0}.pn b{display:block;font-size:16px}.pn small{display:block;color:var(--accent);font-size:12.5px;margin-top:3px}
 .search{flex-shrink:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--dim)}
@@ -303,18 +298,39 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 .badge.ok{background:rgba(52,199,123,.15);color:#4FD18B}.badge.no{background:rgba(255,107,107,.12);color:var(--bad)}.badge.off{background:#333A45;color:var(--dim)}
 #oCalcP .calc{overflow:visible;margin:0;flex:none;padding:0}
 #oCalcP #calc>.card:first-child{display:none}
+/* заказ — одна лента: клиент, потолки, смета */
+#oAll>*{flex:none}
+.osec{display:flex;flex-direction:column;gap:12px}
+.oh{display:flex;justify-content:space-between;align-items:center;min-height:40px;margin:4px 2px -6px;color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.oh button{min-height:40px;padding:0 4px;border:0;background:none;color:var(--accent);font:700 14.5px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer}
+#calc .card>p:not(.note){font-size:13px;line-height:1.4;color:var(--dim)}
+#calc .seg button{height:auto;min-height:42px;line-height:1.15}
+#mgCard summary{cursor:pointer;color:var(--dim)}#mgCard summary h3{display:inline;margin:0}#mgCard[open] summary{margin-bottom:8px}
+/* шапка комнаты: название открывает список потолков */
+button.ttl{height:44px;min-width:0;border:0;background:none;color:var(--text);font-family:inherit;cursor:pointer}
+button.ttl::after{content:' ▾';color:var(--dim)}
+#work .top{grid-template-columns:76px 1fr 76px;position:relative}
+#b3d{width:100%;font-size:14px}
+#rMenu{position:absolute;left:10px;right:10px;top:100%;z-index:20;display:flex;flex-direction:column;max-height:60vh;overflow:auto;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#rMenu button{flex:none;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--text);font:500 15.5px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:left;cursor:pointer}
+#rMenu button.on{background:rgba(242,140,78,.14);color:var(--accent)}#rMenu i{font-style:normal;color:#6FD49A}#rMenu .add{color:var(--accent)}
 /* редактор потолка */
 #work .top{padding-bottom:0}
 .subl{display:block;text-align:center;color:var(--dim);font-size:12px;padding:0 16px 6px;min-height:18px}
-#work .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0 10px 8px;padding:8px 0;background:var(--card);border:1px solid var(--line);border-radius:14px}
-#work .stat{background:none;border-radius:0;text-align:center;padding:2px 4px;border-left:1px solid var(--line)}
-#work .stat:first-child{border-left:0}
-#work .stat span{font-size:10.5px}
-#work .stat b{font:700 13.5px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#work .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;padding:0 10px 8px}
+#work .stat{background:none;padding:0;display:flex;align-items:baseline;gap:5px}
+@media (max-width:380px){#work .stats{column-gap:9px;padding:0 6px 8px}#work .stat{gap:3px}}
+#work .stat span{font-size:11px}
+#work .stat b{font:700 12.5px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 #work .stage{margin:0;border-radius:0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .tools{right:10px;top:10px;background:rgba(36,41,49,.96);border:1px solid var(--line);border-radius:16px;padding:6px;gap:4px}
 .tool{width:40px;height:40px;border:0;border-radius:10px;background:none}
 .tool.on{background:rgba(242,140,78,.14)}
+#tools{max-height:calc(100% - 78px);overflow-y:auto;scrollbar-width:none}#tools .tool{flex:none}   /* на низком экране панель листается, а не лезет на «Весь» */
+.tool[data-l]{height:auto;min-height:44px;flex-direction:column;gap:2px;padding:5px 0 4px}
+.tool[data-l]::after{content:attr(data-l);font:600 9px/1 Inter,system-ui,sans-serif;color:var(--dim)}
+.tool.on[data-l]::after{color:var(--accent)}
+@media (max-height:720px){.tool[data-l]{min-height:40px;padding:0}.tool[data-l]::after{display:none}}
 .tools2{position:absolute;right:10px;bottom:10px;background:rgba(36,41,49,.96);border:1px solid var(--line);border-radius:14px;padding:4px}
 .legend{right:64px}
 .hint,.warn{right:70px}
@@ -383,10 +399,10 @@ body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
     <div class="hint" id="hint3">Веди пальцем — осматривайся. Двумя — ближе и дальше. На плане ткни, куда встать.</div>
     <div id="no3" hidden>Этот браузер не показывает 3D. Открой приложение в свежем Safari или Chrome.</div>
     <div class="tools">
-      <button class="tool" id="v3View" aria-label="Другой ракурс"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></button>
-      <button class="tool" id="v3Plan" aria-label="План квартиры" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v16H3zM12 4v9M3 13h9M15 13h6"/></svg></button>
+      <button class="tool" id="v3View" data-l="Ракурс" aria-label="Другой ракурс"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></button>
+      <button class="tool" id="v3Plan" data-l="План" aria-label="План квартиры" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v16H3zM12 4v9M3 13h9M15 13h6"/></svg></button>
       
-      <button class="tool" id="v3Full" aria-label="На весь экран" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+      <button class="tool" id="v3Full" data-l="Экран" aria-label="На весь экран" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
     </div>
     <canvas class="mini3" id="mini3" aria-label="План: ткни, куда встать"></canvas>
     
