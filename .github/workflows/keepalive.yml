@@ -17,6 +17,6 @@ jobs:
           code=$(curl -s -o /tmp/out -w '%{http_code}' --max-time 60 \
             -X POST 'https://wcajckbtqfmtzbrrxndf.supabase.co/rest/v1/rpc/get_link' \
             -H 'apikey: sb_publishable_SQJwxK9V9KUK_DT9KgEGRA_C1SuZ9M3' \
-            -H 'Content-Type: application/json' -d '{"k":"keepalive"}' || echo 000)
+            -H 'Content-Type: application/json' -d '{"k":"keepalive"}' || true)
           echo "Ответ базы: $code $(head -c 200 /tmp/out 2>/dev/null)"
           [ "$code" = 200 ] || { echo "::error::База «Замера» не отвечает (код $code). Возможно, проект на паузе: https://supabase.com/dashboard/project/wcajckbtqfmtzbrrxndf"; exit 1; }
