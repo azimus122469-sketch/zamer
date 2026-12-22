@@ -195,6 +195,8 @@ textarea.note{width:100%;height:auto;min-height:84px;padding:10px 12px;resize:ve
 .rlc button{height:40px;min-width:56px;border:0;background:none;color:#fff;font:600 13px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer}
 .rlc button[aria-pressed=true]{background:var(--accent);color:var(--ink)}
 #rlB{display:flex;flex-direction:column;gap:8px}
+.rlp.ask img{max-height:30vh}
+#rlB .seg{margin:0}#rlB .seg button{height:44px;font-size:14px}#rlB .pch{min-height:42px}#rlB textarea.note{min-height:64px}
 #no3{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--dim)}
 #pal3{padding-bottom:calc(env(safe-area-inset-bottom) + 10px);border-radius:22px 22px 0 0;margin-top:-16px;position:relative;z-index:2;background:var(--bg);box-shadow:0 -10px 30px rgba(0,0,0,.28)}
 #pal3.mini{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
@@ -727,7 +729,7 @@ body.view #pal3 .ic3,body.view #pal3 .grab3{display:none!important}
     <p id="licSt"></p>
     <div class="inrow2"><input class="txt" id="licKey" maxlength="20" placeholder="ZAM-XXXX-XXXX" autocapitalize="characters" autocomplete="off" aria-label="Ключ подписки"><button class="btn" id="licGo">Активировать</button></div>
     <p id="licHow"></p>
-    <p>Версия a8f2f5646b</p>
+    <p>Версия 0fa87bf582</p>
     <button class="btn acc" id="meDone">Готово</button>
   </div>
 </div>
@@ -1562,8 +1564,8 @@ function push() { undo.push(JSON.stringify(S)); if (undo.length > 80) undo.shift
 function unpush() { undo.pop(); redo = lost; }   // нажали, но ничего не изменили
 function travel(from, to) {   // назад и вперёд; название и вид 3D — не шаги чертежа, их не трогаем
   if (!from.length) return;
-  to.push(JSON.stringify(S)); var nm = S.name, v = S.v3;
-  S = OBJ.ceilings[OBJ.ci] = JSON.parse(from.pop()); S.name = nm; S.v3 = v || S.v3; selL = -1; msel = []; wsel = []; draw();
+  to.push(JSON.stringify(S)); var nm = S.name, v = S.v3, ph = S.ph;
+  S = OBJ.ceilings[OBJ.ci] = JSON.parse(from.pop()); S.name = nm; S.v3 = v || S.v3; if (ph) S.ph = ph; selL = -1; msel = []; wsel = []; draw();
 }
 function fmt(m) { return m.toFixed(2); }
 function num(v) { return Number(String(v).trim().replace(',', '.')); }
@@ -6225,7 +6227,7 @@ var SHR = null;
 function shareView(cs, sub) {
   if (!window.CompressionStream) return toast('Этот браузер не умеет делать ссылку — обнови его');
   var c = [], pl = [];
-  cs.forEach(function (x) { var y = JSON.parse(JSON.stringify(x)), d0 = newCeiling(''); delete y.note;
+  cs.forEach(function (x) { var y = JSON.parse(JSON.stringify(x)), d0 = newCeiling(''); delete y.note; delete y.ph;
     Object.keys(d0).forEach(function (q) { if (q !== 'name' && JSON.stringify(y[q]) === JSON.stringify(d0[q])) delete y[q]; });   // умолчания вернёт fixObj
     c.push(y); pl.push(OBJ.plan && OBJ.plan[OBJ.ceilings.indexOf(x)] || null); });
   SHR = null; el('shrSub').textContent = sub; el('shrUrl').value = 'Делаю ссылку…'; el('mShare').classList.remove('off');
@@ -6435,26 +6437,42 @@ function realFacts() {   // что на потолке — словами для
   if (S.pk.length) f.push(o.rc + ' curtain rail recessed into the ceiling');
   return f.join('; ');
 }
+/* примечания к фото: что у какой стены. S.ph = { l, f, r: [ключи мебели], t: своими словами }; лево и право — как на кадре */
+var PH_SIDE = { l: ['Слева', 'on the LEFT side of the image'], f: ['Прямо', 'on the wall straight ahead (far wall)'], r: ['Справа', 'on the RIGHT side of the image'] };
+var PH_ITEM = { tv: ['Телевизор', 'TV mounted on the wall'], ward: ['Шкаф', 'wardrobe'], sofa: ['Диван', 'sofa'], bed: ['Кровать', 'bed'], table: ['Стол', 'table'], chest: ['Комод', 'chest of drawers'],
+  kit: ['Кухня', 'kitchen cabinets'], fridge: ['Холодильник', 'fridge'], mir: ['Зеркало', 'wall mirror'], pic: ['Картина', 'framed picture on the wall'], arm: ['Кресло', 'armchair'], plant: ['Растение', 'potted plant'] };
+function realPh() {
+  var p = S.ph; if (!p || typeof p !== 'object') p = S.ph = {};
+  ['l', 'f', 'r'].forEach(function (k) { p[k] = Array.isArray(p[k]) ? p[k].filter(function (x) { return PH_ITEM[x]; }) : []; });
+  if (typeof p.t !== 'string') p.t = '';
+  return p;
+}
+function realNotes(p) {   // примечания словами для ИИ
+  var f = ['l', 'f', 'r'].filter(function (k) { return p[k].length; }).map(function (k) { return PH_SIDE[k][1] + ': ' + p[k].map(function (x) { return PH_ITEM[x][1]; }).join(', '); });
+  var t = p.t.trim().replace(/\s+/g, ' ');
+  if (t) f.push('client wishes in Russian: «' + t + '»');
+  return f.length ? 'REQUIRED furniture layout, must be followed exactly (left and right as seen in this image; do not cover doors or windows, never change the ceiling): ' + f.join('; ') + '. ' : '';
+}
 function realGo() {
   if (!v3ok) return;
   if (RL.st === 'work' || (RL.st === 'done' && !RL.seen)) return realShow();
-  var key = JSON.stringify([V3D.cam, S.v3, S.name, S.pts, S.rnd, S.arc, S.lights, S.walls, S.pk]);
-  if (RL.st === 'done' && RL.key === key) return realShow();   // тот же вид — второй раз не платим
+  var key = JSON.stringify([V3D.cam, S.v3, S.name, S.pts, S.rnd, S.arc, S.lights, S.walls, S.pk]), ph = realPh();
+  if (RL.st === 'done' && RL.key === key + JSON.stringify(ph)) return realShow();   // тот же вид — второй раз не платим
   V3D.shot().then(function (f) {
     if (!f) { toast('Кадр не получился, нажми ещё раз'); return; }
     if (RL.srcU) URL.revokeObjectURL(RL.srcU); if (RL.outU) URL.revokeObjectURL(RL.outU);
-    RL = { key: key, src: f.blob, size: f.size, srcU: URL.createObjectURL(f.blob), name: fileBase() + ' — ' + safeName(S.name) + '.jpg', facts: realFacts() };
-    realSend(); realShow();
+    RL = { st: 'ask', side3: 'l', base: key, ph: ph, src: f.blob, size: f.size, srcU: URL.createObjectURL(f.blob), name: fileBase() + ' — ' + safeName(S.name) + '.jpg', facts: realFacts() };
+    if (AI_URL) realShow(); else { realSend(); realShow(); }
   });
 }
 function realSend() {
   var me = RL, ab = new AbortController(), tick, stop, lock;
-  me.msg = '';
+  me.msg = ''; me.key = me.base + JSON.stringify(me.ph);
   if (!AI_URL) { me.st = 'off'; return realView(); }
   if (!SET.aiPass) { me.st = 'pass'; return realView(); }
   me.st = 'work'; me.t0 = Date.now(); me.seen = false; tick = setInterval(realTick, 1000); stop = setTimeout(function () { ab.abort(); }, 170000); realView();
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (me.st === 'work') lock = l; else l.release(); }, function () {});   // экран погаснет — оплаченное фото потеряется
-  aiReq(me.src, me.size, me.facts, ab.signal).then(function (b) {
+  aiReq(me.src, me.size, realNotes(me.ph) + me.facts, ab.signal).then(function (b) {
     if (me.outU) URL.revokeObjectURL(me.outU);
     me.out = b; me.outU = URL.createObjectURL(b); me.side = 'out'; me.st = 'done';
   }).catch(function (e) {
@@ -6486,25 +6504,40 @@ function realView() {
   function b(k, t, acc) { return '<button class="btn' + (acc ? ' acc' : '') + '" data-rb="' + k + '">' + t + '</button>'; }
   var two = '<div class="row2">' + b('share', 'Поделиться', true) + b('save', 'Сохранить') + '</div>';
   el('rlI').src = out ? RL.outU : RL.srcU; el('rlI').alt = out ? 'Реалистичное фото комнаты' : 'Кадр 3D';
-  el('rlP').classList.toggle('work', st === 'work'); el('rlW').hidden = st !== 'work'; el('rlC').hidden = st !== 'done';
+  el('rlP').classList.toggle('work', st === 'work'); el('rlP').classList.toggle('ask', st === 'ask'); el('rlW').hidden = st !== 'work'; el('rlC').hidden = st !== 'done';
   el('rlC').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', (x.dataset.rl === 'out') === out); });
   el('rlN').className = /off|err/.test(st) ? 'note' : '';
-  el('rlN').textContent = { work: 'Обычно до двух минут, экран не гаси. Окно можно закрыть и дальше крутить 3D — скажу, когда будет готово.', done: 'Фото сделал ИИ: мебель и мелочи — для примера.',
+  el('rlN').textContent = { ask: 'Что где стоит? Выбери сторону, как на кадре, и отметь мебель. Можно пропустить.', work: 'Обычно до двух минут, экран не гаси. Окно можно закрыть и дальше крутить 3D — скажу, когда будет готово.', done: 'Фото сделал ИИ: мебель и мелочи — для примера.',
     off: 'ИИ ещё не подключён, поэтому здесь обычный кадр 3D. После подключения на этом месте будет фото.', pass: RL.msg || 'Пароль на фото вводится один раз на этом телефоне.', err: RL.msg }[st];
-  el('rlB').innerHTML = { work: '', done: two + b('again', 'Переделать этот кадр'), off: two, err: b('again', 'Попробовать ещё раз', true),
+  el('rlB').innerHTML = { ask: st === 'ask' ? realAsk() + b('go', 'Сделать фото', true) + (RL.out ? b('back', 'Назад к фото') : '') : '', work: '', done: two + '<div class="row2">' + b('note', 'Примечания') + b('again', 'Переделать') + '</div>', off: two, err: b('again', 'Попробовать ещё раз', true) + b('note', 'Примечания'),
     pass: '<input class="txt" id="rlK" type="password" autocomplete="off" aria-label="Пароль" placeholder="Пароль">' + b('pass', 'Сделать фото', true) }[st];
   realTick();
 }
+function realAsk() {
+  var p = RL.ph;
+  return '<div class="seg" role="group" aria-label="Сторона">' + Object.keys(PH_SIDE).map(function (k) { var on = k === RL.side3; return '<button data-rs="' + k + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + PH_SIDE[k][0] + (p[k].length ? ' · ' + p[k].length : '') + '</button>'; }).join('') + '</div>' +
+    '<div class="chips">' + Object.keys(PH_ITEM).map(function (k) { var on = p[RL.side3].indexOf(k) >= 0; return '<button data-ri="' + k + '" class="pch' + (on ? ' on' : '') + '" aria-pressed="' + on + '">' + PH_ITEM[k][0] + '</button>'; }).join('') + '</div>' +
+    '<textarea class="txt note" id="rlNote" rows="2" maxlength="300" aria-label="Примечание своими словами" placeholder="Своими словами: шкаф белый, до потолка…">' + esc(p.t) + '</textarea>';
+}
 function realShow() { el('mReal').classList.remove('off'); if (RL.st === 'done') RL.seen = true; realView(); }
-function realHide() { el('mReal').classList.add('off'); }
+function realHide() { el('mReal').classList.add('off'); if (RL.st === 'ask' && RL.out) { RL.st = 'done'; realView(); } }
+el('mReal').addEventListener('input', function (e) { if (e.target.id === 'rlNote') { RL.ph.t = e.target.value; save(); } });
 el('v3Real').onclick = realGo;
 el('rlX').onclick = realHide;
 el('mReal').addEventListener('click', function (e) {
   if (e.target === this) return realHide();
   var c = e.target.closest('[data-rl]'); if (c) { RL.side = c.dataset.rl; return realView(); }
+  var q = e.target.closest('[data-rs],[data-ri]');
+  if (q) {
+    var at = q.dataset.rs ? 'rs' : 'ri', v = q.dataset[at], a = RL.ph[RL.side3], i = a.indexOf(v);
+    if (at === 'rs') RL.side3 = v; else { if (i < 0) a.push(v); else a.splice(i, 1); save(); }
+    realView(); return el('rlB').querySelector('[data-' + at + '="' + v + '"]').focus({ preventScroll: true });
+  }
   var b = e.target.closest('[data-rb]'); if (!b) return;
   var k = b.dataset.rb, f = RL.st === 'done' && RL.side === 'out' ? RL.out : RL.src;
-  if (k === 'again') return realSend();
+  if (k === 'again' || k === 'go') return realSend();
+  if (k === 'note') { RL.st = 'ask'; return realView(); }
+  if (k === 'back') { RL.st = 'done'; return realView(); }
   if (k === 'pass') { SET.aiPass = el('rlK').value.trim(); if (!SET.aiPass) return el('rlK').focus(); save(); return realSend(); }
   f = [new File([f], RL.name, { type: f.type })];
   /* айфон кладёт в «Фото» только через меню «Поделиться» */
