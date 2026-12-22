@@ -6211,7 +6211,7 @@ function v3HasLight() { return S.lights.some(function (l) { return /^(spot|lamp|
    Телефона, адреса, цен и заметок в ней нет. Нет связи с базой — отдаём длинную ссылку #v=…, она открывается без сервера.
    shortcut: ссылку нельзя отозвать; понадобится — удалять запись в view_links */
 var VIEW = false;
-var LINK_API = 'https://wcajckbtqfmtzbrrxndf.supabase.co/rest/v1/rpc/', LINK_KEY = 'sb_publishable_SQJwxK9V9KUK_DT9KgEGRA_C1SuZ9M3';   // публичный ключ: таблица закрыта, доступны только put_link/get_link
+var LINK_API = 'https://jwdwltvmmokffyupseer.supabase.co/rest/v1/rpc/zamer_', LINK_KEY = 'sb_publishable_mg1S0h__-ipWiSmiFgOnTw_A9T7ggwS';   // публичный ключ: таблица закрыта, доступны только put_link/get_link
 function linkRpc(fn, arg) {
   return fetch(LINK_API + fn, { method: 'POST', headers: { apikey: LINK_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(arg) })
     .then(function (r) { if (!r.ok) throw new Error('база ответила ' + r.status); return r.json(); });
@@ -6407,7 +6407,7 @@ function sync3(st) {
    «Реалистичность»: кадр с камеры → ИИ на сервере → фото, которое можно отправить или сохранить.
    Ключ OpenAI живёт только на сервере (supabase/functions/real-photo), здесь — пароль замерщика.
    ============================================================ */
-var AI_URL = 'https://wcajckbtqfmtzbrrxndf.supabase.co/functions/v1/real-photo';   // функция в Supabase; пусто — ИИ не подключён
+var AI_URL = 'https://jwdwltvmmokffyupseer.supabase.co/functions/v1/real-photo';   // функция в Supabase; пусто — ИИ не подключён
 var RL = { st: '' };   // st: pass — нужен пароль, work — ждём, done — готово, err — не вышло, off — ИИ не подключён
 function el(id) { return document.getElementById(id); }
 function realFacts() {   // что на потолке — словами для ИИ, без данных клиента
